@@ -752,16 +752,16 @@
                     </div>
                     <div id="detailThumbnails" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
 
-                    <!-- Approved Customer Reviews Section -->
-                    <div id="detailReviewsSection" class="pt-3 border-t border-zinc-800/90 space-y-2.5">
+                    <!-- Desktop (md+) Approved Customer Reviews Section -->
+                    <div id="detailReviewsSectionDesktop" class="hidden md:block pt-3 border-t border-zinc-800/90 space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
                             <h4 class="text-xs font-extrabold text-gold-300 flex items-center gap-1.5">
                                 <i class="fa-solid fa-star text-gold-400"></i>
                                 <span>ការវាយតម្លៃពីភ្ញៀវ (Customer Reviews)</span>
                             </h4>
-                            <span id="detailReviewAvgSummary" class="text-[11px] font-bold text-zinc-400">0 Reviews</span>
+                            <div id="detailReviewHeaderMetaDesktop" class="flex items-center gap-2 text-[11px] font-bold text-zinc-400"></div>
                         </div>
-                        <div id="detailApprovedReviewsList" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
+                        <div id="detailApprovedReviewsListDesktop" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
                     </div>
                 </div>
 
@@ -787,6 +787,18 @@
                             <span id="detailUnitPromoNote" class="hidden text-[11px] font-bold text-emerald-400">(-$1.50 / មុខ)</span>
                         </div>
                         <p id="detailDescription" class="text-xs sm:text-sm text-zinc-300 leading-relaxed whitespace-pre-line"></p>
+
+                        <!-- Mobile (< md) Approved Customer Reviews Section below Title, Price & Description -->
+                        <div id="detailReviewsSectionMobile" class="md:hidden pt-3 border-t border-zinc-800/90 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <h4 class="text-xs font-extrabold text-gold-300 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-star text-gold-400"></i>
+                                    <span>ការវាយតម្លៃពីភ្ញៀវ (Customer Reviews)</span>
+                                </h4>
+                                <div id="detailReviewHeaderMetaMobile" class="flex items-center gap-2 text-[11px] font-bold text-zinc-400"></div>
+                            </div>
+                            <div id="detailApprovedReviewsListMobile" class="space-y-2"></div>
+                        </div>
                     </div>
 
                     <div class="space-y-3 pt-3 border-t border-zinc-800">
@@ -3080,21 +3092,34 @@
         }
 
         function renderDetailReviewsSection(productId) {
-            const listEl = document.getElementById('detailApprovedReviewsList');
-            const summaryEl = document.getElementById('detailReviewAvgSummary');
-            const sectionEl = document.getElementById('detailReviewsSection');
-            if (!listEl || !summaryEl || !sectionEl) return;
+            const listDesktop = document.getElementById('detailApprovedReviewsListDesktop');
+            const listMobile = document.getElementById('detailApprovedReviewsListMobile');
+            const metaDesktop = document.getElementById('detailReviewHeaderMetaDesktop');
+            const metaMobile = document.getElementById('detailReviewHeaderMetaMobile');
+            if (!listDesktop && !listMobile) return;
+
+            state.detailReviewsExpandedProductId = state.detailReviewsExpandedProductId || null;
+            const showAll = String(state.detailReviewsExpandedProductId) === String(productId);
 
             const approvedReviews = (state.reviews || []).filter(
                 (rv) => rv && String(rv.productId) === String(productId) && rv.approved === true
             );
 
-            if (approvedReviews.length === 0) {
-                summaryEl.textContent = '0 Reviews';
-            } else {
-                const avg = approvedReviews.reduce((s, r) => s + Number(r.rating || 5), 0) / approvedReviews.length;
-                summaryEl.textContent = `★ ${avg.toFixed(1)} (${approvedReviews.length} Reviews)`;
-            }
+            const summaryText = approvedReviews.length === 0
+                ? '0 Reviews'
+                : (() => {
+                    const avg = approvedReviews.reduce((s, r) => s + Number(r.rating || 5), 0) / approvedReviews.length;
+                    return `★ ${avg.toFixed(1)} (${approvedReviews.length} Reviews)`;
+                })();
+
+            const hasMoreThanTwo = approvedReviews.length > 2;
+            const seeAllBtnHtml = hasMoreThanTwo
+                ? `<button type="button" onclick="toggleDetailSeeAllReviews('${escapeAttr(productId)}')" class="text-[11px] font-extrabold text-gold-300 hover:text-gold-400 underline underline-offset-2 shrink-0">${showAll ? 'Show less' : 'See all'}</button>`
+                : '';
+
+            const metaHtml = `<span>${escapeHtml(summaryText)}</span>${seeAllBtnHtml}`;
+            if (metaDesktop) metaDesktop.innerHTML = metaHtml;
+            if (metaMobile) metaMobile.innerHTML = metaHtml;
 
             const canWrite = hasCustomerPurchasedProduct(productId);
             const existingOwn = getExistingCustomerReviewForProduct(productId);
@@ -3186,9 +3211,11 @@
                 `;
             }
 
-            const approvedCardsHtml = approvedReviews.length === 0
+            const visibleReviews = (hasMoreThanTwo && !showAll) ? approvedReviews.slice(0, 2) : approvedReviews;
+
+            const approvedCardsHtml = visibleReviews.length === 0
                 ? `<p class="text-[11px] text-zinc-500">មិនទាន់មាន Review ដែលហាងអនុម័តបង្ហាញនៅឡើយទេ។</p>`
-                : approvedReviews.map((rv) => `
+                : visibleReviews.map((rv) => `
                     <div class="p-2.5 rounded-xl bg-surface/80 border border-zinc-800 space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
                             <span class="inline-flex items-center gap-1.5 text-xs font-bold text-gold-300 flex-wrap">
@@ -3209,7 +3236,18 @@
                     </div>
                 `).join('');
 
-            listEl.innerHTML = composerHtml + approvedCardsHtml;
+            const fullHtml = composerHtml + approvedCardsHtml;
+            if (listDesktop) listDesktop.innerHTML = fullHtml;
+            if (listMobile) listMobile.innerHTML = fullHtml;
+        }
+
+        function toggleDetailSeeAllReviews(productId) {
+            if (String(state.detailReviewsExpandedProductId) === String(productId)) {
+                state.detailReviewsExpandedProductId = null;
+            } else {
+                state.detailReviewsExpandedProductId = String(productId);
+            }
+            renderDetailReviewsSection(productId);
         }
 
         function setCustomerReviewRating(stars) {
