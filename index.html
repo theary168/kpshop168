@@ -22,7 +22,7 @@
     <meta property="og:locale" content="km_KH">
     <meta property="og:site_name" content="Aura Decor">
     <meta property="og:title" content="Aura Decor — ហាងលក់វត្ថុតុបតែង &amp; ហុងស៊ុយ">
-    <meta property="og:description" content="វត្ថុតុបតែង និងហុងស៊ុយប្រណិត។ ទិញ ២ បញ្ចុះ $1.50/មុខ • ទិញ ៣+ បញ្ចុះ $2/មុខ ដឹកហ្វ្រី ២៥ ខេត្ត-ក្រុង។">
+    <meta property="og:description" content="វត្ថុតុបតែង និងហុងស៊ុយប្រណិត។ ទិញ ២ បញ្ចុះ $1.50/មុខ • ទិញ ៣+ បញ្ចុះ $2/មុខ ដឹកជញ្ជូនហ្វ្រី ២៥ ខេត្ត-ក្រុង។">
     <meta property="og:image" content="https://ajrygpheedcmeswzvbsw.supabase.co/storage/v1/object/public/aura-media/banner/1795542701563-3kl36z.jpg">
     <meta property="og:image:secure_url" content="https://ajrygpheedcmeswzvbsw.supabase.co/storage/v1/object/public/aura-media/banner/1795542701563-3kl36z.jpg">
     <meta property="og:image:type" content="image/png">
@@ -502,8 +502,12 @@
                             </label>
                             <div class="flex items-center gap-2">
                                 <input id="promoCodeInput" type="text"
+                                       value=""
+                                       autocomplete="off"
+                                       autocapitalize="characters"
+                                       spellcheck="false"
                                        oninput="handlePromoCodeInput(this.value)"
-                                       placeholder="បញ្ចូលកូដប្រូម៉ូសិន..."
+                                       placeholder="បញ្ចូលកូដប្រូម៉ូសិន (បើមាន)..."
                                        class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-charcoal border border-zinc-700 text-xs sm:text-sm font-bold uppercase text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
                                 <button type="button" onclick="applyPromoCodeFromInput()"
                                         class="px-3.5 py-2 rounded-xl bg-gold-500/20 hover:bg-gold-500/30 border border-gold-400/50 text-gold-300 text-xs font-extrabold shrink-0 transition">
@@ -728,152 +732,158 @@
     </main>
 
     <!-- PRODUCT DETAIL / DIGITAL MENU MODAL -->
-    <div id="productDetailModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-        <div class="bg-charcoal border border-gold-500/30 rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl my-auto">
-            <div class="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800">
+    <div id="productDetailModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-5">
+        <div class="bg-charcoal border border-gold-500/30 rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800 shrink-0">
                 <span class="text-xs font-extrabold text-gold-300 uppercase tracking-wider">Digital Menu &amp; ព័ត៌មានលម្អិត</span>
                 <button type="button" onclick="closeProductDetailModal()" class="w-8 h-8 rounded-full bg-surface hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 p-5">
-                <div class="space-y-2.5">
-                    <div class="relative rounded-2xl overflow-hidden bg-surface border border-zinc-800">
-                        <div id="detailGalleryTrack"
-                             onscroll="handleDetailGalleryScroll()"
-                             class="gallery-rtl-scroll flex overflow-x-auto no-scrollbar aspect-square"></div>
-                        <button type="button" onclick="openZoomLightbox(getCurrentDetailImage())"
-                                title="ពង្រីកមើលរូបភាពធំ"
-                                class="absolute bottom-3 right-3 z-10 px-3 py-1.5 rounded-xl bg-obsidian/85 hover:bg-obsidian border border-gold-500/40 text-gold-300 text-[11px] font-extrabold flex items-center gap-1.5 shadow-lg transition">
-                            <i class="fa-solid fa-magnifying-glass-plus"></i>
-                            <span>ពង្រីករូប</span>
-                        </button>
-                    </div>
-                    <div id="detailThumbnails" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
-
-                    <!-- Desktop (md+) Approved Customer Reviews Section -->
-                    <div id="detailReviewsSectionDesktop" class="hidden md:block pt-3 border-t border-zinc-800/90 space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <h4 class="text-xs font-extrabold text-gold-300 flex items-center gap-1.5">
-                                <i class="fa-solid fa-star text-gold-400"></i>
-                                <span>ការវាយតម្លៃពីភ្ញៀវ (Customer Reviews)</span>
-                            </h4>
-                            <div id="detailReviewHeaderMetaDesktop" class="flex items-center gap-2 text-[11px] font-bold text-zinc-400"></div>
-                        </div>
-                        <div id="detailApprovedReviewsListDesktop" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
-                    </div>
-                </div>
-
-                <div class="flex flex-col justify-between space-y-4">
+            <!-- Scrollable Content Area (Images, Title, Description, Reviews, Variants & Qty) -->
+            <div class="flex-1 overflow-y-auto p-4 sm:p-5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div class="space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span id="detailSkuBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-gold-500/15 text-gold-300 border border-gold-500/25">SKU</span>
-                            <div class="flex items-center gap-1.5">
-                                <span class="px-2 py-0.5 rounded-full bg-rose-600/25 border border-rose-400/40 text-rose-300 text-[10px] font-extrabold animate-pulse">🔥 2 បញ្ចុះ $1.5 • 3+ បញ្ចុះ $2/មុខ</span>
-                                <span id="detailStatusBadge" class="text-xs font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">In Stock</span>
-                            </div>
+                        <div class="relative rounded-2xl overflow-hidden bg-surface border border-zinc-800">
+                            <div id="detailGalleryTrack"
+                                 onscroll="handleDetailGalleryScroll()"
+                                 class="gallery-rtl-scroll flex overflow-x-auto no-scrollbar aspect-square"></div>
+                            <button type="button" onclick="openZoomLightbox(getCurrentDetailImage())"
+                                    title="ពង្រីកមើលរូបភាពធំ"
+                                    class="absolute bottom-3 right-3 z-10 px-3 py-1.5 rounded-xl bg-obsidian/85 hover:bg-obsidian border border-gold-500/40 text-gold-300 text-[11px] font-extrabold flex items-center gap-1.5 shadow-lg transition">
+                                <i class="fa-solid fa-magnifying-glass-plus"></i>
+                                <span>ពង្រីករូប</span>
+                            </button>
                         </div>
-                        <p class="text-[11px] text-emerald-300 font-semibold flex items-center gap-1.5">
-                            <i class="fa-solid fa-truck-fast"></i> ដឹកជញ្ជូនហ្វ្រី (Free Delivery) គ្រប់ខេត្ត និងភ្នំពេញ
-                        </p>
+                        <div id="detailThumbnails" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
 
-                        <h3 id="detailTitle" class="text-lg sm:text-xl font-extrabold text-white leading-snug"></h3>
-                        <div id="detailPriceBox" class="flex items-baseline gap-2.5 flex-wrap">
-                            <p id="detailPrice" class="text-2xl font-extrabold text-gold-400"></p>
-                            <span id="detailCrossPrice" class="hidden text-sm text-zinc-500 line-through font-semibold"></span>
-                            <span id="detailSoldBadge" class="hidden text-xs font-bold text-zinc-400">0 Sold</span>
-                            <span id="detailUnitOldPrice" class="hidden text-sm text-zinc-500 line-through font-semibold"></span>
-                            <span id="detailUnitPromoNote" class="hidden text-[11px] font-bold text-emerald-400">(-$1.50 / មុខ)</span>
-                        </div>
-                        <p id="detailDescription" class="text-xs sm:text-sm text-zinc-300 leading-relaxed whitespace-pre-line"></p>
-
-                        <!-- Mobile (< md) Approved Customer Reviews Section below Title, Price & Description -->
-                        <div id="detailReviewsSectionMobile" class="md:hidden pt-3 border-t border-zinc-800/90 space-y-2.5">
+                        <!-- Desktop (md+) Approved Customer Reviews Section -->
+                        <div id="detailReviewsSectionDesktop" class="hidden md:block pt-3 border-t border-zinc-800/90 space-y-2.5">
                             <div class="flex items-center justify-between gap-2">
                                 <h4 class="text-xs font-extrabold text-gold-300 flex items-center gap-1.5">
                                     <i class="fa-solid fa-star text-gold-400"></i>
                                     <span>ការវាយតម្លៃពីភ្ញៀវ (Customer Reviews)</span>
                                 </h4>
-                                <div id="detailReviewHeaderMetaMobile" class="flex items-center gap-2 text-[11px] font-bold text-zinc-400"></div>
+                                <div id="detailReviewHeaderMetaDesktop" class="flex items-center gap-2 text-[11px] font-bold text-zinc-400"></div>
                             </div>
-                            <div id="detailApprovedReviewsListMobile" class="space-y-2"></div>
+                            <div id="detailApprovedReviewsListDesktop" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
                         </div>
                     </div>
 
-                    <div class="space-y-3 pt-3 border-t border-zinc-800">
-                        <!-- Color & Size Variant Selectors -->
-                        <div id="detailVariantsBox" class="hidden space-y-2.5">
-                            <div id="detailColorsGroup" class="hidden space-y-1.5">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-bold text-zinc-300">ជ្រើសរើសពណ៌ (Color):</span>
-                                    <span id="detailSelectedColorLabel" class="text-xs font-extrabold text-gold-300"></span>
+                    <div class="flex flex-col justify-between space-y-4">
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span id="detailSkuBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-gold-500/15 text-gold-300 border border-gold-500/25">SKU</span>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="px-2 py-0.5 rounded-full bg-rose-600/25 border border-rose-400/40 text-rose-300 text-[10px] font-extrabold animate-pulse">🔥 2 បញ្ចុះ $1.5 • 3+ បញ្ចុះ $2/មុខ</span>
+                                    <span id="detailStatusBadge" class="text-xs font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">In Stock</span>
                                 </div>
-                                <div id="detailColorPills" class="flex flex-wrap gap-1.5"></div>
                             </div>
-                            <div id="detailSizesGroup" class="hidden space-y-1.5">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-bold text-zinc-300">ជ្រើសរើសទំហំ (Size):</span>
-                                    <span id="detailSelectedSizeLabel" class="text-xs font-extrabold text-gold-300"></span>
+                            <p class="text-[11px] text-emerald-300 font-semibold flex items-center gap-1.5">
+                                <i class="fa-solid fa-truck-fast"></i> ដឹកជញ្ជូនហ្វ្រី (Free Delivery) គ្រប់ខេត្ត និងភ្នំពេញ
+                            </p>
+
+                            <h3 id="detailTitle" class="text-lg sm:text-xl font-extrabold text-white leading-snug"></h3>
+                            <div id="detailPriceBox" class="flex items-baseline gap-2.5 flex-wrap">
+                                <p id="detailPrice" class="text-2xl font-extrabold text-gold-400"></p>
+                                <span id="detailCrossPrice" class="hidden text-sm text-zinc-500 line-through font-semibold"></span>
+                                <span id="detailSoldBadge" class="hidden text-xs font-bold text-zinc-400">0 Sold</span>
+                                <span id="detailUnitOldPrice" class="hidden text-sm text-zinc-500 line-through font-semibold"></span>
+                                <span id="detailUnitPromoNote" class="hidden text-[11px] font-bold text-emerald-400">(-$1.50 / មុខ)</span>
+                            </div>
+                            <p id="detailDescription" class="text-xs sm:text-sm text-zinc-300 leading-relaxed whitespace-pre-line"></p>
+
+                            <!-- Mobile (< md) Approved Customer Reviews Section below Title, Price & Description -->
+                            <div id="detailReviewsSectionMobile" class="md:hidden pt-3 border-t border-zinc-800/90 space-y-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <h4 class="text-xs font-extrabold text-gold-300 flex items-center gap-1.5">
+                                        <i class="fa-solid fa-star text-gold-400"></i>
+                                        <span>ការវាយតម្លៃពីភ្ញៀវ (Customer Reviews)</span>
+                                    </h4>
+                                    <div id="detailReviewHeaderMetaMobile" class="flex items-center gap-2 text-[11px] font-bold text-zinc-400"></div>
                                 </div>
-                                <div id="detailSizePills" class="flex flex-wrap gap-1.5"></div>
+                                <div id="detailApprovedReviewsListMobile" class="space-y-2"></div>
                             </div>
                         </div>
 
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-zinc-300">ជ្រើសរើសចំនួន:</span>
-                            <div class="flex items-center gap-2 bg-surface border border-zinc-700 rounded-xl p-1">
-                                <button type="button" onclick="changeDetailQty(-1)" class="w-8 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold">-</button>
-                                <span id="detailQtyValue" class="w-8 text-center text-sm font-extrabold text-gold-300">1</span>
-                                <button type="button" onclick="changeDetailQty(1)" class="w-8 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold">+</button>
-                            </div>
-                        </div>
-
-                        <div class="p-3 rounded-2xl bg-surface/90 border border-gold-500/25 flex items-center justify-between gap-2">
-                            <div>
-                                <p class="text-[11px] text-zinc-400">សរុបបន្ទាប់ពីបញ្ចុះតម្លៃរួច៖</p>
-                                <div class="flex items-baseline gap-2">
-                                    <span id="detailFinalTotal" class="text-base sm:text-lg font-extrabold text-gold-300">$0.00</span>
-                                    <span id="detailOriginalTotal" class="hidden text-xs text-zinc-500 line-through">$0.00</span>
+                        <div class="space-y-3 pt-3 border-t border-zinc-800">
+                            <!-- Color & Size Variant Selectors -->
+                            <div id="detailVariantsBox" class="hidden space-y-2.5">
+                                <div id="detailColorsGroup" class="hidden space-y-1.5">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold text-zinc-300">ជ្រើសរើសពណ៌ (Color):</span>
+                                        <span id="detailSelectedColorLabel" class="text-xs font-extrabold text-gold-300"></span>
+                                    </div>
+                                    <div id="detailColorPills" class="flex flex-wrap gap-1.5"></div>
+                                </div>
+                                <div id="detailSizesGroup" class="hidden space-y-1.5">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold text-zinc-300">ជ្រើសរើសទំហំ (Size):</span>
+                                        <span id="detailSelectedSizeLabel" class="text-xs font-extrabold text-gold-300"></span>
+                                    </div>
+                                    <div id="detailSizePills" class="flex flex-wrap gap-1.5"></div>
                                 </div>
                             </div>
-                            <span id="detailSaveBadge" class="hidden px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold">
-                                Save $0.00
-                            </span>
-                        </div>
 
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <button type="button" onclick="addDetailToCart()"
-                                    class="py-3 px-3 rounded-xl bg-surface hover:bg-zinc-800 border border-gold-500/40 text-gold-300 text-xs sm:text-sm font-extrabold transition">
-                                <i class="fa-solid fa-cart-plus mr-1"></i> ដាក់ចូលកន្ត្រក
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-zinc-300">ជ្រើសរើសចំនួន:</span>
+                                <div class="flex items-center gap-2 bg-surface border border-zinc-700 rounded-xl p-1">
+                                    <button type="button" onclick="changeDetailQty(-1)" class="w-8 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold">-</button>
+                                    <span id="detailQtyValue" class="w-8 text-center text-sm font-extrabold text-gold-300">1</span>
+                                    <button type="button" onclick="changeDetailQty(1)" class="w-8 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold">+</button>
+                                </div>
+                            </div>
+
+                            <button type="button" onclick="chatAboutDetailProduct()"
+                                    class="w-full py-2.5 px-3 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-300 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition">
+                                <i class="fa-solid fa-comment-dots"></i>
+                                <span>ឆាតសួរព័ត៌មានពីមុខទំនិញនេះ</span>
                             </button>
-                            <button type="button" onclick="buyDetailNow()"
-                                    class="py-3 px-3 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs sm:text-sm font-extrabold shadow-lg shadow-gold-500/20 transition">
-                                <i class="fa-solid fa-bolt mr-1"></i> ទិញឥឡូវនេះ
-                            </button>
-                        </div>
 
-                        <button type="button" onclick="chatAboutDetailProduct()"
-                                class="w-full py-2.5 px-3 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-300 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition">
-                            <i class="fa-solid fa-comment-dots"></i>
-                            <span>ឆាតសួរព័ត៌មានពីមុខទំនិញនេះ</span>
-                        </button>
-
-                        <div class="grid grid-cols-3 gap-1.5 pt-1 text-center">
-                            <div class="px-2 py-1.5 rounded-xl bg-surface/70 border border-zinc-800 text-[10px] text-zinc-300 font-semibold">
-                                <i class="fa-solid fa-shield-halved text-gold-400 block mb-0.5 text-xs"></i>
-                                ធានាគុណភាព
-                            </div>
-                            <div class="px-2 py-1.5 rounded-xl bg-surface/70 border border-zinc-800 text-[10px] text-zinc-300 font-semibold">
-                                <i class="fa-solid fa-box-open text-emerald-400 block mb-0.5 text-xs"></i>
-                                ពិនិត្យមុនទទួល
-                            </div>
-                            <div class="px-2 py-1.5 rounded-xl bg-surface/70 border border-zinc-800 text-[10px] text-zinc-300 font-semibold">
-                                <i class="fa-solid fa-truck-fast text-sky-400 block mb-0.5 text-xs"></i>
-                                ហ្វ្រី ២៥ ខេត្ត-ក្រុង
+                            <div class="grid grid-cols-3 gap-1.5 pt-1 text-center">
+                                <div class="px-2 py-1.5 rounded-xl bg-surface/70 border border-zinc-800 text-[10px] text-zinc-300 font-semibold">
+                                    <i class="fa-solid fa-shield-halved text-gold-400 block mb-0.5 text-xs"></i>
+                                    ធានាគុណភាព
+                                </div>
+                                <div class="px-2 py-1.5 rounded-xl bg-surface/70 border border-zinc-800 text-[10px] text-zinc-300 font-semibold">
+                                    <i class="fa-solid fa-box-open text-emerald-400 block mb-0.5 text-xs"></i>
+                                    ពិនិត្យមុនទទួល
+                                </div>
+                                <div class="px-2 py-1.5 rounded-xl bg-surface/70 border border-zinc-800 text-[10px] text-zinc-300 font-semibold">
+                                    <i class="fa-solid fa-truck-fast text-sky-400 block mb-0.5 text-xs"></i>
+                                    ហ្វ្រី ២៥ ខេត្ត-ក្រុង
+                                </div>
                             </div>
                         </div>
                     </div>
+                </div>
+            </div>
+
+            <!-- Sticky/Fixed Bottom Price Bar & Action Buttons -->
+            <div class="shrink-0 bg-charcoal/95 backdrop-blur-md border-t border-gold-500/25 px-4 sm:px-5 py-3 space-y-2.5">
+                <div class="px-3 py-2 rounded-2xl bg-surface/90 border border-gold-500/25 flex items-center justify-between gap-2">
+                    <div>
+                        <p class="text-[11px] text-zinc-400">សរុបបន្ទាប់ពីបញ្ចុះតម្លៃរួច៖</p>
+                        <div class="flex items-baseline gap-2">
+                            <span id="detailFinalTotal" class="text-base sm:text-lg font-extrabold text-gold-300">$0.00</span>
+                            <span id="detailOriginalTotal" class="hidden text-xs text-zinc-500 line-through">$0.00</span>
+                        </div>
+                    </div>
+                    <span id="detailSaveBadge" class="hidden px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold">
+                        Save $0.00
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="addDetailToCart()"
+                            class="py-3 px-3 rounded-xl bg-surface hover:bg-zinc-800 border border-gold-500/40 text-gold-300 text-xs sm:text-sm font-extrabold transition">
+                        <i class="fa-solid fa-cart-plus mr-1"></i> ដាក់ចូលកន្ត្រក
+                    </button>
+                    <button type="button" onclick="buyDetailNow()"
+                            class="py-3 px-3 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs sm:text-sm font-extrabold shadow-lg shadow-gold-500/20 transition">
+                        <i class="fa-solid fa-bolt mr-1"></i> ទិញឥឡូវនេះ
+                    </button>
                 </div>
             </div>
         </div>
@@ -1153,6 +1163,10 @@
                     <i class="fa-solid fa-download"></i>
                     <span>Save រូបវិក្កយបត្រ A6 &amp; Copy អត្ថបទ</span>
                 </button>
+                <div id="a6InvoicePreviewContainer" class="hidden pt-2 space-y-1.5 text-center">
+                    <p class="text-[11px] font-bold text-emerald-700">✓ រូបវិក្កយបត្រ A6 រួចរាល់ (អាចចុចសង្កត់លើរូបដើម្បី Save ចូលទូរស័ព្ទបាន)៖</p>
+                    <img id="a6InvoicePreviewImg" src="" alt="A6 Invoice" class="w-full rounded-xl border border-zinc-300 shadow-sm">
+                </div>
             </div>
 
             <button type="button" onclick="closeReceiptModal()" class="w-full py-2.5 rounded-xl bg-zinc-900 text-white text-xs font-bold">
@@ -1698,8 +1712,8 @@
                 const savedPromoUsage = localStorage.getItem(STORAGE_KEYS.PROMO_USAGE);
                 state.promoUsage = savedPromoUsage ? JSON.parse(savedPromoUsage) : {};
 
-                const savedPromo = localStorage.getItem(STORAGE_KEYS.PROMO_CODE);
-                state.appliedPromoCode = savedPromo ? String(savedPromo).toUpperCase() : '';
+                state.appliedPromoCode = '';
+                saveState(STORAGE_KEYS.PROMO_CODE, '');
 
                 const savedReviews = localStorage.getItem(STORAGE_KEYS.REVIEWS);
                 state.reviews = savedReviews ? JSON.parse(savedReviews) : [];
@@ -2045,24 +2059,24 @@
                                         }
                                     }
                                     if (Array.isArray(cfg.reviews)) {
-                        const myIdsSet = new Set(getMyOrderIds());
-                        const localById = new Map((state.reviews || []).map((rv) => [String(rv.id), rv]));
-                        cfg.reviews.forEach((cr) => {
-                            if (!cr || !cr.id) return;
-                            const prev = localById.get(String(cr.id));
-                            const belongsToThisDevice = Boolean(prev?.isOwnCustomerReview) || (Boolean(cr.deviceOrderId) && myIdsSet.has(String(cr.deviceOrderId)));
-                            localById.set(String(cr.id), {
-                                ...prev,
-                                ...cr,
-                                isOwnCustomerReview: belongsToThisDevice
-                            });
-                        });
-                        state.reviews = Array.from(localById.values());
-                        saveState(STORAGE_KEYS.REVIEWS, state.reviews);
-                        updateAdminReviewBadge();
-                        if (state.detailProductId) renderDetailReviewsSection(state.detailProductId);
-                        if (state.activeTab === 'admin' && state.adminTab === 'reviews') renderAdminReviewsSection();
-                    }
+                                        const myIdsSet = new Set(getMyOrderIds());
+                                        const localById = new Map((state.reviews || []).map((rv) => [String(rv.id), rv]));
+                                        cfg.reviews.forEach((cr) => {
+                                            if (!cr || !cr.id) return;
+                                            const prev = localById.get(String(cr.id));
+                                            const belongsToThisDevice = Boolean(prev?.isOwnCustomerReview) || (Boolean(cr.deviceOrderId) && myIdsSet.has(String(cr.deviceOrderId)));
+                                            localById.set(String(cr.id), {
+                                                ...prev,
+                                                ...cr,
+                                                isOwnCustomerReview: belongsToThisDevice
+                                            });
+                                        });
+                                        state.reviews = Array.from(localById.values());
+                                        saveState(STORAGE_KEYS.REVIEWS, state.reviews);
+                                        updateAdminReviewBadge();
+                                        if (state.detailProductId) renderDetailReviewsSection(state.detailProductId);
+                                        if (state.activeTab === 'admin' && state.adminTab === 'reviews') renderAdminReviewsSection();
+                                    }
                                 }
                             } catch (_) {}
                             return;
@@ -3800,20 +3814,33 @@
             const promoInput = document.getElementById('promoCodeInput');
             const clearPromoBtn = document.getElementById('clearPromoCodeBtn');
             const promoStatusEl = document.getElementById('promoCodeStatus');
-            if (promoInput && state.appliedPromoCode) {
-                promoInput.value = state.appliedPromoCode;
-                clearPromoBtn?.classList.remove('hidden');
-                const check = validatePromoCode(state.appliedPromoCode, totalQty);
-                if (check.valid && promoStatusEl) {
-                    const rule = check.rule;
-                    const remText = rule.remaining !== null ? ` • នៅសល់ ${rule.remaining} ដង` : '';
-                    promoStatusEl.className = 'text-[11px] font-bold text-emerald-400';
-                    promoStatusEl.textContent = `✓ កូដ ${rule.code} ត្រឹមត្រូវ — បញ្ចុះតម្លៃអូតូ (${rule.label}${remText})!`;
-                } else if (promoStatusEl) {
-                    state.appliedPromoCode = '';
-                    saveState(STORAGE_KEYS.PROMO_CODE, '');
-                    promoStatusEl.className = 'text-[11px] text-amber-300';
-                    promoStatusEl.textContent = check.reason;
+            if (promoInput) {
+                const currentTyped = String(state.appliedPromoCode || '').trim().toUpperCase();
+                promoInput.value = currentTyped;
+                if (currentTyped) {
+                    clearPromoBtn?.classList.remove('hidden');
+                    const check = validatePromoCode(currentTyped, totalQty);
+                    if (check.valid && promoStatusEl) {
+                        const rule = check.rule;
+                        const remText = rule.remaining !== null ? ` • នៅសល់ ${rule.remaining} ដង` : '';
+                        promoStatusEl.className = 'text-[11px] font-bold text-emerald-400';
+                        promoStatusEl.textContent = `✓ កូដ ${rule.code} ត្រឹមត្រូវ — បញ្ចុះតម្លៃអូតូ (${rule.label}${remText})!`;
+                    } else {
+                        state.appliedPromoCode = '';
+                        promoInput.value = '';
+                        clearPromoBtn?.classList.add('hidden');
+                        saveState(STORAGE_KEYS.PROMO_CODE, '');
+                        if (promoStatusEl) {
+                            promoStatusEl.className = 'text-[11px] text-zinc-400';
+                            promoStatusEl.textContent = 'វាយកូដប្រូម៉ូសិន វានឹងបញ្ចុះតម្លៃអូតូភ្លាមៗ (អាចប្រើរួមជាមួយប្រូម៉ូសិនចំនួនទិញបាន)។';
+                        }
+                    }
+                } else {
+                    clearPromoBtn?.classList.add('hidden');
+                    if (promoStatusEl) {
+                        promoStatusEl.className = 'text-[11px] text-zinc-400';
+                        promoStatusEl.textContent = 'វាយកូដប្រូម៉ូសិន វានឹងបញ្ចុះតម្លៃអូតូភ្លាមៗ (អាចប្រើរួមជាមួយប្រូម៉ូសិនចំនួនទិញបាន)។';
+                    }
                 }
             }
 
@@ -4304,11 +4331,9 @@
             const rawPromoInput = String(document.getElementById('promoCodeInput')?.value || '').trim().toUpperCase();
             if (rawPromoInput) {
                 const check = validatePromoCode(rawPromoInput, totalCartQty);
-                if (!check.valid) {
-                    showToast(check.reason);
-                    return;
-                }
-                state.appliedPromoCode = check.rule.code;
+                state.appliedPromoCode = check.valid ? check.rule.code : '';
+            } else {
+                state.appliedPromoCode = '';
             }
             if (!name || !phone || !address) return;
 
@@ -4561,6 +4586,8 @@
 
         function closeReceiptModal() {
             document.getElementById('receiptModal').classList.add('hidden');
+            const prevBox = document.getElementById('a6InvoicePreviewContainer');
+            if (prevBox) prevBox.classList.add('hidden');
             activeReceiptOrder = null;
         }
 
@@ -4627,126 +4654,407 @@
         }
 
         function generateA6ReceiptCanvas(order) {
-            const width = 620;
-            const itemCount = (order.items && order.items.length) || 1;
-            const height = Math.max(877, 560 + itemCount * 42);
+            // High-DPI A6 portrait proportion (105mm x 148mm => 840 x 1184+)
+            const width = 840;
+            const pad = 36;
+            const innerW = width - pad * 2;
+            const fontFamily = '"Kantumruy Pro", "Noto Sans Khmer", Inter, sans-serif';
+
+            const measureCtx = document.createElement('canvas').getContext('2d');
+
+            function wrapCanvasText(ctx, text, maxWidth, fontStr) {
+                ctx.font = fontStr;
+                const cleanStr = String(text ?? '').trim();
+                if (!cleanStr) return [];
+                const words = cleanStr.split(/\s+/);
+                const lines = [];
+                let current = '';
+
+                for (let i = 0; i < words.length; i++) {
+                    const word = words[i];
+                    const candidate = current ? `${current} ${word}` : word;
+                    if (ctx.measureText(candidate).width <= maxWidth) {
+                        current = candidate;
+                    } else {
+                        if (current) {
+                            lines.push(current);
+                            current = '';
+                        }
+                        if (ctx.measureText(word).width <= maxWidth) {
+                            current = word;
+                        } else {
+                            let chunk = '';
+                            for (const ch of Array.from(word)) {
+                                const nextChunk = chunk + ch;
+                                if (ctx.measureText(nextChunk).width <= maxWidth) {
+                                    chunk = nextChunk;
+                                } else {
+                                    if (chunk) lines.push(chunk);
+                                    chunk = ch;
+                                }
+                            }
+                            current = chunk;
+                        }
+                    }
+                }
+                if (current) lines.push(current);
+                return lines;
+            }
+
+            function drawWrappedLines(ctx, lines, x, startY, lineHeight, maxWidth = undefined) {
+                let curY = startY;
+                lines.forEach((line) => {
+                    if (typeof maxWidth === 'number' && maxWidth > 0) {
+                        ctx.fillText(line, x, curY, maxWidth);
+                    } else {
+                        ctx.fillText(line, x, curY);
+                    }
+                    curY += lineHeight;
+                });
+                return curY;
+            }
+
+            // Prepare Customer Info wrapped lines
+            const custFont = `600 15px ${fontFamily}`;
+            const leftCustMaxW = Math.floor(innerW * 0.50);
+            const rightCustMaxW = Math.floor(innerW * 0.44);
+
+            const custNameLines = wrapCanvasText(measureCtx, `អតិថិជន៖ ${order.customerName || '-'}`, leftCustMaxW, custFont);
+            const custPhoneLines = wrapCanvasText(measureCtx, `ទូរស័ព្ទ៖ ${order.customerPhone || '-'}`, rightCustMaxW, custFont);
+            const custRow1Lines = Math.max(1, custNameLines.length, custPhoneLines.length);
+
+            const custAddrLines = wrapCanvasText(measureCtx, `ទីតាំងដឹក៖ ${order.customerAddress || '-'}`, innerW - 32, custFont);
+            const custPayLines = wrapCanvasText(measureCtx, `ការទូទាត់៖ ${order.paymentMethod || '-'}`, Math.floor(innerW * 0.58), custFont);
+            const shipLabelText = 'ដឹកជញ្ជូន៖ FREE ($0.00)';
+            const shipLabelLines = wrapCanvasText(measureCtx, shipLabelText, Math.floor(innerW * 0.36), `800 15px ${fontFamily}`);
+            const custRow3Lines = Math.max(1, custPayLines.length, shipLabelLines.length);
+
+            const custBoxH = 48 + custRow1Lines * 24 + Math.max(1, custAddrLines.length) * 24 + custRow3Lines * 24 + 14;
+
+            // Prepare Table Columns & Wrapped Item Rows
+            const colNoX = pad;
+            const colItemX = pad + 54;
+            const colQtyX = pad + innerW - 210;
+            const colPriceX = pad + innerW - 125;
+            const colEndX = pad + innerW;
+            const itemTextMaxW = (colQtyX - colItemX) - 20;
+
+            const itemFont = `600 15px ${fontFamily}`;
+            const varFont = `600 13px ${fontFamily}`;
+            const items = Array.isArray(order.items) ? order.items : [];
+
+            const preparedItems = items.map((it) => {
+                const prodMatch = state.products.find((p) => String(p.id) === String(it.productId));
+                const skuLabel = it.sku || (prodMatch && prodMatch.sku) || '';
+                const skuPrefix = skuLabel ? `[${skuLabel}] ` : '';
+                const fullTitle = `${skuPrefix}${it.name || ''}`;
+                const varStr = formatVariantDisplay(it.selectedColor, it.selectedSize);
+
+                const titleLines = wrapCanvasText(measureCtx, fullTitle, itemTextMaxW, itemFont);
+                const varLines = varStr ? wrapCanvasText(measureCtx, varStr, itemTextMaxW, varFont) : [];
+                const lineTotal = `$${(Number(it.price || 0) * Number(it.qty || 1)).toFixed(2)}`;
+                const priceLines = wrapCanvasText(measureCtx, lineTotal, (colEndX - colPriceX) - 16, `700 15px ${fontFamily}`);
+
+                const contentH =
+                    Math.max(1, titleLines.length) * 22 +
+                    (varLines.length > 0 ? varLines.length * 18 + 4 : 0) +
+                    18;
+
+                return {
+                    it,
+                    titleLines,
+                    varLines,
+                    priceLines,
+                    rowHeight: Math.max(46, contentH)
+                };
+            });
+
+            const tableBodyHeight = Math.max(88, preparedItems.reduce((sum, r) => sum + r.rowHeight, 0));
+
+            // Prepare Footer wrapped lines
+            const footerFont = `600 14px ${fontFamily}`;
+            const footerNoteMaxW = innerW - 48;
+            const footerNoteLines = wrapCanvasText(
+                measureCtx,
+                'ទំនាក់ទំនងហាង៖ 096 221 3223 • ពិនិត្យទំនិញមុនទូទាត់ • ដឹកហ្វ្រី ២៥ ខេត្ត-ក្រុង',
+                footerNoteMaxW,
+                footerFont
+            );
+            const footerBlockH = 58 + Math.max(1, footerNoteLines.length) * 22;
+
+            const bundleAmt = Number(order.bundleDiscount ?? order.discount ?? 0);
+            const promoAmt = Number(order.promoDiscount || 0);
+            const hasPromo = Boolean(order.promoCode);
+            const totalsBoxH = hasPromo ? 184 : 152;
+
+            const headerH = 136;
+            const totalContentHeight =
+                pad +
+                headerH +
+                20 +
+                custBoxH +
+                20 +
+                42 +
+                tableBodyHeight +
+                20 +
+                totalsBoxH +
+                28 +
+                footerBlockH +
+                pad;
+
+            const height = Math.max(1184, totalContentHeight);
+
             const canvas = document.createElement('canvas');
             canvas.width = width;
             canvas.height = height;
             const ctx = canvas.getContext('2d');
 
+            // Outer white page & double luxury border frame
             ctx.fillStyle = '#FFFFFF';
             ctx.fillRect(0, 0, width, height);
 
+            ctx.strokeStyle = '#18181B';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(18, 18, width - 36, height - 36);
+
+            ctx.strokeStyle = '#D4A42A';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(25, 25, width - 50, height - 50);
+
+            // Header Banner Block
             ctx.fillStyle = '#14141A';
-            ctx.fillRect(0, 0, width, 112);
+            ctx.fillRect(pad, pad, innerW, headerH);
 
-            ctx.fillStyle = '#E5BE52';
-            ctx.font = 'bold 28px sans-serif';
-            ctx.fillText('AURA DECOR', 32, 48);
-
-            ctx.fillStyle = '#E4E4E7';
-            ctx.font = '14px sans-serif';
-            ctx.fillText('វត្ថុតុបតែង • ហុងស៊ុយ • ដឹកហ្វ្រី ២៥ ខេត្ត-ក្រុង', 32, 76);
-
-            ctx.fillStyle = '#F6D87E';
-            ctx.font = 'bold 14px sans-serif';
-            ctx.fillText(`INVOICE: ${order.id}`, 32, 100);
-
-            let y = 146;
-            ctx.fillStyle = '#18181B';
-            ctx.font = 'bold 16px sans-serif';
-            ctx.fillText('ព័ត៌មានអតិថិជន (CUSTOMER INFO)', 32, y);
-            y += 26;
-
-            ctx.fillStyle = '#3F3F46';
-            ctx.font = '15px sans-serif';
-            ctx.fillText(`កាលបរិច្ឆេទ៖ ${order.createdAt || ''}`, 32, y); y += 24;
-            ctx.fillText(`អតិថិជន៖ ${order.customerName || ''}`, 32, y); y += 24;
-            ctx.fillText(`លេខទូរស័ព្ទ៖ ${order.customerPhone || ''}`, 32, y); y += 24;
-            ctx.fillText(`ទីតាំងដឹក៖ ${order.customerAddress || ''}`, 32, y); y += 24;
-            ctx.fillText(`ការទូទាត់៖ ${order.paymentMethod || ''}`, 32, y); y += 30;
-
-            ctx.strokeStyle = '#E4E4E7';
+            ctx.strokeStyle = '#D4A42A';
             ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(32, y);
-            ctx.lineTo(width - 32, y);
-            ctx.stroke();
-            y += 28;
+            ctx.strokeRect(pad, pad, innerW, headerH);
 
-            ctx.fillStyle = '#18181B';
-            ctx.font = 'bold 16px sans-serif';
-            ctx.fillText('បញ្ជីទំនិញ (ORDER ITEMS)', 32, y);
-            y += 26;
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#F6D87E';
+            ctx.font = `800 32px ${fontFamily}`;
+            ctx.fillText('AURA DECOR', pad + 24, pad + 52, innerW * 0.58);
 
-            (order.items || []).forEach((it) => {
-                const prodMatch = state.products.find((p) => String(p.id) === String(it.productId));
-                const skuLabel = it.sku || (prodMatch && prodMatch.sku) || '';
-                const skuPrefix = skuLabel ? `[${skuLabel}] ` : '';
-                const varStr = formatVariantDisplay(it.selectedColor, it.selectedSize);
-                const linePrice = (Number(it.price || 0) * Number(it.qty || 1)).toFixed(2);
-                ctx.fillStyle = '#27272A';
-                ctx.font = '14px sans-serif';
-                ctx.fillText(`${skuPrefix}${it.name} (x${it.qty})`, 32, y);
-                ctx.font = 'bold 14px sans-serif';
-                ctx.fillText(`$${linePrice}`, width - 115, y);
-                y += 20;
-                if (varStr) {
-                    ctx.fillStyle = '#B45309';
-                    ctx.font = '12px sans-serif';
-                    ctx.fillText(varStr, 44, y);
-                    y += 18;
-                } else {
-                    y += 6;
-                }
+            const headerSubLines = wrapCanvasText(
+                ctx,
+                'វត្ថុតុបតែងគេហដ្ឋាន • ហុងស៊ុយប្រណិត • ដឹកហ្វ្រី ២៥ ខេត្ត-ក្រុង',
+                innerW * 0.60,
+                `500 15px ${fontFamily}`
+            );
+            ctx.fillStyle = '#E4E4E7';
+            ctx.font = `500 15px ${fontFamily}`;
+            drawWrappedLines(ctx, headerSubLines, pad + 24, pad + 82, 20, innerW * 0.60);
+
+            ctx.fillStyle = '#A1A1AA';
+            ctx.font = `600 14px ${fontFamily}`;
+            ctx.fillText('Tel / Telegram: 096 221 3223', pad + 24, pad + 122, innerW * 0.58);
+
+            const rightHeaderX = pad + innerW - 24;
+            const rightHeaderMaxW = innerW * 0.34;
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#E5BE52';
+            ctx.font = `800 24px ${fontFamily}`;
+            ctx.fillText('INVOICE', rightHeaderX, pad + 52, rightHeaderMaxW);
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = `700 16px ${fontFamily}`;
+            ctx.fillText(`#${order.id || ''}`, rightHeaderX, pad + 84, rightHeaderMaxW);
+
+            ctx.fillStyle = '#D4D4D8';
+            ctx.font = `500 14px ${fontFamily}`;
+            ctx.fillText(`${order.createdAt || ''}`, rightHeaderX, pad + 114, rightHeaderMaxW);
+            ctx.textAlign = 'left';
+
+            // Customer Details Box
+            let y = pad + headerH + 20;
+            ctx.fillStyle = '#FAFAFA';
+            ctx.fillRect(pad, y, innerW, custBoxH);
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(pad, y, innerW, custBoxH);
+
+            ctx.fillStyle = '#F1F5F9';
+            ctx.fillRect(pad, y, innerW, 38);
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.strokeRect(pad, y, innerW, 38);
+
+            ctx.fillStyle = '#0F172A';
+            ctx.font = `800 16px ${fontFamily}`;
+            ctx.fillText('ព័ត៌មានអតិថិជន (CUSTOMER INFORMATION)', pad + 16, y + 25, innerW - 32);
+
+            let cy = y + 62;
+            ctx.font = custFont;
+            ctx.fillStyle = '#334155';
+            drawWrappedLines(ctx, custNameLines, pad + 16, cy, 22, leftCustMaxW);
+
+            ctx.textAlign = 'right';
+            drawWrappedLines(ctx, custPhoneLines, pad + innerW - 16, cy, 22, rightCustMaxW);
+            ctx.textAlign = 'left';
+
+            cy += custRow1Lines * 24;
+            ctx.fillStyle = '#334155';
+            cy = drawWrappedLines(ctx, custAddrLines, pad + 16, cy, 22, innerW - 32) + 2;
+
+            ctx.fillStyle = '#334155';
+            drawWrappedLines(ctx, custPayLines, pad + 16, cy, 22, Math.floor(innerW * 0.58));
+
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#047857';
+            ctx.font = `800 15px ${fontFamily}`;
+            drawWrappedLines(ctx, shipLabelLines, pad + innerW - 16, cy, 22, Math.floor(innerW * 0.36));
+            ctx.textAlign = 'left';
+
+            // Order Items Table
+            y += custBoxH + 20;
+            const tableHeadH = 42;
+
+            ctx.fillStyle = '#1E293B';
+            ctx.fillRect(pad, y, innerW, tableHeadH);
+            ctx.strokeStyle = '#1E293B';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(pad, y, innerW, tableHeadH);
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = `700 15px ${fontFamily}`;
+            ctx.fillText('ល.រ', colNoX + 12, y + 27, 34);
+            ctx.fillText('មុខទំនិញ (ITEM / SKU)', colItemX + 12, y + 27, itemTextMaxW);
+            ctx.textAlign = 'center';
+            ctx.fillText('ចំនួន', (colQtyX + colPriceX) / 2, y + 27, (colPriceX - colQtyX) - 10);
+            ctx.textAlign = 'right';
+            ctx.fillText('សរុប ($)', colEndX - 14, y + 27, (colEndX - colPriceX) - 20);
+            ctx.textAlign = 'left';
+
+            ctx.strokeStyle = '#475569';
+            [colItemX, colQtyX, colPriceX].forEach((vx) => {
+                ctx.beginPath();
+                ctx.moveTo(vx, y);
+                ctx.lineTo(vx, y + tableHeadH);
+                ctx.stroke();
             });
 
-            y += 6;
-            ctx.strokeStyle = '#E4E4E7';
-            ctx.beginPath();
-            ctx.moveTo(32, y);
-            ctx.lineTo(width - 32, y);
-            ctx.stroke();
-            y += 28;
+            y += tableHeadH;
 
-            const bundleAmt = Number(order.bundleDiscount ?? order.discount ?? 0);
-            const promoAmt = Number(order.promoDiscount || 0);
+            preparedItems.forEach((entry, idx) => {
+                const rh = entry.rowHeight;
+                ctx.fillStyle = idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC';
+                ctx.fillRect(pad, y, innerW, rh);
 
-            ctx.fillStyle = '#52525B';
-            ctx.font = '14px sans-serif';
-            ctx.fillText(`តម្លៃដើម៖ $${Number(order.subtotal || 0).toFixed(2)}`, 32, y); y += 22;
-            ctx.fillStyle = '#059669';
-            ctx.fillText(`ដឹកជញ្ជូន៖ FREE ($0.00)`, 32, y); y += 22;
-            ctx.fillText(`បញ្ចុះតម្លៃចំនួន៖ -$${bundleAmt.toFixed(2)}`, 32, y); y += 22;
-            if (order.promoCode) {
+                ctx.strokeStyle = '#CBD5E1';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(pad, y, innerW, rh);
+
+                [colItemX, colQtyX, colPriceX].forEach((vx) => {
+                    ctx.beginPath();
+                    ctx.moveTo(vx, y);
+                    ctx.lineTo(vx, y + rh);
+                    ctx.stroke();
+                });
+
+                ctx.fillStyle = '#334155';
+                ctx.font = `700 15px ${fontFamily}`;
+                ctx.fillText(String(idx + 1), colNoX + 20, y + 28, 28);
+
+                ctx.fillStyle = '#0F172A';
+                ctx.font = itemFont;
+                const afterTitleY = drawWrappedLines(ctx, entry.titleLines, colItemX + 12, y + 26, 22, itemTextMaxW);
+
+                if (entry.varLines.length > 0) {
+                    ctx.fillStyle = '#B45309';
+                    ctx.font = varFont;
+                    drawWrappedLines(ctx, entry.varLines, colItemX + 12, afterTitleY + 2, 18, itemTextMaxW);
+                }
+
+                ctx.fillStyle = '#0F172A';
+                ctx.font = `700 15px ${fontFamily}`;
+                ctx.textAlign = 'center';
+                ctx.fillText(`x${entry.it.qty || 1}`, (colQtyX + colPriceX) / 2, y + 28, (colPriceX - colQtyX) - 10);
+
+                ctx.textAlign = 'right';
+                drawWrappedLines(ctx, entry.priceLines, colEndX - 14, y + 28, 20, (colEndX - colPriceX) - 20);
+                ctx.textAlign = 'left';
+
+                y += rh;
+            });
+
+            // Totals Summary Box
+            y += 20;
+            const totalsBoxW = 390;
+            const totalsBoxX = pad + innerW - totalsBoxW;
+
+            ctx.fillStyle = '#FAFAFA';
+            ctx.fillRect(totalsBoxX, y, totalsBoxW, totalsBoxH);
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(totalsBoxX, y, totalsBoxW, totalsBoxH);
+
+            let ty = y + 30;
+            ctx.fillStyle = '#475569';
+            ctx.font = `600 15px ${fontFamily}`;
+            ctx.fillText('តម្លៃដើមសរុប:', totalsBoxX + 16, ty, totalsBoxW * 0.58);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#0F172A';
+            ctx.fillText(`$${Number(order.subtotal || 0).toFixed(2)}`, totalsBoxX + totalsBoxW - 16, ty, totalsBoxW * 0.34);
+            ctx.textAlign = 'left';
+
+            ty += 30;
+            ctx.fillStyle = '#047857';
+            ctx.fillText('ថ្លៃដឹកជញ្ជូន:', totalsBoxX + 16, ty, totalsBoxW * 0.52);
+            ctx.textAlign = 'right';
+            ctx.font = `700 15px ${fontFamily}`;
+            ctx.fillText('FREE ($0.00)', totalsBoxX + totalsBoxW - 16, ty, totalsBoxW * 0.40);
+            ctx.textAlign = 'left';
+
+            ty += 30;
+            ctx.fillStyle = '#047857';
+            ctx.font = `600 15px ${fontFamily}`;
+            ctx.fillText('បញ្ចុះតម្លៃចំនួន:', totalsBoxX + 16, ty, totalsBoxW * 0.58);
+            ctx.textAlign = 'right';
+            ctx.fillText(`-$${bundleAmt.toFixed(2)}`, totalsBoxX + totalsBoxW - 16, ty, totalsBoxW * 0.34);
+            ctx.textAlign = 'left';
+
+            if (hasPromo) {
+                ty += 30;
                 ctx.fillStyle = '#B45309';
-                ctx.fillText(`កូដប្រូម៉ូសិន (${order.promoCode})៖ -$${promoAmt.toFixed(2)}`, 32, y);
-                y += 22;
+                ctx.fillText(`កូដ (${order.promoCode}):`, totalsBoxX + 16, ty, totalsBoxW * 0.58);
+                ctx.textAlign = 'right';
+                ctx.fillText(`-$${promoAmt.toFixed(2)}`, totalsBoxX + totalsBoxW - 16, ty, totalsBoxW * 0.34);
+                ctx.textAlign = 'left';
             }
 
-            y += 6;
-            ctx.fillStyle = '#111827';
-            ctx.font = 'bold 20px sans-serif';
-            ctx.fillText(`សរុបត្រូវបង់៖ $${Number(order.total || 0).toFixed(2)}`, 32, y);
+            const grandBarY = y + totalsBoxH - 46;
+            ctx.fillStyle = '#14141A';
+            ctx.fillRect(totalsBoxX, grandBarY, totalsBoxW, 46);
+            ctx.strokeStyle = '#D4A42A';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(totalsBoxX, grandBarY, totalsBoxW, 46);
 
-            y += 38;
-            ctx.strokeStyle = '#E4E4E7';
+            ctx.fillStyle = '#F6D87E';
+            ctx.font = `800 17px ${fontFamily}`;
+            ctx.fillText('សរុបត្រូវបង់:', totalsBoxX + 16, grandBarY + 30, totalsBoxW * 0.52);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = `800 20px ${fontFamily}`;
+            ctx.fillText(`$${Number(order.total || 0).toFixed(2)}`, totalsBoxX + totalsBoxW - 16, grandBarY + 30, totalsBoxW * 0.40);
+            ctx.textAlign = 'left';
+
+            // Footer Note inside page frame
+            const footerTopY = height - pad - footerBlockH + 14;
+            ctx.strokeStyle = '#CBD5E1';
             ctx.setLineDash([6, 6]);
             ctx.beginPath();
-            ctx.moveTo(32, y);
-            ctx.lineTo(width - 32, y);
+            ctx.moveTo(pad, footerTopY - 14);
+            ctx.lineTo(pad + innerW, footerTopY - 14);
             ctx.stroke();
             ctx.setLineDash([]);
-            y += 26;
 
-            ctx.fillStyle = '#27272A';
-            ctx.font = 'bold 14px sans-serif';
-            ctx.fillText('🙏 អរគុណសម្រាប់ការគាំទ្រហាង Aura Decor!', 32, y);
-            y += 22;
-            ctx.fillStyle = '#71717A';
-            ctx.font = '13px sans-serif';
-            ctx.fillText('ទំនាក់ទំនងហាង៖ 096 221 3223 • ដឹកហ្វ្រី ២៥ ខេត្ត-ក្រុង', 32, y);
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#0F172A';
+            ctx.font = `800 16px ${fontFamily}`;
+            ctx.fillText('🙏 អរគុណសម្រាប់ការគាំទ្រហាង Aura Decor!', width / 2, footerTopY + 12, footerNoteMaxW);
+
+            ctx.fillStyle = '#64748B';
+            ctx.font = footerFont;
+            drawWrappedLines(ctx, footerNoteLines, width / 2, footerTopY + 38, 22, footerNoteMaxW);
+            ctx.textAlign = 'left';
 
             return canvas;
         }
@@ -4756,13 +5064,38 @@
             copyReceiptSummary(true);
             try {
                 const canvas = generateA6ReceiptCanvas(activeReceiptOrder);
+                const fileName = `AuraDecor-Invoice-A6-${activeReceiptOrder.id}.png`;
                 const dataUrl = canvas.toDataURL('image/png');
-                const link = document.createElement('a');
-                link.download = `AuraDecor-Invoice-A6-${activeReceiptOrder.id}.png`;
-                link.href = dataUrl;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
+
+                // Show inline preview so mobile/in-app browsers can also long-press save anytime
+                const prevBox = document.getElementById('a6InvoicePreviewContainer');
+                const prevImg = document.getElementById('a6InvoicePreviewImg');
+                if (prevImg) prevImg.src = dataUrl;
+                if (prevBox) prevBox.classList.remove('hidden');
+
+                // Trigger Blob download (more reliable than raw data: URL on mobile & desktop)
+                if (canvas.toBlob) {
+                    canvas.toBlob((blob) => {
+                        if (!blob) return;
+                        const blobUrl = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.download = fileName;
+                        link.href = blobUrl;
+                        link.rel = 'noopener';
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+                    }, 'image/png');
+                } else {
+                    const link = document.createElement('a');
+                    link.download = fileName;
+                    link.href = dataUrl;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                }
+
                 showToast('បាន Save រូបវិក្កយបត្រ A6 និង Copy អត្ថបទរួចរាល់!');
             } catch (err) {
                 console.warn('A6 image generation warning:', err);
