@@ -4656,37 +4656,47 @@
         function generateA6ReceiptCanvas(order) {
             // High-DPI A6 portrait proportion (105mm x 148mm => 840 x 1184+)
             const width = 840;
-            const pad = 36;
+            const pad = 38;
             const innerW = width - pad * 2;
-            const fontFamily = '"Kantumruy Pro", "Noto Sans Khmer", Inter, sans-serif';
+            const fontFamily = '"Noto Sans Khmer", "Kantumruy Pro", Inter, "Apple SD Gothic Neo", sans-serif';
 
             const measureCtx = document.createElement('canvas').getContext('2d');
+
+            function getSafeWidth(ctx, text, fontStr) {
+                ctx.font = fontStr;
+                const s = String(text ?? '');
+                const measured = ctx.measureText(s).width || 0;
+                // Fallback character estimate in case Khmer shaping font reports narrow width on iOS
+                const charEstimate = Array.from(s).length * 11.5;
+                return Math.max(measured, charEstimate);
+            }
 
             function wrapCanvasText(ctx, text, maxWidth, fontStr) {
                 ctx.font = fontStr;
                 const cleanStr = String(text ?? '').trim();
                 if (!cleanStr) return [];
-                const words = cleanStr.split(/\s+/);
+                const safeMaxW = Math.max(40, Number(maxWidth) || 120);
+                const tokens = cleanStr.split(/\s+/);
                 const lines = [];
                 let current = '';
 
-                for (let i = 0; i < words.length; i++) {
-                    const word = words[i];
-                    const candidate = current ? `${current} ${word}` : word;
-                    if (ctx.measureText(candidate).width <= maxWidth) {
+                for (let i = 0; i < tokens.length; i++) {
+                    const token = tokens[i];
+                    const candidate = current ? `${current} ${token}` : token;
+                    if (getSafeWidth(ctx, candidate, fontStr) <= safeMaxW) {
                         current = candidate;
                     } else {
                         if (current) {
                             lines.push(current);
                             current = '';
                         }
-                        if (ctx.measureText(word).width <= maxWidth) {
-                            current = word;
+                        if (getSafeWidth(ctx, token, fontStr) <= safeMaxW) {
+                            current = token;
                         } else {
                             let chunk = '';
-                            for (const ch of Array.from(word)) {
+                            for (const ch of Array.from(token)) {
                                 const nextChunk = chunk + ch;
-                                if (ctx.measureText(nextChunk).width <= maxWidth) {
+                                if (getSafeWidth(ctx, nextChunk, fontStr) <= safeMaxW) {
                                     chunk = nextChunk;
                                 } else {
                                     if (chunk) lines.push(chunk);
@@ -4703,41 +4713,49 @@
 
             function drawWrappedLines(ctx, lines, x, startY, lineHeight, maxWidth = undefined) {
                 let curY = startY;
+                const align = ctx.textAlign || 'left';
                 lines.forEach((line) => {
+                    let safeX = x;
+                    if (align === 'left') {
+                        safeX = Math.max(pad + 6, Math.min(pad + innerW - 6, x));
+                    } else if (align === 'right') {
+                        safeX = Math.min(pad + innerW - 6, Math.max(pad + 40, x));
+                    }
                     if (typeof maxWidth === 'number' && maxWidth > 0) {
-                        ctx.fillText(line, x, curY, maxWidth);
+                        ctx.fillText(line, safeX, curY, maxWidth);
                     } else {
-                        ctx.fillText(line, x, curY);
+                        ctx.fillText(line, safeX, curY);
                     }
                     curY += lineHeight;
                 });
                 return curY;
             }
 
-            // Prepare Customer Info wrapped lines
+            // Prepare Customer Info wrapped lines with clear gap between left & right columns
             const custFont = `600 15px ${fontFamily}`;
-            const leftCustMaxW = Math.floor(innerW * 0.50);
-            const rightCustMaxW = Math.floor(innerW * 0.44);
+            // Prepare Customer Info wrapped lines cleanly on left side (no right-side clipping)
+            const custTextMaxW = innerW - 36;
 
-            const custNameLines = wrapCanvasText(measureCtx, `អតិថិជន៖ ${order.customerName || '-'}`, leftCustMaxW, custFont);
-            const custPhoneLines = wrapCanvasText(measureCtx, `ទូរស័ព្ទ៖ ${order.customerPhone || '-'}`, rightCustMaxW, custFont);
-            const custRow1Lines = Math.max(1, custNameLines.length, custPhoneLines.length);
+            const custNameLines = wrapCanvasText(measureCtx, `អតិថិជន៖ ${order.customerName || '-'}`, custTextMaxW, custFont);
+            const custPhoneLines = wrapCanvasText(measureCtx, `ទូរស័ព្ទ៖ ${order.customerPhone || '-'}`, custTextMaxW, custFont);
+            const custAddrLines = wrapCanvasText(measureCtx, `ទីតាំងដឹក៖ ${order.customerAddress || '-'}`, custTextMaxW, custFont);
+            const custPayLines = wrapCanvasText(measureCtx, `ការទូទាត់៖ ${order.paymentMethod || '-'}`, custTextMaxW, custFont);
 
-            const custAddrLines = wrapCanvasText(measureCtx, `ទីតាំងដឹក៖ ${order.customerAddress || '-'}`, innerW - 32, custFont);
-            const custPayLines = wrapCanvasText(measureCtx, `ការទូទាត់៖ ${order.paymentMethod || '-'}`, Math.floor(innerW * 0.58), custFont);
-            const shipLabelText = 'ដឹកជញ្ជូន៖ FREE ($0.00)';
-            const shipLabelLines = wrapCanvasText(measureCtx, shipLabelText, Math.floor(innerW * 0.36), `800 15px ${fontFamily}`);
-            const custRow3Lines = Math.max(1, custPayLines.length, shipLabelLines.length);
+            const totalCustLines =
+                Math.max(1, custNameLines.length) +
+                Math.max(1, custPhoneLines.length) +
+                Math.max(1, custAddrLines.length) +
+                Math.max(1, custPayLines.length);
 
-            const custBoxH = 48 + custRow1Lines * 24 + Math.max(1, custAddrLines.length) * 24 + custRow3Lines * 24 + 14;
+            const custBoxH = 52 + totalCustLines * 24 + 14;
 
             // Prepare Table Columns & Wrapped Item Rows
             const colNoX = pad;
-            const colItemX = pad + 54;
-            const colQtyX = pad + innerW - 210;
-            const colPriceX = pad + innerW - 125;
+            const colItemX = pad + 56;
+            const colQtyX = pad + innerW - 220;
+            const colPriceX = pad + innerW - 135;
             const colEndX = pad + innerW;
-            const itemTextMaxW = (colQtyX - colItemX) - 20;
+            const itemTextMaxW = Math.max(120, (colQtyX - colItemX) - 24);
 
             const itemFont = `600 15px ${fontFamily}`;
             const varFont = `600 13px ${fontFamily}`;
@@ -4753,7 +4771,7 @@
                 const titleLines = wrapCanvasText(measureCtx, fullTitle, itemTextMaxW, itemFont);
                 const varLines = varStr ? wrapCanvasText(measureCtx, varStr, itemTextMaxW, varFont) : [];
                 const lineTotal = `$${(Number(it.price || 0) * Number(it.qty || 1)).toFixed(2)}`;
-                const priceLines = wrapCanvasText(measureCtx, lineTotal, (colEndX - colPriceX) - 16, `700 15px ${fontFamily}`);
+                const priceLines = wrapCanvasText(measureCtx, lineTotal, (colEndX - colPriceX) - 20, `700 15px ${fontFamily}`);
 
                 const contentH =
                     Math.max(1, titleLines.length) * 22 +
@@ -4773,21 +4791,21 @@
 
             // Prepare Footer wrapped lines
             const footerFont = `600 14px ${fontFamily}`;
-            const footerNoteMaxW = innerW - 48;
+            const footerNoteMaxW = innerW - 56;
             const footerNoteLines = wrapCanvasText(
                 measureCtx,
                 'ទំនាក់ទំនងហាង៖ 096 221 3223 • ពិនិត្យទំនិញមុនទូទាត់ • ដឹកហ្វ្រី ២៥ ខេត្ត-ក្រុង',
                 footerNoteMaxW,
                 footerFont
             );
-            const footerBlockH = 58 + Math.max(1, footerNoteLines.length) * 22;
+            const footerBlockH = 62 + Math.max(1, footerNoteLines.length) * 22;
 
             const bundleAmt = Number(order.bundleDiscount ?? order.discount ?? 0);
             const promoAmt = Number(order.promoDiscount || 0);
             const hasPromo = Boolean(order.promoCode);
-            const totalsBoxH = hasPromo ? 184 : 152;
+            const totalsBoxH = hasPromo ? 154 : 122;
 
-            const headerH = 136;
+            const headerH = 140;
             const totalContentHeight =
                 pad +
                 headerH +
@@ -4829,39 +4847,41 @@
             ctx.lineWidth = 2;
             ctx.strokeRect(pad, pad, innerW, headerH);
 
+            const leftHeaderMaxW = Math.floor(innerW * 0.56);
+            const rightHeaderX = pad + innerW - 22;
+            const rightHeaderMaxW = Math.floor(innerW * 0.34);
+
             ctx.textAlign = 'left';
             ctx.fillStyle = '#F6D87E';
-            ctx.font = `800 32px ${fontFamily}`;
-            ctx.fillText('AURA DECOR', pad + 24, pad + 52, innerW * 0.58);
+            ctx.font = `800 30px ${fontFamily}`;
+            ctx.fillText('AURA DECOR', pad + 22, pad + 48, leftHeaderMaxW);
 
             const headerSubLines = wrapCanvasText(
                 ctx,
                 'វត្ថុតុបតែងគេហដ្ឋាន • ហុងស៊ុយប្រណិត • ដឹកហ្វ្រី ២៥ ខេត្ត-ក្រុង',
-                innerW * 0.60,
-                `500 15px ${fontFamily}`
+                leftHeaderMaxW,
+                `500 14px ${fontFamily}`
             );
             ctx.fillStyle = '#E4E4E7';
-            ctx.font = `500 15px ${fontFamily}`;
-            drawWrappedLines(ctx, headerSubLines, pad + 24, pad + 82, 20, innerW * 0.60);
+            ctx.font = `500 14px ${fontFamily}`;
+            drawWrappedLines(ctx, headerSubLines, pad + 22, pad + 76, 19, leftHeaderMaxW);
 
             ctx.fillStyle = '#A1A1AA';
             ctx.font = `600 14px ${fontFamily}`;
-            ctx.fillText('Tel / Telegram: 096 221 3223', pad + 24, pad + 122, innerW * 0.58);
+            ctx.fillText('Tel / Telegram: 096 221 3223', pad + 22, pad + 124, leftHeaderMaxW);
 
-            const rightHeaderX = pad + innerW - 24;
-            const rightHeaderMaxW = innerW * 0.34;
             ctx.textAlign = 'right';
             ctx.fillStyle = '#E5BE52';
-            ctx.font = `800 24px ${fontFamily}`;
-            ctx.fillText('INVOICE', rightHeaderX, pad + 52, rightHeaderMaxW);
+            ctx.font = `800 22px ${fontFamily}`;
+            ctx.fillText('INVOICE', rightHeaderX, pad + 48, rightHeaderMaxW);
 
             ctx.fillStyle = '#FFFFFF';
-            ctx.font = `700 16px ${fontFamily}`;
-            ctx.fillText(`#${order.id || ''}`, rightHeaderX, pad + 84, rightHeaderMaxW);
+            ctx.font = `700 15px ${fontFamily}`;
+            ctx.fillText(`#${order.id || ''}`, rightHeaderX, pad + 78, rightHeaderMaxW);
 
             ctx.fillStyle = '#D4D4D8';
-            ctx.font = `500 14px ${fontFamily}`;
-            ctx.fillText(`${order.createdAt || ''}`, rightHeaderX, pad + 114, rightHeaderMaxW);
+            ctx.font = `500 13px ${fontFamily}`;
+            ctx.fillText(`${order.createdAt || ''}`, rightHeaderX, pad + 108, rightHeaderMaxW);
             ctx.textAlign = 'left';
 
             // Customer Details Box
@@ -4884,24 +4904,11 @@
             let cy = y + 62;
             ctx.font = custFont;
             ctx.fillStyle = '#334155';
-            drawWrappedLines(ctx, custNameLines, pad + 16, cy, 22, leftCustMaxW);
-
-            ctx.textAlign = 'right';
-            drawWrappedLines(ctx, custPhoneLines, pad + innerW - 16, cy, 22, rightCustMaxW);
             ctx.textAlign = 'left';
-
-            cy += custRow1Lines * 24;
-            ctx.fillStyle = '#334155';
-            cy = drawWrappedLines(ctx, custAddrLines, pad + 16, cy, 22, innerW - 32) + 2;
-
-            ctx.fillStyle = '#334155';
-            drawWrappedLines(ctx, custPayLines, pad + 16, cy, 22, Math.floor(innerW * 0.58));
-
-            ctx.textAlign = 'right';
-            ctx.fillStyle = '#047857';
-            ctx.font = `800 15px ${fontFamily}`;
-            drawWrappedLines(ctx, shipLabelLines, pad + innerW - 16, cy, 22, Math.floor(innerW * 0.36));
-            ctx.textAlign = 'left';
+            cy = drawWrappedLines(ctx, custNameLines, pad + 16, cy, 23, custTextMaxW) + 1;
+            cy = drawWrappedLines(ctx, custPhoneLines, pad + 16, cy, 23, custTextMaxW) + 1;
+            cy = drawWrappedLines(ctx, custAddrLines, pad + 16, cy, 23, custTextMaxW) + 1;
+            cy = drawWrappedLines(ctx, custPayLines, pad + 16, cy, 23, custTextMaxW);
 
             // Order Items Table
             y += custBoxH + 20;
@@ -4915,12 +4922,12 @@
 
             ctx.fillStyle = '#FFFFFF';
             ctx.font = `700 15px ${fontFamily}`;
-            ctx.fillText('ល.រ', colNoX + 12, y + 27, 34);
+            ctx.fillText('ល.រ', colNoX + 12, y + 27, 36);
             ctx.fillText('មុខទំនិញ (ITEM / SKU)', colItemX + 12, y + 27, itemTextMaxW);
             ctx.textAlign = 'center';
-            ctx.fillText('ចំនួន', (colQtyX + colPriceX) / 2, y + 27, (colPriceX - colQtyX) - 10);
+            ctx.fillText('ចំនួន', (colQtyX + colPriceX) / 2, y + 27, (colPriceX - colQtyX) - 12);
             ctx.textAlign = 'right';
-            ctx.fillText('សរុប ($)', colEndX - 14, y + 27, (colEndX - colPriceX) - 20);
+            ctx.fillText('សរុប ($)', colEndX - 16, y + 27, (colEndX - colPriceX) - 24);
             ctx.textAlign = 'left';
 
             ctx.strokeStyle = '#475569';
@@ -4966,10 +4973,10 @@
                 ctx.fillStyle = '#0F172A';
                 ctx.font = `700 15px ${fontFamily}`;
                 ctx.textAlign = 'center';
-                ctx.fillText(`x${entry.it.qty || 1}`, (colQtyX + colPriceX) / 2, y + 28, (colPriceX - colQtyX) - 10);
+                ctx.fillText(`x${entry.it.qty || 1}`, (colQtyX + colPriceX) / 2, y + 28, (colPriceX - colQtyX) - 12);
 
                 ctx.textAlign = 'right';
-                drawWrappedLines(ctx, entry.priceLines, colEndX - 14, y + 28, 20, (colEndX - colPriceX) - 20);
+                drawWrappedLines(ctx, entry.priceLines, colEndX - 16, y + 28, 20, (colEndX - colPriceX) - 24);
                 ctx.textAlign = 'left';
 
                 y += rh;
@@ -4989,7 +4996,7 @@
             let ty = y + 30;
             ctx.fillStyle = '#475569';
             ctx.font = `600 15px ${fontFamily}`;
-            ctx.fillText('តម្លៃដើមសរុប:', totalsBoxX + 16, ty, totalsBoxW * 0.58);
+            ctx.fillText('តម្លៃដើមសរុប:', totalsBoxX + 16, ty, totalsBoxW * 0.56);
             ctx.textAlign = 'right';
             ctx.fillStyle = '#0F172A';
             ctx.fillText(`$${Number(order.subtotal || 0).toFixed(2)}`, totalsBoxX + totalsBoxW - 16, ty, totalsBoxW * 0.34);
@@ -4997,16 +5004,8 @@
 
             ty += 30;
             ctx.fillStyle = '#047857';
-            ctx.fillText('ថ្លៃដឹកជញ្ជូន:', totalsBoxX + 16, ty, totalsBoxW * 0.52);
-            ctx.textAlign = 'right';
-            ctx.font = `700 15px ${fontFamily}`;
-            ctx.fillText('FREE ($0.00)', totalsBoxX + totalsBoxW - 16, ty, totalsBoxW * 0.40);
-            ctx.textAlign = 'left';
-
-            ty += 30;
-            ctx.fillStyle = '#047857';
             ctx.font = `600 15px ${fontFamily}`;
-            ctx.fillText('បញ្ចុះតម្លៃចំនួន:', totalsBoxX + 16, ty, totalsBoxW * 0.58);
+            ctx.fillText('បញ្ចុះតម្លៃចំនួន:', totalsBoxX + 16, ty, totalsBoxW * 0.56);
             ctx.textAlign = 'right';
             ctx.fillText(`-$${bundleAmt.toFixed(2)}`, totalsBoxX + totalsBoxW - 16, ty, totalsBoxW * 0.34);
             ctx.textAlign = 'left';
@@ -5014,7 +5013,7 @@
             if (hasPromo) {
                 ty += 30;
                 ctx.fillStyle = '#B45309';
-                ctx.fillText(`កូដ (${order.promoCode}):`, totalsBoxX + 16, ty, totalsBoxW * 0.58);
+                ctx.fillText(`កូដ (${order.promoCode}):`, totalsBoxX + 16, ty, totalsBoxW * 0.56);
                 ctx.textAlign = 'right';
                 ctx.fillText(`-$${promoAmt.toFixed(2)}`, totalsBoxX + totalsBoxW - 16, ty, totalsBoxW * 0.34);
                 ctx.textAlign = 'left';
