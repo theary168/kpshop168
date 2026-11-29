@@ -3209,12 +3209,14 @@
 
             const approvedCardsHtml = visibleReviews.length === 0
                 ? `<p class="text-[11px] text-zinc-500">មិនទាន់មាន Review សម្រាប់ទំនិញនេះនៅឡើយទេ។</p>`
-                : visibleReviews.map((rv) => `
+                : visibleReviews.map((rv) => {
+                    const showVerifiedBadge = (!rv.isSample) || Boolean(rv.showVerifiedBadge);
+                    return `
                     <div class="p-2.5 rounded-xl bg-surface/80 border border-zinc-800 space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
                             <span class="inline-flex items-center gap-1.5 text-xs font-bold text-gold-300 flex-wrap">
                                 <span>${escapeHtml(rv.displayAuthor || 'Anonymous')}</span>
-                                ${rv.isSample ? '' : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-500/40 text-emerald-400 text-[10px] font-extrabold"><i class="fa-solid fa-circle-check"></i> Verified Buyer</span>`}
+                                ${showVerifiedBadge ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-500/40 text-emerald-400 text-[10px] font-extrabold"><i class="fa-solid fa-circle-check"></i> Verified Buyer</span>` : ''}
                             </span>
                             <div class="flex items-center gap-1.5">
                                 <div>${renderStarRatingIcons(rv.rating, 'text-[10px]')}</div>
@@ -3228,7 +3230,8 @@
                                  class="w-16 h-16 rounded-lg object-cover border border-zinc-700 cursor-zoom-in">
                         ` : ''}
                     </div>
-                `).join('');
+                `;
+                }).join('');
 
             if (listDesktop) listDesktop.innerHTML = approvedCardsHtml;
             if (listMobile) listMobile.innerHTML = approvedCardsHtml;
@@ -3308,7 +3311,12 @@
                                    class="w-full text-[11px] text-zinc-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-xl file:border-0 file:bg-gold-500/20 file:text-gold-300 file:font-bold">
                             <input type="hidden" id="adminSampleReviewImageUrl">
                         </div>
-                        <div>
+                        <div class="flex flex-col justify-between gap-2">
+                            <label class="inline-flex items-center gap-2 text-xs font-bold text-emerald-300 cursor-pointer select-none px-1">
+                                <input id="adminSampleReviewVerified" type="checkbox" checked
+                                       class="rounded border-zinc-600 bg-surface text-emerald-500 focus:ring-emerald-400">
+                                <span>បង្ហាញ Verified Buyer (ធីកបៃតង)</span>
+                            </label>
                             <button type="submit"
                                     class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold transition">
                                 <i class="fa-solid fa-plus mr-1"></i> បង្កើត Review
@@ -3323,13 +3331,14 @@
                 ? `<div class="text-center py-10 rounded-3xl bg-charcoal border border-zinc-800 text-xs text-zinc-400">មិនទាន់មាន Review នៅឡើយទេ</div>`
                 : `<div class="space-y-2.5">` + reviews.map((rv) => {
                     const isApproved = rv.approved === true;
+                    const showVerifiedBadge = (!rv.isSample) || Boolean(rv.showVerifiedBadge);
                     return `
                         <div class="p-4 rounded-2xl bg-charcoal border ${isApproved ? 'border-emerald-500/30' : 'border-amber-500/35'} flex flex-wrap items-start justify-between gap-3">
                             <div class="space-y-1.5 min-w-0 flex-1">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-gold-300 flex-wrap">
                                         <span>${escapeHtml(rv.displayAuthor || 'Anonymous')}</span>
-                                        ${rv.isSample ? '' : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-500/40 text-emerald-400 text-[10px] font-extrabold"><i class="fa-solid fa-circle-check"></i> Verified Buyer</span>`}
+                                        ${showVerifiedBadge ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-500/40 text-emerald-400 text-[10px] font-extrabold"><i class="fa-solid fa-circle-check"></i> Verified Buyer</span>` : ''}
                                     </span>
                                     <div>${renderStarRatingIcons(rv.rating, 'text-[11px]')}</div>
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-surface border border-zinc-700 text-zinc-300">
@@ -3394,6 +3403,7 @@
             const displayAuthor = rawAuthor || 'Anonymous';
             const rating = Math.min(5, Math.max(1, parseInt(document.getElementById('adminSampleReviewRating')?.value || '5', 10) || 5));
             const approved = document.getElementById('adminSampleReviewApproved')?.value === 'true';
+            const showVerifiedBadge = Boolean(document.getElementById('adminSampleReviewVerified')?.checked);
             const comment = String(document.getElementById('adminSampleReviewComment')?.value || '').trim();
             const image = String(document.getElementById('adminSampleReviewImageUrl')?.value || '').trim();
 
@@ -3407,6 +3417,7 @@
                 displayAuthor,
                 isAnonymous: displayAuthor.toLowerCase() === 'anonymous',
                 isSample: true,
+                showVerifiedBadge,
                 comment,
                 image,
                 approved,
@@ -3421,6 +3432,8 @@
             document.getElementById('adminSampleReviewAuthor').value = '';
             document.getElementById('adminSampleReviewComment').value = '';
             document.getElementById('adminSampleReviewImageUrl').value = '';
+            const verBox = document.getElementById('adminSampleReviewVerified');
+            if (verBox) verBox.checked = true;
 
             updateAdminReviewBadge();
             renderAdminReviewsSection();
