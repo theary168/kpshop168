@@ -4926,8 +4926,7 @@
             ctx.fillText('មុខទំនិញ (ITEM / SKU)', colItemX + 12, y + 27, itemTextMaxW);
             ctx.textAlign = 'center';
             ctx.fillText('ចំនួន', (colQtyX + colPriceX) / 2, y + 27, (colPriceX - colQtyX) - 12);
-            ctx.textAlign = 'right';
-            ctx.fillText('សរុប ($)', colEndX - 16, y + 27, (colEndX - colPriceX) - 24);
+            ctx.fillText('សរុប ($)', (colPriceX + colEndX) / 2, y + 27, (colEndX - colPriceX) - 20);
             ctx.textAlign = 'left';
 
             ctx.strokeStyle = '#475569';
@@ -5037,6 +5036,7 @@
 
             // Footer Note inside page frame
             const footerTopY = height - pad - footerBlockH + 14;
+            const centerX = pad + innerW / 2;
             ctx.strokeStyle = '#CBD5E1';
             ctx.setLineDash([6, 6]);
             ctx.beginPath();
@@ -5048,11 +5048,15 @@
             ctx.textAlign = 'center';
             ctx.fillStyle = '#0F172A';
             ctx.font = `800 16px ${fontFamily}`;
-            ctx.fillText('🙏 អរគុណសម្រាប់ការគាំទ្រហាង Aura Decor!', width / 2, footerTopY + 12, footerNoteMaxW);
+            ctx.fillText('🙏 អរគុណសម្រាប់ការគាំទ្រហាង Aura Decor!', centerX, footerTopY + 12, footerNoteMaxW);
 
             ctx.fillStyle = '#64748B';
             ctx.font = footerFont;
-            drawWrappedLines(ctx, footerNoteLines, width / 2, footerTopY + 38, 22, footerNoteMaxW);
+            let fLineY = footerTopY + 38;
+            footerNoteLines.forEach((line) => {
+                ctx.fillText(line, centerX, fLineY, footerNoteMaxW);
+                fLineY += 22;
+            });
             ctx.textAlign = 'left';
 
             return canvas;
