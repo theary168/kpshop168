@@ -763,7 +763,7 @@
                             <div class="flex items-center justify-between gap-2">
                                 <h4 class="text-xs font-extrabold text-gold-300 flex items-center gap-1.5">
                                     <i class="fa-solid fa-star text-gold-400"></i>
-                                    <span>Item Reviews</span>
+                                    <span>ការវាយតម្លៃពីភ្ញៀវ (Customer Reviews)</span>
                                 </h4>
                                 <div id="detailReviewHeaderMetaDesktop" class="flex items-center gap-2 text-[11px] font-bold text-zinc-400"></div>
                             </div>
@@ -799,7 +799,7 @@
                                 <div class="flex items-center justify-between gap-2">
                                     <h4 class="text-xs font-extrabold text-gold-300 flex items-center gap-1.5">
                                         <i class="fa-solid fa-star text-gold-400"></i>
-                                        <span>Item Reviews</span>
+                                        <span>ការវាយតម្លៃពីភ្ញៀវ (Customer Reviews)</span>
                                     </h4>
                                     <div id="detailReviewHeaderMetaMobile" class="flex items-center gap-2 text-[11px] font-bold text-zinc-400"></div>
                                 </div>
@@ -5461,7 +5461,7 @@
                     <h3 class="text-base font-extrabold text-gold-300">
                         <i class="fa-solid fa-plus-circle mr-1.5"></i> បង្កើតកូដប្រូម៉ូសិនថ្មី (Create Promo Code)
                     </h3>
-                    <form onsubmit="createNewPromoCode(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+                    <form onsubmit="createNewPromoCode(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
                         <div>
                             <label class="block text-xs font-bold text-zinc-300 mb-1">ឈ្មោះកូដ (Code) *</label>
                             <input id="newPromoCodeInput" type="text" required placeholder="ឧ. SAVE3, VIP15"
@@ -5478,6 +5478,11 @@
                         <div>
                             <label class="block text-xs font-bold text-zinc-300 mb-1">តម្លៃបញ្ចុះ *</label>
                             <input id="newPromoValueInput" type="number" step="0.01" min="0.01" required placeholder="ឧ. 3.00 ឬ 15"
+                                   class="w-full px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-300 mb-1">ទិញអប្បបរមា (មុខទំនិញ) *</label>
+                            <input id="newPromoMinItemsInput" type="number" min="1" value="1" required placeholder="ឧ. 1, 2, 3"
                                    class="w-full px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
                         </div>
                         <div>
@@ -5505,6 +5510,7 @@
             const rawCode = String(document.getElementById('newPromoCodeInput')?.value || '').trim().toUpperCase();
             const type = document.getElementById('newPromoTypeInput')?.value === 'percent' ? 'percent' : 'fixed';
             const value = Number(document.getElementById('newPromoValueInput')?.value || 0);
+            const minItems = Math.max(1, parseInt(document.getElementById('newPromoMinItemsInput')?.value || '1', 10) || 1);
             const maxUsesRaw = String(document.getElementById('newPromoMaxUsesInput')?.value || '').trim();
             const maxUses = maxUsesRaw ? Math.max(1, parseInt(maxUsesRaw, 10)) : null;
 
@@ -5520,7 +5526,7 @@
                 type,
                 value,
                 maxUses,
-                minItems: 1,
+                minItems,
                 usedCount: existingUsed
             });
 
