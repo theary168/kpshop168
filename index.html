@@ -572,7 +572,7 @@
                         </div>
                     </div>
                     <div class="flex items-center gap-3">
-                        <div class="px-4 py-2 rounded-2xl bg-surface border border-zinc-800 text-center">
+                        <div id="meOrderCountBox" class="hidden px-4 py-2 rounded-2xl bg-surface border border-zinc-800 text-center">
                             <p class="text-[10px] text-zinc-400">ចំនួន Order</p>
                             <p id="meOrderCount" class="text-sm font-extrabold text-gold-300">0</p>
                         </div>
@@ -1177,6 +1177,25 @@
             <button type="button" onclick="closeReceiptModal()" class="w-full py-2.5 rounded-xl bg-zinc-900 text-white text-xs font-bold">
                 រួចរាល់
             </button>
+        </div>
+    </div>
+
+    <!-- WRITE REVIEW MODAL (OPENED ONLY FROM ME ORDER HISTORY) -->
+    <div id="writeReviewModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-charcoal border border-gold-500/30 rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4 my-auto shadow-2xl">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <div>
+                    <h3 class="text-base font-extrabold text-gold-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-star text-gold-400"></i>
+                        <span>Write Review (វាយតម្លៃទំនិញ)</span>
+                    </h3>
+                    <p id="writeReviewModalProductTitle" class="text-xs text-zinc-400 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeWriteReviewModal()" class="w-8 h-8 rounded-full bg-surface hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="writeReviewModalBody"></div>
         </div>
     </div>
 
@@ -2909,14 +2928,14 @@
         function setOrderReviewRating(orderId, productId, stars) {
             const draft = getOrderReviewDraft(orderId, productId);
             draft.rating = Math.min(5, Math.max(1, Number(stars || 5)));
-            renderCustomerOrdersView();
+            renderWriteReviewModalBody();
         }
 
         function toggleOrderReviewAnonymous(orderId, productId, checked) {
             const draft = getOrderReviewDraft(orderId, productId);
             draft.isAnonymous = Boolean(checked);
             if (draft.isAnonymous) draft.reviewerName = '';
-            renderCustomerOrdersView();
+            renderWriteReviewModalBody();
         }
 
         async function handleOrderReviewImageUpload(e, orderId, productId) {
@@ -2926,9 +2945,117 @@
             if (url) {
                 const draft = getOrderReviewDraft(orderId, productId);
                 draft.image = url;
-                renderCustomerOrdersView();
+                renderWriteReviewModalBody();
             }
             e.target.value = '';
+        }
+
+        function openWriteReviewModal(orderId, productId) {
+            const myIds = new Set(getMyOrderIds());
+            const ord = getMyCustomerOrders().find((o) => String(o.id) === String(orderId));
+            if (!myIds.has(String(orderId)) || !ord || normalizeOrderStatusKey(ord.status) !== 'Completed') {
+                showToast('អាច Write Review បានតែលើ Order ដែលបាន Completed ប៉ុណ្ណោះ!');
+                return;
+            }
+            if (getExistingCustomerReviewForProduct(productId)) {
+                showToast('អ្នកបាន Submit Review សម្រាប់មុខទំនិញនេះរួចហើយ!');
+                return;
+            }
+
+            state.activeWriteReviewTarget = {
+                orderId: String(orderId),
+                productId: String(productId)
+            };
+
+            const prodMatch = state.products.find((p) => String(p.id) === String(productId));
+            const ordItem = (ord.items || []).find((i) => String(i.productId) === String(productId));
+            const titleText = (prodMatch && prodMatch.name) || (ordItem && ordItem.name) || 'ទំនិញ';
+            const skuText = (prodMatch && prodMatch.sku) || (ordItem && ordItem.sku) || '';
+            const titleEl = document.getElementById('writeReviewModalProductTitle');
+            if (titleEl) {
+                titleEl.textContent = skuText ? `[${skuText}] ${titleText}` : titleText;
+            }
+
+            renderWriteReviewModalBody();
+            document.getElementById('writeReviewModal')?.classList.remove('hidden');
+        }
+
+        function closeWriteReviewModal() {
+            document.getElementById('writeReviewModal')?.classList.add('hidden');
+            state.activeWriteReviewTarget = null;
+        }
+
+        function renderWriteReviewModalBody() {
+            const bodyEl = document.getElementById('writeReviewModalBody');
+            const target = state.activeWriteReviewTarget;
+            if (!bodyEl || !target) return;
+
+            const { orderId, productId } = target;
+            const draft = getOrderReviewDraft(orderId, productId);
+            const starBtns = [1, 2, 3, 4, 5].map((num) => {
+                const active = Number(draft.rating || 5) >= num;
+                return `
+                    <button type="button" onclick="setOrderReviewRating('${escapeAttr(orderId)}', '${escapeAttr(productId)}', ${num})"
+                            class="p-1.5 text-lg transition hover:scale-110 ${active ? 'text-gold-400' : 'text-zinc-600'}">
+                        <i class="fa-solid fa-star"></i>
+                    </button>
+                `;
+            }).join('');
+
+            bodyEl.innerHTML = `
+                <form onsubmit="submitCompletedOrderReview(event, '${escapeAttr(orderId)}', '${escapeAttr(productId)}')"
+                      class="space-y-3">
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-surface/80 border border-zinc-800">
+                        <span class="text-xs font-bold text-zinc-300">ផ្តល់ពិន្ទុផ្កាយ (Rating)៖</span>
+                        <div class="flex items-center">${starBtns}</div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <input type="text"
+                               value="${escapeAttr(draft.isAnonymous ? '' : (draft.reviewerName || ''))}"
+                               ${draft.isAnonymous ? 'disabled' : ''}
+                               oninput="getOrderReviewDraft('${escapeAttr(orderId)}', '${escapeAttr(productId)}').reviewerName = this.value"
+                               placeholder="ឈ្មោះរបស់អ្នក (មិនបាច់ដាក់លេខទូរស័ព្ទ)..."
+                               class="w-full px-3.5 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white placeholder-zinc-500 disabled:opacity-50 focus:outline-none focus:border-gold-400">
+                        <label class="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
+                            <input type="checkbox"
+                                   ${draft.isAnonymous ? 'checked' : ''}
+                                   onchange="toggleOrderReviewAnonymous('${escapeAttr(orderId)}', '${escapeAttr(productId)}', this.checked)"
+                                   class="rounded border-zinc-600 bg-surface text-gold-500 focus:ring-gold-400">
+                            <span>បង្ហាញជា Anonymous (មិនបង្ហាញឈ្មោះ)</span>
+                        </label>
+                    </div>
+
+                    <textarea rows="3"
+                              oninput="getOrderReviewDraft('${escapeAttr(orderId)}', '${escapeAttr(productId)}').comment = this.value"
+                              placeholder="សរសេរមតិយោបល់របស់អ្នកលើទំនិញនេះ..."
+                              class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-zinc-700 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">${escapeHtml(draft.comment || '')}</textarea>
+
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <label class="px-3 py-2 rounded-xl bg-surface hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-gold-300 cursor-pointer transition">
+                            <i class="fa-solid fa-camera mr-1"></i> Upload Image
+                            <input type="file" accept="image/*" onchange="handleOrderReviewImageUpload(event, '${escapeAttr(orderId)}', '${escapeAttr(productId)}')" class="hidden">
+                        </label>
+                        ${draft.image ? `
+                            <div class="flex items-center gap-2">
+                                <img src="${escapeAttr(draft.image)}" class="w-12 h-12 rounded-xl object-cover border border-gold-500/40">
+                                <button type="button" onclick="getOrderReviewDraft('${escapeAttr(orderId)}', '${escapeAttr(productId)}').image = ''; renderWriteReviewModalBody();" class="text-rose-400 text-xs font-bold px-2 py-1 rounded-lg bg-rose-950/60">លុបរូប</button>
+                            </div>
+                        ` : ''}
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-2 border-t border-zinc-800">
+                        <button type="button" onclick="closeWriteReviewModal()"
+                                class="px-4 py-2.5 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold transition">
+                            បោះបង់
+                        </button>
+                        <button type="submit"
+                                class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold transition">
+                            Submit Review
+                        </button>
+                    </div>
+                </form>
+            `;
         }
 
         async function submitCompletedOrderReview(e, orderId, productId) {
@@ -2980,6 +3107,7 @@
             const key = `${String(orderId)}::${String(productId)}`;
             if (state.orderReviewDrafts) delete state.orderReviewDrafts[key];
 
+            closeWriteReviewModal();
             updateAdminReviewBadge();
             renderCustomerOrdersView();
             if (state.detailProductId && String(state.detailProductId) === String(productId)) {
@@ -2998,7 +3126,7 @@
             if (items.length === 0) return '';
 
             const seenProdIds = new Set();
-            const blocks = [];
+            const rows = [];
 
             items.forEach((it) => {
                 const pid = it && it.productId !== undefined && it.productId !== null ? String(it.productId) : '';
@@ -3011,101 +3139,38 @@
                 const existing = getExistingCustomerReviewForProduct(pid);
 
                 if (existing) {
-                    blocks.push(`
-                        <div class="p-3 rounded-2xl bg-surface/90 border border-gold-500/25 space-y-1.5">
-                            <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="text-xs font-extrabold text-white">${escapeHtml(prodTitle)}</span>
-                                    ${prodSku ? `<span class="text-[10px] font-bold text-gold-300">[${escapeHtml(prodSku)}]</span>` : ''}
-                                </div>
+                    rows.push(`
+                        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface/80 border border-zinc-800 text-xs">
+                            <div class="min-w-0 truncate">
+                                <span class="font-bold text-zinc-200">${escapeHtml(prodTitle)}</span>
+                                ${prodSku ? `<span class="text-[10px] font-bold text-gold-300 ml-1">[${escapeHtml(prodSku)}]</span>` : ''}
                             </div>
-                            <div class="flex items-center justify-between text-[11px] text-zinc-300">
-                            <span class="inline-flex items-center gap-1.5 font-bold text-gold-300 flex-wrap">
-                                <span>${escapeHtml(existing.displayAuthor || 'Anonymous')}</span>
-                                ${existing.isSample ? '' : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-500/40 text-emerald-400 text-[10px] font-extrabold"><i class="fa-solid fa-circle-check"></i> Verified Buyer</span>`}
+                            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 shrink-0">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <span>បាន Review (${Number(existing.rating || 5)}★)</span>
                             </span>
-                            <div>${renderStarRatingIcons(existing.rating, 'text-[10px]')}</div>
-                        </div>
-                            ${existing.comment ? `<p class="text-xs text-zinc-200 whitespace-pre-line">${escapeHtml(existing.comment)}</p>` : ''}
-                            ${existing.image ? `<img src="${escapeAttr(existing.image)}" onclick="openZoomLightbox('${escapeAttr(existing.image)}')" class="w-14 h-14 rounded-lg object-cover border border-zinc-700 cursor-zoom-in">` : ''}
                         </div>
                     `);
                 } else {
-                    const draft = getOrderReviewDraft(ord.id, pid);
-                    const starBtns = [1, 2, 3, 4, 5].map((num) => {
-                        const active = Number(draft.rating || 5) >= num;
-                        return `
-                            <button type="button" onclick="setOrderReviewRating('${escapeAttr(ord.id)}', '${escapeAttr(pid)}', ${num})"
-                                    class="p-1 text-sm transition hover:scale-110 ${active ? 'text-gold-400' : 'text-zinc-600'}">
-                                <i class="fa-solid fa-star"></i>
+                    rows.push(`
+                        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface/80 border border-zinc-800 text-xs">
+                            <div class="min-w-0 truncate">
+                                <span class="font-bold text-zinc-200">${escapeHtml(prodTitle)}</span>
+                                ${prodSku ? `<span class="text-[10px] font-bold text-gold-300 ml-1">[${escapeHtml(prodSku)}]</span>` : ''}
+                            </div>
+                            <button type="button" onclick="openWriteReviewModal('${escapeAttr(ord.id)}', '${escapeAttr(pid)}')"
+                                    class="px-3 py-1 rounded-lg bg-gold-500/15 hover:bg-gold-500/25 border border-gold-400/40 text-gold-300 text-[11px] font-extrabold shrink-0 transition">
+                                <i class="fa-solid fa-pen-to-square mr-1"></i>Write Review
                             </button>
-                        `;
-                    }).join('');
-
-                    blocks.push(`
-                        <form onsubmit="submitCompletedOrderReview(event, '${escapeAttr(ord.id)}', '${escapeAttr(pid)}')"
-                              class="p-3.5 rounded-2xl bg-surface/90 border border-gold-500/30 space-y-2.5">
-                            <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <div>
-                                    <span class="px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/30 text-[10px] font-extrabold mr-1.5">
-                                        Write Review
-                                    </span>
-                                    <span class="text-xs font-extrabold text-white">${escapeHtml(prodTitle)}</span>
-                                    ${prodSku ? `<span class="text-[10px] font-bold text-gold-300 ml-1">[${escapeHtml(prodSku)}]</span>` : ''}
-                                </div>
-                                <div class="flex items-center">${starBtns}</div>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
-                                <input type="text"
-                                       value="${escapeAttr(draft.isAnonymous ? '' : (draft.reviewerName || ''))}"
-                                       ${draft.isAnonymous ? 'disabled' : ''}
-                                       oninput="getOrderReviewDraft('${escapeAttr(ord.id)}', '${escapeAttr(pid)}').reviewerName = this.value"
-                                       placeholder="ឈ្មោះរបស់អ្នក (មិនបាច់ដាក់លេខទូរស័ព្ទ)..."
-                                       class="w-full px-3 py-1.5 rounded-xl bg-charcoal border border-zinc-700 text-xs text-white placeholder-zinc-500 disabled:opacity-50 focus:outline-none focus:border-gold-400">
-                                <label class="inline-flex items-center gap-2 text-[11px] text-zinc-300 cursor-pointer select-none">
-                                    <input type="checkbox"
-                                           ${draft.isAnonymous ? 'checked' : ''}
-                                           onchange="toggleOrderReviewAnonymous('${escapeAttr(ord.id)}', '${escapeAttr(pid)}', this.checked)"
-                                           class="rounded border-zinc-600 bg-charcoal text-gold-500 focus:ring-gold-400">
-                                    <span>បង្ហាញជា Anonymous</span>
-                                </label>
-                            </div>
-
-                            <textarea rows="2"
-                                      oninput="getOrderReviewDraft('${escapeAttr(ord.id)}', '${escapeAttr(pid)}').comment = this.value"
-                                      placeholder="មតិយោបល់របស់អ្នកលើទំនិញនេះ..."
-                                      class="w-full px-3 py-1.5 rounded-xl bg-charcoal border border-zinc-700 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">${escapeHtml(draft.comment || '')}</textarea>
-
-                            <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <label class="px-2.5 py-1.5 rounded-xl bg-charcoal hover:bg-zinc-800 border border-zinc-700 text-[11px] font-bold text-gold-300 cursor-pointer transition">
-                                    <i class="fa-solid fa-camera mr-1"></i> Upload Image
-                                    <input type="file" accept="image/*" onchange="handleOrderReviewImageUpload(event, '${escapeAttr(ord.id)}', '${escapeAttr(pid)}')" class="hidden">
-                                </label>
-                                ${draft.image ? `
-                                    <div class="flex items-center gap-1.5">
-                                        <img src="${escapeAttr(draft.image)}" class="w-10 h-10 rounded-lg object-cover border border-gold-500/40">
-                                        <button type="button" onclick="getOrderReviewDraft('${escapeAttr(ord.id)}', '${escapeAttr(pid)}').image = ''; renderCustomerOrdersView();" class="text-rose-400 text-xs font-bold">✕</button>
-                                    </div>
-                                ` : ''}
-                                <button type="submit"
-                                        class="px-4 py-2 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold transition">
-                                    Submit Review
-                                </button>
-                            </div>
-                        </form>
+                        </div>
                     `);
                 }
             });
 
-            if (blocks.length === 0) return '';
+            if (rows.length === 0) return '';
             return `
-                <div class="pt-3 border-t border-zinc-800/90 space-y-2.5">
-                    <p class="text-xs font-extrabold text-gold-300 flex items-center gap-1.5">
-                        <i class="fa-solid fa-star text-gold-400"></i>
-                        <span>វាយតម្លៃទំនិញដែលបានទិញរួច (Completed Order Reviews)</span>
-                    </p>
-                    <div class="space-y-2">${blocks.join('')}</div>
+                <div class="pt-2.5 border-t border-zinc-800/80 space-y-1.5">
+                    ${rows.join('')}
                 </div>
             `;
         }
@@ -3140,100 +3205,10 @@
             if (metaDesktop) metaDesktop.innerHTML = metaHtml;
             if (metaMobile) metaMobile.innerHTML = metaHtml;
 
-            const canWrite = hasCustomerPurchasedProduct(productId);
-            const existingOwn = getExistingCustomerReviewForProduct(productId);
-
-            let composerHtml = '';
-            if (existingOwn) {
-                composerHtml = `
-                    <div class="p-3 rounded-2xl bg-surface/95 border border-gold-500/30 space-y-2">
-                        <div class="p-2.5 rounded-xl bg-charcoal border border-zinc-800 space-y-1.5 text-xs">
-                            <div class="flex items-center justify-between">
-                                <span class="inline-flex items-center gap-1.5 font-bold text-gold-300 flex-wrap">
-                                    <span>${escapeHtml(existingOwn.displayAuthor || 'Anonymous')}</span>
-                                    ${existingOwn.isSample ? '' : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-500/40 text-emerald-400 text-[10px] font-extrabold"><i class="fa-solid fa-circle-check"></i> Verified Buyer</span>`}
-                                </span>
-                                <div>${renderStarRatingIcons(existingOwn.rating, 'text-[11px]')}</div>
-                            </div>
-                            ${existingOwn.comment ? `<p class="text-zinc-200 text-xs whitespace-pre-line">${escapeHtml(existingOwn.comment)}</p>` : ''}
-                            ${existingOwn.image ? `<img src="${escapeAttr(existingOwn.image)}" class="w-16 h-16 rounded-lg object-cover border border-zinc-700 cursor-zoom-in" onclick="openZoomLightbox('${escapeAttr(existingOwn.image)}')">` : ''}
-                        </div>
-                    </div>
-                `;
-            } else if (canWrite) {
-                const draftStars = [1, 2, 3, 4, 5].map((num) => {
-                    const active = Number(state.reviewDraft.rating || 5) >= num;
-                    return `
-                        <button type="button" onclick="setCustomerReviewRating(${num})"
-                                class="p-1 text-base transition hover:scale-110 ${active ? 'text-gold-400' : 'text-zinc-600'}">
-                            <i class="fa-solid fa-star"></i>
-                        </button>
-                    `;
-                }).join('');
-
-                const nameDisabledAttr = state.reviewDraft.isAnonymous ? 'disabled' : '';
-                const nameValue = state.reviewDraft.isAnonymous ? '' : (state.reviewDraft.reviewerName || '');
-
-                composerHtml = `
-                    <form onsubmit="submitCustomerReview(event, '${escapeAttr(productId)}')" class="p-3 rounded-2xl bg-surface/90 border border-gold-500/25 space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs font-extrabold text-gold-300">Write Review (ទំនិញដែលបានទិញ)</span>
-                            <div class="flex items-center">${draftStars}</div>
-                        </div>
-
-                        <div class="space-y-1.5">
-                            <input type="text"
-                                   value="${escapeAttr(nameValue)}"
-                                   ${nameDisabledAttr}
-                                   oninput="state.reviewDraft.reviewerName = this.value"
-                                   placeholder="ឈ្មោះរបស់អ្នក (មិនបាច់ដាក់លេខទូរស័ព្ទ)..."
-                                   class="w-full px-3 py-1.5 rounded-xl bg-charcoal border border-zinc-700 text-xs text-white placeholder-zinc-500 disabled:opacity-50 focus:outline-none focus:border-gold-400">
-                            <label class="inline-flex items-center gap-2 text-[11px] text-zinc-300 cursor-pointer select-none">
-                                <input type="checkbox"
-                                       ${state.reviewDraft.isAnonymous ? 'checked' : ''}
-                                       onchange="toggleCustomerReviewAnonymous(this.checked)"
-                                       class="rounded border-zinc-600 bg-charcoal text-gold-500 focus:ring-gold-400">
-                                <span>បង្ហាញជា Anonymous (មិនបង្ហាញឈ្មោះ)</span>
-                            </label>
-                        </div>
-
-                        <textarea rows="2"
-                                  oninput="state.reviewDraft.comment = this.value"
-                                  placeholder="មតិយោបល់របស់អ្នកលើទំនិញនេះ..."
-                                  class="w-full px-3 py-1.5 rounded-xl bg-charcoal border border-zinc-700 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">${escapeHtml(state.reviewDraft.comment || '')}</textarea>
-
-                        <div class="flex items-center justify-between gap-2 flex-wrap">
-                            <label class="px-2.5 py-1.5 rounded-xl bg-charcoal hover:bg-zinc-800 border border-zinc-700 text-[11px] font-bold text-gold-300 cursor-pointer transition">
-                                <i class="fa-solid fa-camera mr-1"></i> Upload Image
-                                <input type="file" accept="image/*" onchange="handleCustomerReviewImageUpload(event)" class="hidden">
-                            </label>
-                            ${state.reviewDraft.image ? `
-                                <div class="flex items-center gap-1.5">
-                                    <img src="${escapeAttr(state.reviewDraft.image)}" class="w-10 h-10 rounded-lg object-cover border border-gold-500/40">
-                                    <button type="button" onclick="state.reviewDraft.image = ''; renderDetailReviewsSection('${escapeAttr(productId)}');" class="text-rose-400 text-xs font-bold">✕</button>
-                                </div>
-                            ` : ''}
-                        </div>
-
-                        <button type="submit"
-                                class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold transition">
-                            Submit Review
-                        </button>
-                    </form>
-                `;
-            } else {
-                composerHtml = `
-                    <div class="p-3 rounded-2xl bg-surface/60 border border-zinc-800 text-[11px] text-zinc-400 leading-relaxed">
-                        <i class="fa-solid fa-lock text-zinc-500 mr-1"></i>
-                        អាច Write Review បានតែសម្រាប់ភ្ញៀវដែលបានទិញមុខទំនិញនេះរួចហើយប៉ុណ្ណោះ។
-                    </div>
-                `;
-            }
-
             const visibleReviews = (hasMoreThanTwo && !showAll) ? approvedReviews.slice(0, 2) : approvedReviews;
 
             const approvedCardsHtml = visibleReviews.length === 0
-                ? `<p class="text-[11px] text-zinc-500">មិនទាន់មាន Review ដែលហាងអនុម័តបង្ហាញនៅឡើយទេ។</p>`
+                ? `<p class="text-[11px] text-zinc-500">មិនទាន់មាន Review សម្រាប់ទំនិញនេះនៅឡើយទេ។</p>`
                 : visibleReviews.map((rv) => `
                     <div class="p-2.5 rounded-xl bg-surface/80 border border-zinc-800 space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
@@ -3255,9 +3230,8 @@
                     </div>
                 `).join('');
 
-            const fullHtml = composerHtml + approvedCardsHtml;
-            if (listDesktop) listDesktop.innerHTML = fullHtml;
-            if (listMobile) listMobile.innerHTML = fullHtml;
+            if (listDesktop) listDesktop.innerHTML = approvedCardsHtml;
+            if (listMobile) listMobile.innerHTML = approvedCardsHtml;
         }
 
         function toggleDetailSeeAllReviews(productId) {
@@ -3267,93 +3241,6 @@
                 state.detailReviewsExpandedProductId = String(productId);
             }
             renderDetailReviewsSection(productId);
-        }
-
-        function setCustomerReviewRating(stars) {
-            state.reviewDraft.rating = Math.min(5, Math.max(1, Number(stars || 5)));
-            if (state.detailProductId) renderDetailReviewsSection(state.detailProductId);
-        }
-
-        function toggleCustomerReviewAnonymous(checked) {
-            state.reviewDraft.isAnonymous = Boolean(checked);
-            if (state.reviewDraft.isAnonymous) {
-                state.reviewDraft.reviewerName = '';
-            }
-            if (state.detailProductId) renderDetailReviewsSection(state.detailProductId);
-        }
-
-        async function handleCustomerReviewImageUpload(e) {
-            const file = e.target && e.target.files && e.target.files[0];
-            if (!file) return;
-            const url = await uploadImageToSupabase(file, 'reviews');
-            if (url) {
-                state.reviewDraft.image = url;
-                if (state.detailProductId) renderDetailReviewsSection(state.detailProductId);
-            }
-            e.target.value = '';
-        }
-
-        async function submitCustomerReview(e, productId) {
-            e.preventDefault();
-            const matchingOwnOrder = getMyCustomerOrders().find((o) =>
-                o &&
-                !['Cancelled', 'Refund'].includes(String(o.status || '')) &&
-                Array.isArray(o.items) &&
-                o.items.some((it) => String(it.productId) === String(productId))
-            );
-            if (!matchingOwnOrder || !hasCustomerPurchasedProduct(productId)) {
-                showToast('អាច Write Review បានតែលើទំនិញដែលអ្នកបានទិញប៉ុណ្ណោះ!');
-                return;
-            }
-            if (getExistingCustomerReviewForProduct(productId)) {
-                showToast('អ្នកបាន Submit Review សម្រាប់មុខទំនិញនេះរួចហើយ!');
-                return;
-            }
-
-            const prod = state.products.find((p) => String(p.id) === String(productId));
-            const isAnon = Boolean(state.reviewDraft.isAnonymous);
-            const rawName = String(state.reviewDraft.reviewerName || '').trim();
-            const displayAuthor = isAnon ? 'Anonymous' : (rawName || 'Anonymous');
-            const myOrderId = String(matchingOwnOrder.id);
-
-            const newReview = {
-                id: 'rev-' + Date.now(),
-                productId: String(productId),
-                productName: prod ? prod.name : 'ទំនិញ',
-                productSku: prod ? (prod.sku || '') : '',
-                rating: Number(state.reviewDraft.rating || 5),
-                author: rawName || 'Anonymous',
-                displayAuthor,
-                isAnonymous: isAnon,
-                customerPhone: String(matchingOwnOrder.customerPhone || state.customerProfile?.phone || '').trim(),
-                deviceOrderId: myOrderId,
-                isOwnCustomerReview: true,
-                isSample: false,
-                comment: String(state.reviewDraft.comment || '').trim(),
-                image: state.reviewDraft.image || '',
-                approved: false,
-                createdAt: new Date().toLocaleDateString('km-KH')
-            };
-
-            state.reviews = state.reviews || [];
-            state.reviews.unshift(newReview);
-            saveState(STORAGE_KEYS.REVIEWS, state.reviews);
-            await persistStoreBrandingCloud();
-
-            state.reviewDraft = {
-                rating: 5,
-                reviewerName: '',
-                isAnonymous: false,
-                comment: '',
-                image: ''
-            };
-
-            updateAdminReviewBadge();
-            renderDetailReviewsSection(productId);
-            if (state.activeTab === 'admin' && state.adminTab === 'reviews') {
-                renderAdminReviewsSection();
-            }
-            showToast('Review របស់អ្នកត្រូវបានផ្ញើរួចរាល់!');
         }
 
         function updateAdminReviewBadge() {
@@ -5249,16 +5136,21 @@
         }
 
         function renderCustomerOrdersView() {
+            const countBoxEl = document.getElementById('meOrderCountBox');
             const countEl = document.getElementById('meOrderCount');
             const listEl = document.getElementById('customerOrdersList');
             const subEl = document.getElementById('customerHistorySubtitle');
 
             const myOrders = getMyCustomerOrders();
+            const uncompletedCount = myOrders.filter(
+                (ord) => !['Completed', 'Cancelled'].includes(normalizeOrderStatusKey(ord.status))
+            ).length;
             const filteredOrders = state.orderStatusFilter === 'All'
                 ? myOrders
                 : myOrders.filter((ord) => normalizeOrderStatusKey(ord.status) === state.orderStatusFilter);
 
-            if (countEl) countEl.textContent = String(filteredOrders.length);
+            if (countEl) countEl.textContent = String(uncompletedCount);
+            if (countBoxEl) countBoxEl.classList.toggle('hidden', uncompletedCount === 0);
             if (subEl) {
                 subEl.textContent = state.customerProfile.name
                     ? `អតិថិជន៖ ${state.customerProfile.name} • ${state.customerProfile.phone || ''}`
@@ -5289,7 +5181,7 @@
                     : statusKey === 'Cancelled'
                         ? 'text-rose-400 bg-rose-950/70 border-rose-500/30'
                         : 'text-gold-300 bg-gold-500/15 border-gold-500/30';
-                const canCancel = !['Completed', 'Cancelled', 'Refund'].includes(statusKey);
+                const hasItems = Array.isArray(ord.items) && ord.items.length > 0;
                 const noteText = String(ord.adminNote || '').trim();
                 const hasNote = Boolean(noteText);
                 const isNoteRead = Boolean(ord.adminNoteRead);
@@ -5309,16 +5201,17 @@
                         <p class="text-xs text-zinc-300"><strong class="text-zinc-400">ទំនិញ៖</strong> ${escapeHtml(itemsSummary)}</p>
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800/80 text-xs">
                             <span class="text-zinc-400">ទូទាត់៖ <strong class="text-zinc-200">${escapeHtml(ord.paymentMethod)}</strong> • <span class="text-emerald-400 font-bold">ដឹកហ្វ្រី</span></span>
-                            <div class="flex items-center gap-3">
+                            <div class="flex items-center gap-2 sm:gap-3">
                                 <span class="text-sm font-extrabold text-gold-300">$${Number(ord.total).toFixed(2)}</span>
                                 <button type="button" onclick='openReceiptModal(${JSON.stringify(ord).replace(/'/g, "&#39;")})'
                                         class="px-3 py-1.5 rounded-xl bg-surface hover:bg-zinc-700 text-gold-300 font-bold text-xs transition">
                                     មើលវិក្កយបត្រ
                                 </button>
-                                ${canCancel ? `
-                                    <button type="button" onclick="cancelCustomerOrder('${escapeAttr(ord.id)}')"
-                                            class="px-3 py-1.5 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-500/40 text-rose-300 font-bold text-xs transition">
-                                        Cancel Order
+                                ${hasItems ? `
+                                    <button type="button" onclick="buyOrderAgain('${escapeAttr(ord.id)}')"
+                                            class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian font-extrabold text-xs flex items-center gap-1 shadow-sm transition">
+                                        <i class="fa-solid fa-rotate-right"></i>
+                                        <span>Buy Again</span>
                                     </button>
                                 ` : ''}
                             </div>
@@ -5351,31 +5244,53 @@
             renderCustomerOrdersView();
         }
 
-        async function cancelCustomerOrder(orderId) {
-            const ord = state.orders.find((o) => String(o.id) === String(orderId));
-            if (!ord) return;
-            if (['Completed', 'Cancelled', 'Refund'].includes(String(ord.status || ''))) {
-                showToast('Order នេះមិនអាច Cancel បានទេ');
+        function buyOrderAgain(orderId) {
+            const ord = getMyCustomerOrders().find((o) => String(o.id) === String(orderId));
+            if (!ord || !Array.isArray(ord.items) || ord.items.length === 0) {
+                showToast('រកមិនឃើញទំនិញក្នុងវិក្កយបត្រនេះទេ');
                 return;
             }
 
-            const ok = await openConfirmModal(
-                'បញ្ជាក់ការ Cancel Order',
-                `តើលោកអ្នកពិតជាចង់ Cancel ការបញ្ជាទិញ ${ord.id} មែនទេ?`
-            );
-            if (!ok) return;
+            let addedCount = 0;
+            ord.items.forEach((it) => {
+                const qty = Math.max(1, Number(it.qty || 1));
+                const liveProd = state.products.find((p) => String(p.id) === String(it.productId));
+                if (liveProd) {
+                    addProductToCart(liveProd.id, qty, true, {
+                        color: it.selectedColor || '',
+                        size: it.selectedSize || ''
+                    });
+                    addedCount += qty;
+                } else {
+                    const chosenColor = String(it.selectedColor || '').trim();
+                    const chosenSize = String(it.selectedSize || '').trim();
+                    const existing = state.cart.find((c) =>
+                        String(c.productId) === String(it.productId) &&
+                        String(c.selectedColor || '') === chosenColor &&
+                        String(c.selectedSize || '') === chosenSize
+                    );
+                    if (existing) {
+                        existing.qty += qty;
+                    } else {
+                        state.cart.push({
+                            productId: it.productId,
+                            name: it.name,
+                            sku: it.sku || '',
+                            selectedColor: chosenColor,
+                            selectedSize: chosenSize,
+                            price: Number(it.price || 0),
+                            image: it.image || 'https://placehold.co/200x200/1c1c24/e5be52?text=Aura',
+                            qty
+                        });
+                    }
+                    addedCount += qty;
+                }
+            });
 
-            ord.status = 'Cancelled';
-            saveState(STORAGE_KEYS.ORDERS, state.orders);
-            await upsertOrderCloud(ord);
-
-            renderOrderStatusTabs();
-            updateMeOrderBadge();
-            renderCustomerOrdersView();
-            if (state.adminAuthenticated) {
-                renderAdminOrdersList();
-            }
-            showToast(`បាន Cancel ការបញ្ជាទិញ ${ord.id} រួចរាល់`);
+            saveState(STORAGE_KEYS.CART, state.cart);
+            updateCartBadges();
+            switchTab('cart');
+            showToast(`បានដាក់ទំនិញពី ${ord.id} (${addedCount} មុខ) ចូលកន្ត្រកវិញរួចរាល់!`);
         }
 
         function openAdminGate() {
@@ -5630,8 +5545,38 @@
 
         function renderAdminProductsList() {
             const container = document.getElementById('adminSectionProducts');
-            container.innerHTML = state.products.map((p, idx) => {
-                const thumb = (p.images && p.images[0]) || 'https://placehold.co/150x150/1c1c24/e5be52?text=Aura';
+            const toolbarHtml = `
+                <div class="rounded-3xl bg-charcoal border border-gold-500/25 p-4 flex flex-wrap items-center justify-between gap-2.5">
+                    <div>
+                        <p class="text-xs font-extrabold text-gold-300">
+                            <i class="fa-solid fa-file-import mr-1"></i> Import / Export ទិន្នន័យទំនិញ &amp; ស្តុក
+                        </p>
+                        <p class="text-[11px] text-zinc-400">គាំទ្រ CSV (Excel) និង JSON backup/restore ទំនិញ</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input id="adminProductFileInput" type="file" accept=".csv,.json,text/csv,application/json"
+                               onchange="handleAdminProductFileImport(event)" class="hidden">
+                        <button type="button" onclick="document.getElementById('adminProductFileInput')?.click()"
+                                class="px-3.5 py-2 rounded-xl bg-surface hover:bg-zinc-800 border border-gold-500/40 text-gold-300 text-xs font-extrabold flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-upload"></i>
+                            <span>Upload File (CSV / JSON)</span>
+                        </button>
+                        <button type="button" onclick="downloadProductsCsv()"
+                                class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-file-excel"></i>
+                            <span>Download CSV</span>
+                        </button>
+                        <button type="button" onclick="downloadProductsJson()"
+                                class="px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-extrabold flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-file-code"></i>
+                            <span>Download JSON</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            const listHtml = state.products.map((p, idx) => {
+                const mainImg = (p.images && p.images[0]) || 'https://placehold.co/200x200/1c1c24/e5be52?text=Aura';
                 const unitPrice = Number(p.price || 0);
                 const crossPrice = Number(p.crossPrice || 0);
                 const soldCount = getProductSoldCount(p);
@@ -5639,28 +5584,30 @@
                 const statusBadgeCls = getProductStatusBadgeClasses(statusLabel);
                 const colorsList = Array.isArray(p.colors) ? p.colors : [];
                 const sizesList = Array.isArray(p.sizes) ? p.sizes : [];
-                const varSummary = [
-                    colorsList.length > 0 ? `ពណ៌៖ ${colorsList.join(', ')}` : '',
-                    sizesList.length > 0 ? `ទំហំ៖ ${sizesList.join(', ')}` : ''
-                ].filter(Boolean).join(' • ');
+                const varParts = [];
+                if (colorsList.length > 0) varParts.push(`ពណ៌៖ ${colorsList.join(', ')}`);
+                if (sizesList.length > 0) varParts.push(`ទំហំ៖ ${sizesList.join(', ')}`);
+                const varSummary = varParts.join(' | ');
+
                 return `
-                    <div draggable="true"
+                    <div data-admin-prod-idx="${idx}"
+                         draggable="true"
                          ondragstart="handleProductDragStart(event, ${idx})"
                          ondragover="handleProductDragOver(event)"
                          ondrop="handleProductDrop(event, ${idx})"
                          ondragend="handleProductDragEnd()"
-                         data-admin-prod-idx="${idx}"
-                         class="p-3.5 sm:p-4 rounded-2xl bg-charcoal border border-zinc-800 hover:border-gold-500/35 flex flex-wrap items-center justify-between gap-3 cursor-grab active:cursor-grabbing transition">
+                         class="p-4 rounded-2xl bg-charcoal border border-zinc-800 flex flex-wrap items-center justify-between gap-3 cursor-grab active:cursor-grabbing">
                         <div class="flex items-center gap-3 min-w-0">
-                            <span title="អូសដើម្បីរៀបលំដាប់ទំនិញ" class="text-zinc-500 hover:text-gold-300 px-1 shrink-0">
-                                <i class="fa-solid fa-grip-vertical text-sm"></i>
+                            <span class="text-zinc-500 hover:text-gold-300 text-sm px-1 shrink-0" title="អូសដើម្បីរៀបលំដាប់">
+                                <i class="fa-solid fa-grip-vertical"></i>
                             </span>
-                            <img src="${escapeAttr(thumb)}" onerror="this.src='https://placehold.co/150x150/1c1c24/e5be52?text=Aura'" class="w-14 h-14 rounded-xl object-cover bg-surface shrink-0">
+                            <img src="${escapeAttr(mainImg)}"
+                                 onerror="this.src='https://placehold.co/200x200/1c1c24/e5be52?text=Aura'"
+                                 class="w-14 h-14 rounded-xl object-cover bg-surface shrink-0">
                             <div class="min-w-0">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-gold-500/15 text-gold-300">${escapeHtml(p.sku || '')}</span>
-                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${statusBadgeCls}">${escapeHtml(statusLabel)}</span>
-                                    <span class="text-[10px] text-zinc-400">${escapeHtml(p.category || '')}</span>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="text-[10px] font-bold text-gold-300">${escapeHtml(p.sku || '')} • ${escapeHtml(p.category || '')}</span>
+                                    <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${statusBadgeCls}">${escapeHtml(statusLabel)}</span>
                                 </div>
                                 <h4 class="text-xs sm:text-sm font-bold text-white truncate mt-0.5">${escapeHtml(p.name)}</h4>
                                 <p class="text-xs text-zinc-400">
@@ -5689,6 +5636,9 @@
                             <button type="button" onclick="openProductModal('${escapeAttr(p.id)}')" class="px-3 py-2 rounded-xl bg-surface hover:bg-zinc-700 text-gold-300 text-xs font-bold">
                                 កែប្រែ
                             </button>
+                            <button type="button" onclick="duplicateProduct('${escapeAttr(p.id)}')" title="ស្ទួនទំនិញ (Duplicate)" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-300 text-xs font-bold">
+                                Duplicate
+                            </button>
                             <button type="button" onclick="deleteProduct('${escapeAttr(p.id)}')" class="px-3 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 text-rose-300 text-xs font-bold">
                                 លុប
                             </button>
@@ -5696,6 +5646,213 @@
                     </div>
                 `;
             }).join('');
+
+            container.innerHTML = toolbarHtml + `<div class="space-y-3">${listHtml}</div>`;
+        }
+
+        function csvEscapeCell(val) {
+            const s = String(val ?? '');
+            return `"${s.replace(/"/g, '""')}"`;
+        }
+
+        function triggerFileDownload(filename, contentStr, mimeType) {
+            try {
+                const blob = new Blob([contentStr], { type: mimeType });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                a.rel = 'noopener';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 4000);
+            } catch (err) {
+                console.warn('Download error:', err);
+            }
+        }
+
+        function downloadProductsCsv() {
+            const headers = ['ID', 'SKU', 'Name', 'Category', 'Status', 'Price', 'CrossPrice', 'Stock', 'SoldCount', 'Colors', 'Sizes', 'Description', 'Images'];
+            const rows = (state.products || []).map((p) => [
+                p.id || '',
+                p.sku || '',
+                p.name || '',
+                p.category || '',
+                normalizeProductStatus(p.status, p.stock),
+                Number(p.price || 0).toFixed(2),
+                Number(p.crossPrice || 0).toFixed(2),
+                Number(p.stock || 0),
+                getProductSoldCount(p),
+                Array.isArray(p.colors) ? p.colors.join('|') : '',
+                Array.isArray(p.sizes) ? p.sizes.join('|') : '',
+                p.description || '',
+                Array.isArray(p.images) ? p.images.join('|') : ''
+            ].map(csvEscapeCell).join(','));
+
+            const csvContent = '\uFEFF' + [headers.map(csvEscapeCell).join(','), ...rows].join('\r\n');
+            const stamp = new Date().toISOString().slice(0, 10);
+            triggerFileDownload(`AuraDecor-Products-${stamp}.csv`, csvContent, 'text/csv;charset=utf-8;');
+            showToast('បាន Download ឯកសារ CSV ទំនិញ & ស្តុករួចរាល់!');
+        }
+
+        function downloadProductsJson() {
+            const stamp = new Date().toISOString().slice(0, 10);
+            triggerFileDownload(
+                `AuraDecor-Products-${stamp}.json`,
+                JSON.stringify(state.products || [], null, 2),
+                'application/json;charset=utf-8;'
+            );
+            showToast('បាន Download ឯកសារ JSON ទំនិញ & ស្តុករួចរាល់!');
+        }
+
+        function parseCsvRows(rawText) {
+            const rows = [];
+            let row = [];
+            let cur = '';
+            let inQuotes = false;
+            const text = String(rawText || '').replace(/^\uFEFF/, '');
+
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+                const next = text[i + 1];
+                if (inQuotes) {
+                    if (ch === '"' && next === '"') {
+                        cur += '"';
+                        i++;
+                    } else if (ch === '"') {
+                        inQuotes = false;
+                    } else {
+                        cur += ch;
+                    }
+                } else if (ch === '"') {
+                    inQuotes = true;
+                } else if (ch === ',') {
+                    row.push(cur);
+                    cur = '';
+                } else if (ch === '\n' || ch === '\r') {
+                    if (ch === '\r' && next === '\n') i++;
+                    row.push(cur);
+                    if (row.some((c) => String(c || '').trim() !== '')) rows.push(row);
+                    row = [];
+                    cur = '';
+                } else {
+                    cur += ch;
+                }
+            }
+            if (cur.length > 0 || row.length > 0) {
+                row.push(cur);
+                if (row.some((c) => String(c || '').trim() !== '')) rows.push(row);
+            }
+            return rows;
+        }
+
+        async function handleAdminProductFileImport(e) {
+            const file = e.target && e.target.files && e.target.files[0];
+            if (!file) return;
+            try {
+                const text = await file.text();
+                const fileName = (file.name || '').toLowerCase();
+                let importedItems = [];
+
+                if (fileName.endsWith('.json') || text.trim().startsWith('[') || text.trim().startsWith('{')) {
+                    const parsed = JSON.parse(text);
+                    const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.products) ? parsed.products : []);
+                    importedItems = arr.map((item, idx) => ({
+                        id: item.id || `prod-imp-${Date.now()}-${idx}`,
+                        sku: String(item.sku || `AD-${Date.now().toString().slice(-4)}${idx}`).trim(),
+                        name: String(item.name || '').trim(),
+                        category: String(item.category || 'ហុងស៊ុយ').trim(),
+                        status: normalizeProductStatus(item.status, item.stock),
+                        price: Math.max(0, Number(item.price || 0)),
+                        crossPrice: Math.max(0, Number(item.crossPrice || 0)),
+                        stock: Math.max(0, parseInt(item.stock || 0, 10) || 0),
+                        soldCount: Math.max(0, parseInt(item.soldCount || 0, 10) || 0),
+                        colors: Array.isArray(item.colors) ? item.colors.map(String).filter(Boolean) : [],
+                        sizes: Array.isArray(item.sizes) ? item.sizes.map(String).filter(Boolean) : [],
+                        description: String(item.description || '').trim(),
+                        images: Array.isArray(item.images) && item.images.length > 0
+                            ? item.images.map(String).filter(Boolean)
+                            : ['https://placehold.co/600x600/1c1c24/e5be52?text=Aura+Decor']
+                    })).filter((p) => p.name);
+                } else {
+                    const rows = parseCsvRows(text);
+                    if (rows.length > 1) {
+                        const headers = rows[0].map((h) => String(h || '').trim().toLowerCase());
+                        const colIdx = (key, fallbackIdx) => {
+                            const found = headers.indexOf(key);
+                            return found >= 0 ? found : fallbackIdx;
+                        };
+                        for (let r = 1; r < rows.length; r++) {
+                            const cols = rows[r];
+                            const name = String(cols[colIdx('name', 2)] || '').trim();
+                            if (!name) continue;
+                            const rawId = String(cols[colIdx('id', 0)] || '').trim();
+                            const sku = String(cols[colIdx('sku', 1)] || `AD-${Date.now().toString().slice(-4)}${r}`).trim();
+                            const category = String(cols[colIdx('category', 3)] || 'ហុងស៊ុយ').trim();
+                            const stock = Math.max(0, parseInt(cols[colIdx('stock', 7)] || '0', 10) || 0);
+                            const status = normalizeProductStatus(cols[colIdx('status', 4)], stock);
+                            const price = Math.max(0, Number(cols[colIdx('price', 5)] || 0));
+                            const crossPrice = Math.max(0, Number(cols[colIdx('crossprice', 6)] || 0));
+                            const soldCount = Math.max(0, parseInt(cols[colIdx('soldcount', 8)] || '0', 10) || 0);
+                            const colorsRaw = String(cols[colIdx('colors', 9)] || '').trim();
+                            const sizesRaw = String(cols[colIdx('sizes', 10)] || '').trim();
+                            const description = String(cols[colIdx('description', 11)] || '').trim();
+                            const imagesRaw = String(cols[colIdx('images', 12)] || '').trim();
+
+                            importedItems.push({
+                                id: rawId || `prod-csv-${Date.now()}-${r}`,
+                                sku,
+                                name,
+                                category,
+                                status,
+                                price,
+                                crossPrice,
+                                stock,
+                                soldCount,
+                                colors: colorsRaw ? colorsRaw.split('|').map((s) => s.trim()).filter(Boolean) : [],
+                                sizes: sizesRaw ? sizesRaw.split('|').map((s) => s.trim()).filter(Boolean) : [],
+                                description,
+                                images: imagesRaw
+                                    ? imagesRaw.split('|').map((s) => s.trim()).filter(Boolean)
+                                    : ['https://placehold.co/600x600/1c1c24/e5be52?text=Aura+Decor']
+                            });
+                        }
+                    }
+                }
+
+                if (importedItems.length === 0) {
+                    showToast('រកមិនឃើញទិន្នន័យទំនិញត្រឹមត្រូវក្នុង File នេះទេ');
+                    e.target.value = '';
+                    return;
+                }
+
+                importedItems.forEach((imp) => {
+                    const matchIdx = state.products.findIndex(
+                        (p) => String(p.id) === String(imp.id) ||
+                            (imp.sku && String(p.sku || '').trim().toLowerCase() === imp.sku.toLowerCase())
+                    );
+                    if (matchIdx >= 0) {
+                        state.products[matchIdx] = {
+                            ...state.products[matchIdx],
+                            ...imp,
+                            id: state.products[matchIdx].id
+                        };
+                    } else {
+                        state.products.unshift(imp);
+                    }
+                });
+
+                saveState(STORAGE_KEYS.PRODUCTS, state.products);
+                renderProductsGrid();
+                renderAdminProductsList();
+                await persistProductOrderCloud();
+                showToast(`បាន Import ទំនិញ ${importedItems.length} មុខរួចរាល់!`);
+            } catch (err) {
+                console.warn('Product import error:', err);
+                showToast('មិនអាចអាន File ទំនិញបានទេ សូមពិនិត្យទម្រង់ CSV/JSON');
+            }
+            e.target.value = '';
         }
 
         function handleProductDragStart(e, idx) {
@@ -6045,6 +6202,53 @@
             showToast('បានលុបទំនិញរួចរាល់');
         }
 
+        function generateUniqueDuplicateSku(baseSku) {
+            const cleanBase = String(baseSku || 'AD').trim() || 'AD';
+            const existingSkus = new Set(
+                (state.products || []).map((p) => String(p.sku || '').trim().toLowerCase())
+            );
+            let counter = 1;
+            let candidate = `${cleanBase}-COPY`;
+            while (existingSkus.has(candidate.toLowerCase())) {
+                counter += 1;
+                candidate = `${cleanBase}-COPY${counter}`;
+            }
+            return candidate;
+        }
+
+        async function duplicateProduct(productId) {
+            const source = (state.products || []).find((p) => String(p.id) === String(productId));
+            if (!source) return;
+
+            const newId = 'prod-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5);
+            const newSku = generateUniqueDuplicateSku(source.sku);
+            const clonedProduct = {
+                ...source,
+                id: newId,
+                sku: newSku,
+                name: `${source.name || 'ទំនិញ'} (Copy)`,
+                soldCount: 0,
+                images: Array.isArray(source.images) && source.images.length > 0
+                    ? [...source.images]
+                    : ['https://placehold.co/600x600/1c1c24/e5be52?text=Aura+Decor'],
+                colors: Array.isArray(source.colors) ? [...source.colors] : [],
+                sizes: Array.isArray(source.sizes) ? [...source.sizes] : []
+            };
+
+            const srcIdx = state.products.findIndex((p) => String(p.id) === String(productId));
+            if (srcIdx >= 0) {
+                state.products.splice(srcIdx + 1, 0, clonedProduct);
+            } else {
+                state.products.unshift(clonedProduct);
+            }
+
+            saveState(STORAGE_KEYS.PRODUCTS, state.products);
+            renderProductsGrid();
+            renderAdminProductsList();
+            await persistProductOrderCloud();
+            showToast(`បាន Duplicate «${clonedProduct.name}» (${clonedProduct.sku}) រួចរាល់`);
+        }
+
         function setAdminOrderSearch(val) {
             state.adminOrderSearch = String(val || '').trim().toLowerCase();
             renderAdminOrdersList();
@@ -6132,13 +6336,20 @@
             const statusFilters = ['All', 'To Pay', 'To Ship', 'To Receive', 'Completed', 'Cancelled'];
             const filterBarHtml = `
                 <div class="rounded-3xl bg-charcoal border border-zinc-800 p-4 space-y-3">
-                    <div class="relative">
-                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-xs"></i>
-                        <input type="text"
-                               value="${escapeAttr(state.adminOrderSearch || '')}"
-                               oninput="setAdminOrderSearch(this.value)"
-                               placeholder="ស្វែងរកតាម លេខវិក្កយបត្រ (ORD-...), ឈ្មោះភ្ញៀវ, លេខទូរស័ព្ទ, SKU ឬ ឈ្មោះទំនិញ..."
-                               class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-surface border border-zinc-700 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div class="relative flex-1">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-xs"></i>
+                            <input type="text"
+                                   value="${escapeAttr(state.adminOrderSearch || '')}"
+                                   oninput="setAdminOrderSearch(this.value)"
+                                   placeholder="ស្វែងរកតាម លេខវិក្កយបត្រ (ORD-...), ឈ្មោះភ្ញៀវ, លេខទូរស័ព្ទ, SKU ឬ ឈ្មោះទំនិញ..."
+                                   class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-surface border border-zinc-700 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                        </div>
+                        <button type="button" onclick="downloadOrdersExcelCsv()"
+                                class="px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300 text-xs font-extrabold flex items-center justify-center gap-1.5 shrink-0 transition">
+                            <i class="fa-solid fa-file-excel"></i>
+                            <span>Download Excel (CSV)</span>
+                        </button>
                     </div>
                     <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                         ${statusFilters.map((st) => {
@@ -6268,6 +6479,77 @@
             }).join('');
 
             container.innerHTML = filterBarHtml + `<div class="space-y-3">${cardsHtml}</div>`;
+        }
+
+        function getFilteredAdminOrders() {
+            const q = state.adminOrderSearch || '';
+            return (state.orders || []).filter((ord) => {
+                const normStatus = normalizeOrderStatusKey(ord.status);
+                const matchesStatus = state.adminOrderStatusFilter === 'All' || normStatus === state.adminOrderStatusFilter;
+                if (!matchesStatus) return false;
+                if (!q) return true;
+                const itemsHaystack = (ord.items || [])
+                    .map((i) => `${i.name || ''} ${i.sku || ''}`)
+                    .join(' ')
+                    .toLowerCase();
+                return (
+                    String(ord.id || '').toLowerCase().includes(q) ||
+                    String(ord.customerName || '').toLowerCase().includes(q) ||
+                    String(ord.customerPhone || '').toLowerCase().includes(q) ||
+                    String(ord.customerAddress || '').toLowerCase().includes(q) ||
+                    itemsHaystack.includes(q)
+                );
+            });
+        }
+
+        function downloadOrdersExcelCsv() {
+            const rowsToExport = getFilteredAdminOrders();
+            const headers = [
+                'Order ID',
+                'Date',
+                'Customer Name',
+                'Phone',
+                'Address',
+                'Payment Method',
+                'Status',
+                'Items',
+                'Subtotal ($)',
+                'Bundle Discount ($)',
+                'Promo Code',
+                'Promo Discount ($)',
+                'Total ($)',
+                'Admin Note'
+            ];
+
+            const csvRows = rowsToExport.map((ord) => {
+                const itemsStr = (ord.items || []).map((i) => {
+                    const sku = i.sku ? `[${i.sku}] ` : '';
+                    const v = formatVariantDisplay(i.selectedColor, i.selectedSize);
+                    return `${sku}${i.name}${v ? ` (${v})` : ''} x${i.qty}`;
+                }).join(' | ');
+
+                return [
+                    ord.id || '',
+                    ord.createdAt || '',
+                    ord.customerName || '',
+                    ord.customerPhone || '',
+                    ord.customerAddress || '',
+                    ord.paymentMethod || '',
+                    ord.status || '',
+                    itemsStr,
+                    Number(ord.subtotal || 0).toFixed(2),
+                    Number(ord.bundleDiscount ?? ord.discount ?? 0).toFixed(2),
+                    ord.promoCode || '',
+                    Number(ord.promoDiscount || 0).toFixed(2),
+                    Number(ord.total || 0).toFixed(2),
+                    ord.adminNote || ''
+                ].map(csvEscapeCell).join(',');
+            });
+
+            const csvContent = '\uFEFF' + [headers.map(csvEscapeCell).join(','), ...csvRows].join('\r\n');
+            const stamp = new Date().toISOString().slice(0, 10);
+            triggerFileDownload(`AuraDecor-Orders-Customers-${stamp}.csv`, csvContent, 'text/csv;charset=utf-8;');
+            showToast(`បាន Download ឯកសារ Excel (CSV) ចំនួន ${rowsToExport.length} វិក្កយបត្ររួចរាល់!`);
         }
 
         async function saveAdminOrderNote(orderId) {
