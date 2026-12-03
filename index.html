@@ -1342,12 +1342,7 @@
         const TELEGRAM_BOT_TOKEN = '9246578991:AAG7fcbOYiAZDpvoZHy7l0IJGnfpbuC99LY';
         const TELEGRAM_CHAT_ID = '-4856530869';
 
-        // Default Promotion Codes
-        const DEFAULT_PROMO_CODES = {
-            'AURA2': { active: true, type: 'fixed', value: 2.0, label: 'បញ្ចុះ $2.00', maxUses: null, minItems: 1, usedCount: 0 },
-            'AURA5': { active: true, type: 'fixed', value: 5.0, label: 'បញ្ចុះ $5.00', maxUses: 50, minItems: 2, usedCount: 0 },
-            'VIP10': { active: true, type: 'percent', value: 10, label: 'បញ្ចុះ 10%', maxUses: 30, minItems: 1, usedCount: 0 }
-        };
+        // Promo codes are stored & validated securely in Supabase (promo_codes table + RPC).
 
         let supabaseClient = null;
         try {
@@ -1367,8 +1362,6 @@
             CUSTOMER_PROFILE: 'aura_decor_customer_profile_v1',
             MESSAGES: 'aura_decor_messages_v1',
             PROMO_CODE: 'aura_decor_promo_code_v1',
-            PROMO_USAGE: 'aura_decor_promo_usage_v1',
-            PROMO_CODES_CONFIG: 'aura_decor_promo_codes_config_v1',
             REVIEWS: 'aura_decor_reviews_v1'
         };
 
@@ -1443,9 +1436,9 @@
             banner: { ...DEFAULT_BANNER },
             storeIcon: DEFAULT_STORE_ICON,
             customerProfile: { name: '', phone: '', address: '' },
-            promoCodes: JSON.parse(JSON.stringify(DEFAULT_PROMO_CODES)),
+            promoCodes: {},
+            validatedPromoRule: null,
             appliedPromoCode: '',
-            promoUsage: {},
             selectedCategory: 'ទាំងអស់',
             sortBy: 'featured',
             searchQuery: '',
@@ -1537,100 +1530,74 @@
         function normalizePromoCodeEntry(codeKey, rawRule) {
             const type = rawRule?.type === 'percent' ? 'percent' : 'fixed';
             const value = Math.max(0, Number(rawRule?.value || 0));
-            const maxUsesRaw = rawRule?.maxUses;
+            const maxUsesRaw = rawRule?.max_uses ?? rawRule?.maxUses;
             const maxUses = (maxUsesRaw === null || maxUsesRaw === undefined || maxUsesRaw === '')
                 ? null
                 : Math.max(1, parseInt(maxUsesRaw, 10));
-            const minItems = Math.max(1, parseInt(rawRule?.minItems || 1, 10));
+            const minItems = Math.max(1, parseInt(rawRule?.min_items ?? rawRule?.minItems ?? 1, 10));
             const defaultLabel = type === 'percent' ? `បញ្ចុះ ${value}%` : `បញ្ចុះ $${value.toFixed(2)}`;
             const cleanedLabel = rawRule?.label ? String(rawRule.label).trim().replace(/^ថយ\s*/, 'បញ្ចុះ ') : '';
             return {
+                code: String(codeKey || rawRule?.code || '').trim().toUpperCase(),
                 active: rawRule?.active !== false,
                 type,
                 value,
                 label: cleanedLabel || defaultLabel,
                 maxUses,
                 minItems,
-                usedCount: Math.max(0, parseInt(rawRule?.usedCount || 0, 10)),
-                isVipReward: Boolean(rawRule?.isVipReward)
+                usedCount: Math.max(0, parseInt(rawRule?.used_count ?? rawRule?.usedCount ?? 0, 10)),
+                isVipReward: Boolean(rawRule?.is_vip_reward ?? rawRule?.isVipReward)
             };
         }
 
-        function normalizePromoCodesMap(rawMap) {
-            if (!rawMap || typeof rawMap !== 'object') {
-                return JSON.parse(JSON.stringify(DEFAULT_PROMO_CODES));
-            }
-            const clean = {};
-            Object.keys(rawMap).forEach((k) => {
-                const upper = String(k || '').trim().toUpperCase();
-                if (!upper) return;
-                clean[upper] = normalizePromoCodeEntry(upper, rawMap[k]);
-            });
-            return clean;
-        }
-
-        function getPromoUsedCount(codeStr) {
-            const normalized = String(codeStr || '').trim().toUpperCase();
-            if (!normalized) return 0;
-            const rule = state.promoCodes && state.promoCodes[normalized];
-            const configUsed = Number((rule && rule.usedCount) || 0);
-            const localUsed = Number((state.promoUsage && state.promoUsage[normalized]) || 0);
-            const ordersUsed = Array.isArray(state.orders)
-                ? state.orders.filter((o) =>
-                    String(o.promoCode || '').trim().toUpperCase() === normalized &&
-                    !['Cancelled', 'Refund'].includes(String(o.status || ''))
-                ).length
-                : 0;
-            return Math.max(configUsed, localUsed, ordersUsed);
-        }
-
-        async function incrementPromoUsedCount(codeStr) {
-            const normalized = String(codeStr || '').trim().toUpperCase();
-            if (!normalized) return;
-            const nextCount = getPromoUsedCount(normalized) + 1;
-            state.promoUsage = state.promoUsage || {};
-            state.promoUsage[normalized] = nextCount;
-            saveState(STORAGE_KEYS.PROMO_USAGE, state.promoUsage);
-
-            if (state.promoCodes && state.promoCodes[normalized]) {
-                state.promoCodes[normalized].usedCount = nextCount;
-                saveState(STORAGE_KEYS.PROMO_CODES_CONFIG, state.promoCodes);
-                await persistStoreBrandingCloud();
-            }
-        }
-
-        function validatePromoCode(rawCode, cartTotalQty = 0) {
+        async function validatePromoCodeRpc(rawCode, cartTotalQty = 0) {
             const normalized = String(rawCode || '').trim().toUpperCase();
             if (!normalized) {
                 return { valid: false, reason: '' };
             }
-            const rule = state.promoCodes ? state.promoCodes[normalized] : null;
-            if (!rule) {
-                return { valid: false, reason: `✕ កូដ «${normalized}» មិនត្រឹមត្រូវទេ។` };
+            if (!supabaseClient) {
+                return { valid: false, reason: '✕ មិនអាចភ្ជាប់ទៅប្រព័ន្ធពិនិត្យកូដបានទេ។' };
             }
-            if (rule.active === false) {
-                return { valid: false, reason: `✕ កូដ «${normalized}» ត្រូវបានបិទឈប់ប្រើប្រាស់ហើយ។` };
+            try {
+                const { data, error } = await supabaseClient.rpc('validate_promo_code', {
+                    p_code: normalized,
+                    p_item_count: Math.max(0, parseInt(cartTotalQty || 0, 10) || 0)
+                });
+                if (error || !data) {
+                    return { valid: false, reason: `✕ កូដ «${normalized}» មិនត្រឹមត្រូវទេ។` };
+                }
+                if (!data.valid) {
+                    return { valid: false, reason: data.reason || `✕ កូដ «${normalized}» មិនត្រឹមត្រូវទេ។` };
+                }
+                const remaining = (data.max_uses !== null && data.max_uses !== undefined)
+                    ? Math.max(0, Number(data.max_uses) - Number(data.used_count || 0))
+                    : null;
+                return {
+                    valid: true,
+                    rule: {
+                        code: String(data.code || normalized).toUpperCase(),
+                        type: data.type === 'percent' ? 'percent' : 'fixed',
+                        value: Number(data.value || 0),
+                        label: data.label || '',
+                        minItems: Number(data.min_items || 1),
+                        maxUses: data.max_uses ?? null,
+                        usedCount: Number(data.used_count || 0),
+                        remaining,
+                        isVipReward: Boolean(data.is_vip_reward)
+                    }
+                };
+            } catch (_) {
+                return { valid: false, reason: '✕ មានបញ្ហាក្នុងការពិនិត្យកូដប្រូម៉ូសិន។' };
             }
-            const usedCount = getPromoUsedCount(normalized);
-            if (rule.maxUses !== null && rule.maxUses !== undefined && usedCount >= Number(rule.maxUses)) {
-                return { valid: false, reason: `✕ កូដ «${normalized}» បានអស់ចំនួនកំណត់ (${rule.maxUses}/${rule.maxUses}) ហើយ។` };
-            }
-            const minItems = Number(rule.minItems || 1);
-            if (cartTotalQty > 0 && cartTotalQty < minItems) {
-                return { valid: false, reason: `⚠️ កូដ «${normalized}» តម្រូវឱ្យទិញចាប់ពី ${minItems} មុខឡើងទៅ។` };
-            }
-            const remaining = (rule.maxUses !== null && rule.maxUses !== undefined)
-                ? Math.max(0, Number(rule.maxUses) - usedCount)
-                : null;
-            return {
-                valid: true,
-                rule: { code: normalized, ...rule, remaining }
-            };
         }
 
         function lookupPromoCode(rawCode, cartTotalQty = 0) {
-            const res = validatePromoCode(rawCode, cartTotalQty);
-            return res.valid ? res.rule : null;
+            const normalized = String(rawCode || '').trim().toUpperCase();
+            if (!normalized || !state.validatedPromoRule) return null;
+            if (String(state.validatedPromoRule.code || '').toUpperCase() !== normalized) return null;
+            const minItems = Number(state.validatedPromoRule.minItems || 1);
+            if (cartTotalQty > 0 && cartTotalQty < minItems) return null;
+            return state.validatedPromoRule;
         }
 
         function computePromoCodeDiscount(codeStr, amountAfterBundleDiscount, cartTotalQty = 0) {
@@ -1643,6 +1610,7 @@
             return Math.min(base, Number(rule.value || 0));
         }
 
+        let promoInputDebounceTimer = null;
         function handlePromoCodeInput(val) {
             const normalized = String(val || '').trim().toUpperCase();
             const statusEl = document.getElementById('promoCodeStatus');
@@ -1650,7 +1618,9 @@
             const totalQty = state.cart.reduce((sum, item) => sum + item.qty, 0);
 
             if (!normalized) {
+                clearTimeout(promoInputDebounceTimer);
                 state.appliedPromoCode = '';
+                state.validatedPromoRule = null;
                 saveState(STORAGE_KEYS.PROMO_CODE, '');
                 if (clearBtn) clearBtn.classList.add('hidden');
                 if (statusEl) {
@@ -1662,28 +1632,42 @@
             }
 
             if (clearBtn) clearBtn.classList.remove('hidden');
-            const check = validatePromoCode(normalized, totalQty);
-            if (check.valid) {
-                const rule = check.rule;
-                state.appliedPromoCode = rule.code;
-                saveState(STORAGE_KEYS.PROMO_CODE, rule.code);
-                const remText = rule.remaining !== null ? ` • នៅសល់ ${rule.remaining} ដង` : '';
-                if (statusEl) {
-                    statusEl.className = 'text-[11px] font-bold text-emerald-400';
-                    statusEl.textContent = `✓ កូដ ${rule.code} ត្រឹមត្រូវ — បញ្ចុះតម្លៃអូតូ (${rule.label}${remText})!`;
-                }
-            } else {
-                state.appliedPromoCode = '';
-                saveState(STORAGE_KEYS.PROMO_CODE, '');
-                if (statusEl) {
-                    statusEl.className = 'text-[11px] text-amber-300';
-                    statusEl.textContent = check.reason;
-                }
+            if (statusEl) {
+                statusEl.className = 'text-[11px] text-zinc-400';
+                statusEl.textContent = 'កំពុងពិនិត្យកូដ...';
             }
-            renderCartTotalsOnly();
+
+            clearTimeout(promoInputDebounceTimer);
+            promoInputDebounceTimer = setTimeout(async () => {
+                const check = await validatePromoCodeRpc(normalized, totalQty);
+                const latestTyped = String(document.getElementById('promoCodeInput')?.value || '').trim().toUpperCase();
+                if (latestTyped !== normalized) return;
+
+                if (check.valid) {
+                    const rule = check.rule;
+                    state.appliedPromoCode = rule.code;
+                    state.validatedPromoRule = rule;
+                    saveState(STORAGE_KEYS.PROMO_CODE, rule.code);
+                    const remText = rule.remaining !== null ? ` • នៅសល់ ${rule.remaining} ដង` : '';
+                    if (statusEl) {
+                        statusEl.className = 'text-[11px] font-bold text-emerald-400';
+                        statusEl.textContent = `✓ កូដ ${rule.code} ត្រឹមត្រូវ — បញ្ចុះតម្លៃអូតូ (${rule.label}${remText})!`;
+                    }
+                } else {
+                    state.appliedPromoCode = '';
+                    state.validatedPromoRule = null;
+                    saveState(STORAGE_KEYS.PROMO_CODE, '');
+                    if (statusEl) {
+                        statusEl.className = 'text-[11px] text-amber-300';
+                        statusEl.textContent = check.reason;
+                    }
+                }
+                renderCartTotalsOnly();
+            }, 250);
         }
 
-        function applyPromoCodeFromInput() {
+        async function applyPromoCodeFromInput() {
+            clearTimeout(promoInputDebounceTimer);
             const inputEl = document.getElementById('promoCodeInput');
             const statusEl = document.getElementById('promoCodeStatus');
             const normalized = String(inputEl ? inputEl.value : '').trim().toUpperCase();
@@ -1696,10 +1680,11 @@
                 }
                 return;
             }
-            const check = validatePromoCode(normalized, totalQty);
+            const check = await validatePromoCodeRpc(normalized, totalQty);
             if (check.valid) {
                 const rule = check.rule;
                 state.appliedPromoCode = rule.code;
+                state.validatedPromoRule = rule;
                 saveState(STORAGE_KEYS.PROMO_CODE, rule.code);
                 document.getElementById('clearPromoCodeBtn')?.classList.remove('hidden');
                 const remText = rule.remaining !== null ? ` (នៅសល់ ${rule.remaining} ដង)` : '';
@@ -1711,6 +1696,7 @@
                 showToast(`បានបញ្ចុះតម្លៃអូតូតាមកូដ ${rule.code}`);
             } else {
                 state.appliedPromoCode = '';
+                state.validatedPromoRule = null;
                 saveState(STORAGE_KEYS.PROMO_CODE, '');
                 if (statusEl) {
                     statusEl.className = 'text-[11px] text-rose-400 font-bold';
@@ -1721,7 +1707,9 @@
         }
 
         function clearAppliedPromoCode() {
+            clearTimeout(promoInputDebounceTimer);
             state.appliedPromoCode = '';
+            state.validatedPromoRule = null;
             saveState(STORAGE_KEYS.PROMO_CODE, '');
             const inputEl = document.getElementById('promoCodeInput');
             const clearBtn = document.getElementById('clearPromoCodeBtn');
@@ -1814,13 +1802,8 @@
                 const savedMessages = localStorage.getItem(STORAGE_KEYS.MESSAGES);
                 state.messages = savedMessages ? JSON.parse(savedMessages) : [];
 
-                const savedPromoCodes = localStorage.getItem(STORAGE_KEYS.PROMO_CODES_CONFIG);
-                state.promoCodes = savedPromoCodes
-                    ? normalizePromoCodesMap(JSON.parse(savedPromoCodes))
-                    : normalizePromoCodesMap(DEFAULT_PROMO_CODES);
-
-                const savedPromoUsage = localStorage.getItem(STORAGE_KEYS.PROMO_USAGE);
-                state.promoUsage = savedPromoUsage ? JSON.parse(savedPromoUsage) : {};
+                state.promoCodes = {};
+                state.validatedPromoRule = null;
 
                 state.appliedPromoCode = '';
                 saveState(STORAGE_KEYS.PROMO_CODE, '');
@@ -1939,8 +1922,6 @@
                     description: JSON.stringify({
                         storeIcon: state.storeIcon || DEFAULT_STORE_ICON,
                         banner: state.banner || DEFAULT_BANNER,
-                        promoCodes: state.promoCodes || DEFAULT_PROMO_CODES,
-                        vipGeneratedCodes: Array.isArray(state.vipGeneratedCodes) ? state.vipGeneratedCodes : [],
                         reviews: Array.isArray(state.reviews) ? state.reviews : []
                     }),
                     image_url: state.storeIcon || DEFAULT_STORE_ICON
@@ -2162,21 +2143,7 @@
                                         saveState(STORAGE_KEYS.BANNER, state.banner);
                                         applyBannerToDOM();
                                     }
-                                    if (Array.isArray(cfg.vipGeneratedCodes)) {
-                                        const mergedSet = new Set([
-                                            ...(Array.isArray(state.vipGeneratedCodes) ? state.vipGeneratedCodes : []),
-                                            ...cfg.vipGeneratedCodes.map((c) => String(c || '').trim().toUpperCase()).filter(Boolean)
-                                        ]);
-                                        state.vipGeneratedCodes = Array.from(mergedSet);
-                                        saveState(VIP_GENERATED_CODES_KEY, state.vipGeneratedCodes);
-                                    }
-                                    if (cfg.promoCodes && typeof cfg.promoCodes === 'object') {
-                                        state.promoCodes = normalizePromoCodesMap(cfg.promoCodes);
-                                        saveState(STORAGE_KEYS.PROMO_CODES_CONFIG, state.promoCodes);
-                                        if (state.activeTab === 'admin' && state.adminTab === 'promos') {
-                                            renderAdminPromosSection();
-                                        }
-                                    }
+
                                     if (Array.isArray(cfg.reviews)) {
                                         const myIdsSet = new Set(getMyOrderIds());
                                         const localById = new Map((state.reviews || []).map((rv) => [String(rv.id), rv]));
@@ -3819,22 +3786,29 @@
                 promoInput.value = currentTyped;
                 if (currentTyped) {
                     clearPromoBtn?.classList.remove('hidden');
-                    const check = validatePromoCode(currentTyped, totalQty);
-                    if (check.valid && promoStatusEl) {
-                        const rule = check.rule;
-                        const remText = rule.remaining !== null ? ` • នៅសល់ ${rule.remaining} ដង` : '';
-                        promoStatusEl.className = 'text-[11px] font-bold text-emerald-400';
-                        promoStatusEl.textContent = `✓ កូដ ${rule.code} ត្រឹមត្រូវ — បញ្ចុះតម្លៃអូតូ (${rule.label}${remText})!`;
-                    } else {
-                        state.appliedPromoCode = '';
-                        promoInput.value = '';
-                        clearPromoBtn?.classList.add('hidden');
-                        saveState(STORAGE_KEYS.PROMO_CODE, '');
-                        if (promoStatusEl) {
-                            promoStatusEl.className = 'text-[11px] text-zinc-400';
-                            promoStatusEl.textContent = 'វាយកូដប្រូម៉ូសិន វានឹងបញ្ចុះតម្លៃអូតូភ្លាមៗ (អាចប្រើរួមជាមួយប្រូម៉ូសិនចំនួនទិញបាន)។';
+                    validatePromoCodeRpc(currentTyped, totalQty).then((check) => {
+                        if (check.valid) {
+                            const rule = check.rule;
+                            state.appliedPromoCode = rule.code;
+                            state.validatedPromoRule = rule;
+                            const remText = rule.remaining !== null ? ` • នៅសល់ ${rule.remaining} ដង` : '';
+                            if (promoStatusEl) {
+                                promoStatusEl.className = 'text-[11px] font-bold text-emerald-400';
+                                promoStatusEl.textContent = `✓ កូដ ${rule.code} ត្រឹមត្រូវ — បញ្ចុះតម្លៃអូតូ (${rule.label}${remText})!`;
+                            }
+                        } else {
+                            state.appliedPromoCode = '';
+                            state.validatedPromoRule = null;
+                            promoInput.value = '';
+                            clearPromoBtn?.classList.add('hidden');
+                            saveState(STORAGE_KEYS.PROMO_CODE, '');
+                            if (promoStatusEl) {
+                                promoStatusEl.className = 'text-[11px] text-zinc-400';
+                                promoStatusEl.textContent = 'វាយកូដប្រូម៉ូសិន វានឹងបញ្ចុះតម្លៃអូតូភ្លាមៗ (អាចប្រើរួមជាមួយប្រូម៉ូសិនចំនួនទិញបាន)។';
+                            }
                         }
-                    }
+                        renderCartTotalsOnly();
+                    });
                 } else {
                     clearPromoBtn?.classList.add('hidden');
                     if (promoStatusEl) {
@@ -4330,10 +4304,12 @@
             const totalCartQty = state.cart.reduce((sum, item) => sum + Number(item.qty || 1), 0);
             const rawPromoInput = String(document.getElementById('promoCodeInput')?.value || '').trim().toUpperCase();
             if (rawPromoInput) {
-                const check = validatePromoCode(rawPromoInput, totalCartQty);
+                const check = await validatePromoCodeRpc(rawPromoInput, totalCartQty);
                 state.appliedPromoCode = check.valid ? check.rule.code : '';
+                state.validatedPromoRule = check.valid ? check.rule : null;
             } else {
                 state.appliedPromoCode = '';
+                state.validatedPromoRule = null;
             }
             if (!name || !phone || !address) return;
 
@@ -4487,18 +4463,21 @@
 
                 // Run background sync and Telegram notification without blocking UI
                 (async () => {
-                    if (createdOrder.promoCode) {
+                    if (createdOrder.promoCode && supabaseClient) {
                         const usedCode = String(createdOrder.promoCode).trim().toUpperCase();
-                        await incrementPromoUsedCount(usedCode);
-                        const usedRule = state.promoCodes && state.promoCodes[usedCode];
-                        const isVipCode = Boolean(usedRule?.isVipReward) || usedCode === String(state.activeVipCode || '').toUpperCase() || /^\d{2}-\d{2}-\d{2}$/.test(usedCode);
+                        const orderQty = (createdOrder.items || []).reduce((s, it) => s + Math.max(1, Number(it.qty || 1)), 0);
+                        let isVipCode = usedCode === String(state.activeVipCode || '').toUpperCase() || /^\d{2}-\d{2}-\d{2}$/.test(usedCode);
+                        try {
+                            const { data: redData } = await supabaseClient.rpc('redeem_promo_code', {
+                                p_code: usedCode,
+                                p_item_count: orderQty
+                            });
+                            if (redData && redData.is_vip_reward) {
+                                isVipCode = true;
+                            }
+                        } catch (_) {}
                         if (isVipCode) {
                             try {
-                                if (!Array.isArray(state.vipGeneratedCodes)) state.vipGeneratedCodes = [];
-                                if (!state.vipGeneratedCodes.includes(usedCode)) {
-                                    state.vipGeneratedCodes.push(usedCode);
-                                    saveState(VIP_GENERATED_CODES_KEY, state.vipGeneratedCodes);
-                                }
                                 if (state.activeVipCode === usedCode) {
                                     state.activeVipCode = '';
                                     localStorage.removeItem(VIP_ACTIVE_CODE_KEY);
@@ -5263,85 +5242,54 @@
         }
 
 
-        // ==================== VIP REWARDS (5 ITEMS = 100% GOLDEN RING, SINGLE-USE 3-SEGMENT CODE) ====================
+        // ==================== VIP REWARDS (5 ITEMS = 100% GOLDEN RING, BACKEND RPC) ====================
         const VIP_REDEEMED_ITEMS_KEY = 'aura_decor_vip_redeemed_items_v1';
-        const VIP_GENERATED_CODES_KEY = 'aura_decor_vip_generated_codes_v1';
         const VIP_ACTIVE_CODE_KEY = 'aura_decor_vip_active_code_v1';
         const VIP_TARGET_ITEMS = 5;
         const VIP_CIRCLE_CIRCUMFERENCE = 2 * Math.PI * 18; // ~113.097
 
         try {
-            const savedGen = JSON.parse(localStorage.getItem(VIP_GENERATED_CODES_KEY) || '[]');
-            state.vipGeneratedCodes = Array.isArray(savedGen) ? savedGen.map((c) => String(c || '').trim().toUpperCase()).filter(Boolean) : [];
             state.activeVipCode = String(localStorage.getItem(VIP_ACTIVE_CODE_KEY) || '').trim().toUpperCase();
         } catch (_) {
-            state.vipGeneratedCodes = [];
             state.activeVipCode = '';
-        }
-
-        function getAllRetiredVipCodesSet() {
-            const set = new Set(Array.isArray(state.vipGeneratedCodes) ? state.vipGeneratedCodes : []);
-            Object.keys(state.promoCodes || {}).forEach((k) => set.add(String(k || '').trim().toUpperCase()));
-            (state.orders || []).forEach((o) => {
-                if (o && o.promoCode) set.add(String(o.promoCode).trim().toUpperCase());
-            });
-            return set;
-        }
-
-        function generateUniqueVipThreeSegmentCode() {
-            const retired = getAllRetiredVipCodesSet();
-            for (let attempt = 0; attempt < 500; attempt++) {
-                const nums = [];
-                while (nums.length < 3) {
-                    const n = Math.floor(Math.random() * 99) + 1; // 1 to 99
-                    if (!nums.includes(n)) nums.push(n);
-                }
-                const candidate = nums.map((n) => String(n).padStart(2, '0')).join('-');
-                if (!retired.has(candidate)) {
-                    return candidate;
-                }
-            }
-            return `${String(Math.floor(Math.random() * 99) + 1).padStart(2, '0')}-${String(Math.floor(Math.random() * 99) + 1).padStart(2, '0')}-${String(Date.now()).slice(-2)}`;
         }
 
         async function getOrCreateCurrentVipRewardCode() {
             const existing = String(state.activeVipCode || '').trim().toUpperCase();
-            if (existing && state.promoCodes && state.promoCodes[existing]) {
-                const check = validatePromoCode(existing, 1);
+            if (existing) {
+                const check = await validatePromoCodeRpc(existing, 1);
                 if (check.valid) {
                     return existing;
                 }
+                state.activeVipCode = '';
+                try { localStorage.removeItem(VIP_ACTIVE_CODE_KEY); } catch (_) {}
             }
 
-            const newCode = generateUniqueVipThreeSegmentCode();
+            if (!supabaseClient) {
+                showToast('មិនអាចភ្ជាប់ទៅ Supabase ដើម្បីបង្កើតកូដ VIP បានទេ');
+                return '';
+            }
+
+            let redeemedBaseline = 0;
+            try {
+                redeemedBaseline = Math.max(0, parseInt(localStorage.getItem(VIP_REDEEMED_ITEMS_KEY) || '0', 10) || 0);
+            } catch (_) {}
+
+            const { data, error } = await supabaseClient.rpc('claim_vip_reward', {
+                p_order_ids: getMyOrderIds(),
+                p_redeemed_baseline: redeemedBaseline
+            });
+
+            if (error || !data || !data.ok || !data.code) {
+                showToast((data && data.reason) || (error && error.message) || 'មិនទាន់អាចទទួលកូដ VIP បានទេ');
+                return '';
+            }
+
+            const newCode = String(data.code).trim().toUpperCase();
             state.activeVipCode = newCode;
             try {
                 localStorage.setItem(VIP_ACTIVE_CODE_KEY, newCode);
             } catch (_) {}
-
-            if (!Array.isArray(state.vipGeneratedCodes)) state.vipGeneratedCodes = [];
-            if (!state.vipGeneratedCodes.includes(newCode)) {
-                state.vipGeneratedCodes.push(newCode);
-                saveState(VIP_GENERATED_CODES_KEY, state.vipGeneratedCodes);
-            }
-
-            state.promoCodes = state.promoCodes || {};
-            state.promoCodes[newCode] = normalizePromoCodeEntry(newCode, {
-                active: true,
-                type: 'percent',
-                value: 10,
-                label: 'បញ្ចុះ 10% (VIP Gift)',
-                maxUses: 1,
-                minItems: 1,
-                usedCount: 0,
-                isVipReward: true
-            });
-            saveState(STORAGE_KEYS.PROMO_CODES_CONFIG, state.promoCodes);
-
-            if (state.activeTab === 'admin' && state.adminTab === 'promos') {
-                renderAdminPromosSection();
-            }
-            await persistStoreBrandingCloud();
             return newCode;
         }
 
@@ -5392,6 +5340,7 @@
                 return;
             }
             const code = await getOrCreateCurrentVipRewardCode();
+            if (!code) return;
             const codeEl = document.getElementById('vipGiftCodeDisplay');
             if (codeEl) codeEl.textContent = code;
             document.getElementById('vipGiftModal')?.classList.remove('hidden');
@@ -5419,13 +5368,18 @@
             }
         }
 
-        function applyVipGiftToCart() {
+        async function applyVipGiftToCart() {
             const code = state.activeVipCode || document.getElementById('vipGiftCodeDisplay')?.textContent?.trim() || '';
             if (!code) return;
             closeVipGiftModal();
             state.appliedPromoCode = code;
             saveState(STORAGE_KEYS.PROMO_CODE, code);
             switchTab('cart');
+            const totalQty = state.cart.reduce((sum, item) => sum + item.qty, 0);
+            const check = await validatePromoCodeRpc(code, totalQty);
+            if (check.valid) {
+                state.validatedPromoRule = check.rule;
+            }
             setTimeout(() => {
                 const inputEl = document.getElementById('promoCodeInput');
                 if (inputEl) {
@@ -5702,16 +5656,44 @@
             updateAdminReviewBadge();
         }
 
-        function renderAdminPromosSection() {
+        async function loadAdminPromoCodesFromSupabase() {
+            if (!supabaseClient || !state.adminAuthenticated) {
+                state.promoCodes = {};
+                return;
+            }
+            try {
+                const { data, error } = await supabaseClient
+                    .from('promo_codes')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+                if (!error && Array.isArray(data)) {
+                    const map = {};
+                    data.forEach((row) => {
+                        const code = String(row.code || '').trim().toUpperCase();
+                        if (!code) return;
+                        map[code] = normalizePromoCodeEntry(code, row);
+                    });
+                    state.promoCodes = map;
+                }
+            } catch (err) {
+                console.warn('loadAdminPromoCodesFromSupabase error:', err);
+            }
+        }
+
+        async function renderAdminPromosSection() {
             const container = document.getElementById('adminSectionPromos');
             if (!container) return;
+
+            if (state.adminAuthenticated && supabaseClient) {
+                await loadAdminPromoCodesFromSupabase();
+            }
 
             const entries = Object.entries(state.promoCodes || {});
             const cardsHtml = entries.length === 0
                 ? `<div class="text-center py-8 rounded-3xl bg-charcoal border border-zinc-800 text-xs text-zinc-400">មិនទាន់មានកូដប្រូម៉ូសិននៅឡើយទេ</div>`
                 : entries.map(([code, rawRule]) => {
                     const rule = normalizePromoCodeEntry(code, rawRule);
-                    const used = getPromoUsedCount(code);
+                    const used = Number(rule.usedCount || 0);
                     const maxUsesText = rule.maxUses !== null ? `${used} / ${rule.maxUses} ដង` : `${used} ដង (គ្មានកំណត់)`;
                     const valueText = rule.type === 'percent' ? `${rule.value}%` : `$${Number(rule.value).toFixed(2)}`;
                     const isActive = rule.active !== false;
@@ -5722,6 +5704,7 @@
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <span class="px-3 py-1 rounded-xl bg-gold-500/15 border border-gold-400/40 text-gold-300 font-mono text-xs font-extrabold">${escapeHtml(code)}</span>
                                     <span class="text-xs font-extrabold text-emerald-400">${escapeHtml(rule.label)} (${escapeHtml(valueText)})</span>
+                                    ${rule.isVipReward ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-950 text-amber-300 border border-amber-500/30">VIP</span>` : ''}
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isActive ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/30' : 'bg-zinc-800 text-zinc-400'}">
                                         ${isActive ? 'កំពុងបើកប្រើ' : 'បានបិទ'}
                                     </span>
@@ -5796,6 +5779,10 @@
 
         async function createNewPromoCode(e) {
             e.preventDefault();
+            if (!supabaseClient || !state.adminAuthenticated) {
+                showToast('សូមចូលគណនី Admin ជាមុនសិន');
+                return;
+            }
             const rawCode = String(document.getElementById('newPromoCodeInput')?.value || '').trim().toUpperCase();
             const type = document.getElementById('newPromoTypeInput')?.value === 'percent' ? 'percent' : 'fixed';
             const value = Number(document.getElementById('newPromoValueInput')?.value || 0);
@@ -5808,46 +5795,62 @@
                 return;
             }
 
-            state.promoCodes = state.promoCodes || {};
-            const existingUsed = getPromoUsedCount(rawCode);
-            state.promoCodes[rawCode] = normalizePromoCodeEntry(rawCode, {
+            const label = type === 'percent' ? `បញ្ចុះ ${value}%` : `បញ្ចុះ $${value.toFixed(2)}`;
+            const { error } = await supabaseClient.from('promo_codes').upsert({
+                code: rawCode,
                 active: true,
                 type,
                 value,
-                maxUses,
-                minItems,
-                usedCount: existingUsed
-            });
+                label,
+                max_uses: maxUses,
+                min_items: minItems,
+                is_vip_reward: false
+            }, { onConflict: 'code' });
 
-            saveState(STORAGE_KEYS.PROMO_CODES_CONFIG, state.promoCodes);
-            await persistStoreBrandingCloud();
-            renderAdminPromosSection();
+            if (error) {
+                showToast(error.message || 'មិនអាចបង្កើតកូដបានទេ');
+                return;
+            }
+            await renderAdminPromosSection();
             showToast(`បានបង្កើតកូដប្រូម៉ូសិន ${rawCode} រួចរាល់!`);
         }
 
         async function togglePromoCodeActive(code) {
+            if (!supabaseClient || !state.adminAuthenticated) return;
             const upper = String(code || '').toUpperCase();
-            if (!state.promoCodes || !state.promoCodes[upper]) return;
-            state.promoCodes[upper].active = state.promoCodes[upper].active === false ? true : false;
-            saveState(STORAGE_KEYS.PROMO_CODES_CONFIG, state.promoCodes);
-            await persistStoreBrandingCloud();
-            renderAdminPromosSection();
+            const rule = state.promoCodes && state.promoCodes[upper];
+            if (!rule) return;
+            const nextActive = rule.active === false;
+            const { error } = await supabaseClient
+                .from('promo_codes')
+                .update({ active: nextActive })
+                .eq('code', upper);
+            if (error) {
+                showToast(error.message || 'មិនអាចកែស្ថានភាពកូដបានទេ');
+                return;
+            }
+            await renderAdminPromosSection();
             showToast(`បានកែស្ថានភាពកូដ ${upper}`);
         }
 
         async function deletePromoCode(code) {
+            if (!supabaseClient || !state.adminAuthenticated) return;
             const upper = String(code || '').toUpperCase();
             if (!state.promoCodes || !state.promoCodes[upper]) return;
             const ok = await openConfirmModal('លុបកូដប្រូម៉ូសិន', `តើលោកអ្នកពិតជាចង់លុបកូដ ${upper} មែនទេ?`);
             if (!ok) return;
-            delete state.promoCodes[upper];
-            if (state.appliedPromoCode === upper) {
-                state.appliedPromoCode = '';
-                saveState(STORAGE_KEYS.PROMO_CODE, '');
+            const { error } = await supabaseClient
+                .from('promo_codes')
+                .delete()
+                .eq('code', upper);
+            if (error) {
+                showToast(error.message || 'មិនអាចលុបកូដបានទេ');
+                return;
             }
-            saveState(STORAGE_KEYS.PROMO_CODES_CONFIG, state.promoCodes);
-            await persistStoreBrandingCloud();
-            renderAdminPromosSection();
+            if (state.appliedPromoCode === upper) {
+                clearAppliedPromoCode();
+            }
+            await renderAdminPromosSection();
             showToast(`បានលុបកូដ ${upper} រួចរាល់`);
         }
 
