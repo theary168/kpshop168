@@ -144,6 +144,42 @@
             scroll-snap-align: start;
             flex: 0 0 100%;
         }
+        /* VIP Rewards Luxury Minimalist Styling & Glow */
+        .vip-rewards-btn {
+            background: linear-gradient(145deg, #141418 0%, #09090B 100%);
+            border: 1px solid rgba(212, 175, 55, 0.35);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(212, 175, 55, 0.12);
+        }
+        .vip-rewards-btn:hover {
+            border-color: rgba(212, 175, 55, 0.7);
+        }
+        .vip-ring-progress {
+            transition: stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1), filter 0.4s ease;
+        }
+        @keyframes vipRingGlow {
+            0%, 100% {
+                filter: drop-shadow(0 0 4px rgba(212, 175, 55, 0.75)) drop-shadow(0 0 10px rgba(212, 175, 55, 0.4));
+            }
+            50% {
+                filter: drop-shadow(0 0 9px rgba(246, 216, 126, 1)) drop-shadow(0 0 18px rgba(212, 175, 55, 0.85));
+            }
+        }
+        @keyframes vipBtnPulse {
+            0%, 100% {
+                box-shadow: 0 0 12px rgba(212, 175, 55, 0.28), inset 0 0 10px rgba(212, 175, 55, 0.1);
+                border-color: rgba(212, 175, 55, 0.85);
+            }
+            50% {
+                box-shadow: 0 0 24px rgba(212, 175, 55, 0.55), inset 0 0 16px rgba(212, 175, 55, 0.22);
+                border-color: rgba(246, 216, 126, 1);
+            }
+        }
+        .vip-rewards-btn.vip-ready {
+            animation: vipBtnPulse 2.4s ease-in-out infinite;
+        }
+        .vip-rewards-btn.vip-ready .vip-ring-progress {
+            animation: vipRingGlow 2.2s ease-in-out infinite;
+        }
     </style>
 </head>
 <body class="min-h-screen bg-obsidian text-zinc-100 pb-24">
@@ -571,7 +607,24 @@
                             </p>
                         </div>
                     </div>
-                    <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-3 flex-wrap">
+                        <button type="button" id="vipRewardsBtn" onclick="handleVipRewardsClick()"
+                                class="vip-rewards-btn relative overflow-hidden px-3.5 py-2 rounded-2xl flex items-center gap-3 transition active:scale-95">
+                            <div class="relative w-10 h-10 flex items-center justify-center shrink-0">
+                                <svg class="w-10 h-10 -rotate-90" viewBox="0 0 44 44" aria-hidden="true">
+                                    <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(212, 175, 55, 0.16)" stroke-width="3"></circle>
+                                    <circle id="vipProgressCircle" class="vip-ring-progress"
+                                            cx="22" cy="22" r="18" fill="none"
+                                            stroke="#D4AF37" stroke-width="3.2" stroke-linecap="round"
+                                            stroke-dasharray="113.097" stroke-dashoffset="113.097"></circle>
+                                </svg>
+                                <i class="fa-solid fa-crown text-[13px] text-[#D4AF37] absolute"></i>
+                            </div>
+                            <div class="text-left pr-1">
+                                <p class="text-[9px] uppercase tracking-[0.18em] text-[#D4AF37]/80 font-bold leading-none mb-1">Aura Club</p>
+                                <p id="vipRewardsBtnText" class="text-xs sm:text-sm font-extrabold text-[#D4AF37] tracking-wide leading-tight">VIP Rewards</p>
+                            </div>
+                        </button>
                         <div id="meOrderCountBox" class="hidden px-4 py-2 rounded-2xl bg-surface border border-zinc-800 text-center">
                             <p class="text-[10px] text-zinc-400">ចំនួន Order</p>
                             <p id="meOrderCount" class="text-sm font-extrabold text-gold-300">0</p>
@@ -1199,6 +1252,38 @@
         </div>
     </div>
 
+    <!-- VIP REWARDS GIFT MODAL -->
+    <div id="vipGiftModal" onclick="if(event.target===this) closeVipGiftModal()" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="relative overflow-hidden bg-[#101014] border border-[#D4AF37]/60 rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-[0_0_40px_rgba(212,175,55,0.22)]">
+            <button type="button" onclick="closeVipGiftModal()"
+                    class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 flex items-center justify-center transition">
+                <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
+            <div class="w-16 h-16 rounded-full mx-auto bg-[#18181E] border border-[#D4AF37]/70 flex items-center justify-center shadow-[0_0_24px_rgba(212,175,55,0.35)]">
+                <i class="fa-solid fa-crown text-2xl text-[#D4AF37]"></i>
+            </div>
+            <div class="space-y-1">
+                <p class="text-[10px] uppercase tracking-[0.22em] text-[#D4AF37] font-extrabold">Aura Decor VIP Gift</p>
+                <h3 class="text-lg font-extrabold text-white">អបអរសាទរ! រង្វាន់ VIP របស់អ្នក</h3>
+                <p class="text-xs text-zinc-400 leading-relaxed">កូដបញ្ចុះតម្លៃ <strong class="text-[#D4AF37]">10%</strong> (ប្រើបាន ១ ដង សម្រាប់ការទិញចាប់ពី ១ មុខឡើងទៅ)៖</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-[#09090B] border border-dashed border-[#D4AF37]/70 space-y-2">
+                <span class="block text-[10px] uppercase tracking-widest text-zinc-400 font-bold">Single-Use VIP Code (10% Off)</span>
+                <div id="vipGiftCodeDisplay" class="text-2xl font-mono font-extrabold tracking-[0.18em] text-[#D4AF37] select-all">-- -- --</div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button type="button" onclick="copyVipGiftCode()"
+                        class="py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-[#D4AF37]/40 text-[#D4AF37] text-xs font-extrabold transition">
+                    <i class="fa-regular fa-copy mr-1"></i> Copy Code
+                </button>
+                <button type="button" onclick="applyVipGiftToCart()"
+                        class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#B58E24] hover:brightness-110 text-obsidian text-xs font-extrabold transition">
+                    <i class="fa-solid fa-bag-shopping mr-1"></i> ប្រើក្នុងកន្ត្រក
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- CUSTOM CONFIRM MODAL -->
     <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-charcoal border border-zinc-700 rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
@@ -1254,10 +1339,9 @@
         const DEFAULT_STORE_ICON = 'https://ajrygpheedcmeswzvbsw.supabase.co/storage/v1/object/public/aura-media/banner/59ce3dd1-0b5b-4440-80e5-801ba33bd5a0.jpg-output.png';
         const FALLBACK_SVG_ICON = 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2732%27 fill=%27%2314141A%27/%3E%3Cpath fill=%27%23E5BE52%27 d=%27M12 44l4-22 12 10 4-14 4 14 12-10 4 22H12zm0 5h40v5H12v-5z%27/%3E%3C/svg%3E';
 
-        // Cloudflare Worker Proxy Endpoint (Hides Telegram Bot Token & Chat ID on the server side)
         const TELEGRAM_BOT_TOKEN = '9246578991:AAG7fcbOYiAZDpvoZHy7l0IJGnfpbuC99LY';
         const TELEGRAM_CHAT_ID = '-4856530869';
-        
+
         // Default Promotion Codes
         const DEFAULT_PROMO_CODES = {
             'AURA2': { active: true, type: 'fixed', value: 2.0, label: 'បញ្ចុះ $2.00', maxUses: null, minItems: 1, usedCount: 0 },
@@ -1467,7 +1551,8 @@
                 label: cleanedLabel || defaultLabel,
                 maxUses,
                 minItems,
-                usedCount: Math.max(0, parseInt(rawRule?.usedCount || 0, 10))
+                usedCount: Math.max(0, parseInt(rawRule?.usedCount || 0, 10)),
+                isVipReward: Boolean(rawRule?.isVipReward)
             };
         }
 
@@ -1855,6 +1940,7 @@
                         storeIcon: state.storeIcon || DEFAULT_STORE_ICON,
                         banner: state.banner || DEFAULT_BANNER,
                         promoCodes: state.promoCodes || DEFAULT_PROMO_CODES,
+                        vipGeneratedCodes: Array.isArray(state.vipGeneratedCodes) ? state.vipGeneratedCodes : [],
                         reviews: Array.isArray(state.reviews) ? state.reviews : []
                     }),
                     image_url: state.storeIcon || DEFAULT_STORE_ICON
@@ -2075,6 +2161,14 @@
                                         state.banner = { ...DEFAULT_BANNER, ...cfg.banner };
                                         saveState(STORAGE_KEYS.BANNER, state.banner);
                                         applyBannerToDOM();
+                                    }
+                                    if (Array.isArray(cfg.vipGeneratedCodes)) {
+                                        const mergedSet = new Set([
+                                            ...(Array.isArray(state.vipGeneratedCodes) ? state.vipGeneratedCodes : []),
+                                            ...cfg.vipGeneratedCodes.map((c) => String(c || '').trim().toUpperCase()).filter(Boolean)
+                                        ]);
+                                        state.vipGeneratedCodes = Array.from(mergedSet);
+                                        saveState(VIP_GENERATED_CODES_KEY, state.vipGeneratedCodes);
                                     }
                                     if (cfg.promoCodes && typeof cfg.promoCodes === 'object') {
                                         state.promoCodes = normalizePromoCodesMap(cfg.promoCodes);
@@ -4394,7 +4488,26 @@
                 // Run background sync and Telegram notification without blocking UI
                 (async () => {
                     if (createdOrder.promoCode) {
-                        await incrementPromoUsedCount(createdOrder.promoCode);
+                        const usedCode = String(createdOrder.promoCode).trim().toUpperCase();
+                        await incrementPromoUsedCount(usedCode);
+                        const usedRule = state.promoCodes && state.promoCodes[usedCode];
+                        const isVipCode = Boolean(usedRule?.isVipReward) || usedCode === String(state.activeVipCode || '').toUpperCase() || /^\d{2}-\d{2}-\d{2}$/.test(usedCode);
+                        if (isVipCode) {
+                            try {
+                                if (!Array.isArray(state.vipGeneratedCodes)) state.vipGeneratedCodes = [];
+                                if (!state.vipGeneratedCodes.includes(usedCode)) {
+                                    state.vipGeneratedCodes.push(usedCode);
+                                    saveState(VIP_GENERATED_CODES_KEY, state.vipGeneratedCodes);
+                                }
+                                if (state.activeVipCode === usedCode) {
+                                    state.activeVipCode = '';
+                                    localStorage.removeItem(VIP_ACTIVE_CODE_KEY);
+                                }
+                                const prevBase = Math.max(0, parseInt(localStorage.getItem(VIP_REDEEMED_ITEMS_KEY) || '0', 10) || 0);
+                                localStorage.setItem(VIP_REDEEMED_ITEMS_KEY, String(prevBase + VIP_TARGET_ITEMS));
+                                updateVipRewardsButton();
+                            } catch (_) {}
+                        }
                     }
                     if (soldUpdated) {
                         await persistProductOrderCloud();
@@ -5149,7 +5262,182 @@
             }
         }
 
+
+        // ==================== VIP REWARDS (5 ITEMS = 100% GOLDEN RING, SINGLE-USE 3-SEGMENT CODE) ====================
+        const VIP_REDEEMED_ITEMS_KEY = 'aura_decor_vip_redeemed_items_v1';
+        const VIP_GENERATED_CODES_KEY = 'aura_decor_vip_generated_codes_v1';
+        const VIP_ACTIVE_CODE_KEY = 'aura_decor_vip_active_code_v1';
+        const VIP_TARGET_ITEMS = 5;
+        const VIP_CIRCLE_CIRCUMFERENCE = 2 * Math.PI * 18; // ~113.097
+
+        try {
+            const savedGen = JSON.parse(localStorage.getItem(VIP_GENERATED_CODES_KEY) || '[]');
+            state.vipGeneratedCodes = Array.isArray(savedGen) ? savedGen.map((c) => String(c || '').trim().toUpperCase()).filter(Boolean) : [];
+            state.activeVipCode = String(localStorage.getItem(VIP_ACTIVE_CODE_KEY) || '').trim().toUpperCase();
+        } catch (_) {
+            state.vipGeneratedCodes = [];
+            state.activeVipCode = '';
+        }
+
+        function getAllRetiredVipCodesSet() {
+            const set = new Set(Array.isArray(state.vipGeneratedCodes) ? state.vipGeneratedCodes : []);
+            Object.keys(state.promoCodes || {}).forEach((k) => set.add(String(k || '').trim().toUpperCase()));
+            (state.orders || []).forEach((o) => {
+                if (o && o.promoCode) set.add(String(o.promoCode).trim().toUpperCase());
+            });
+            return set;
+        }
+
+        function generateUniqueVipThreeSegmentCode() {
+            const retired = getAllRetiredVipCodesSet();
+            for (let attempt = 0; attempt < 500; attempt++) {
+                const nums = [];
+                while (nums.length < 3) {
+                    const n = Math.floor(Math.random() * 99) + 1; // 1 to 99
+                    if (!nums.includes(n)) nums.push(n);
+                }
+                const candidate = nums.map((n) => String(n).padStart(2, '0')).join('-');
+                if (!retired.has(candidate)) {
+                    return candidate;
+                }
+            }
+            return `${String(Math.floor(Math.random() * 99) + 1).padStart(2, '0')}-${String(Math.floor(Math.random() * 99) + 1).padStart(2, '0')}-${String(Date.now()).slice(-2)}`;
+        }
+
+        async function getOrCreateCurrentVipRewardCode() {
+            const existing = String(state.activeVipCode || '').trim().toUpperCase();
+            if (existing && state.promoCodes && state.promoCodes[existing]) {
+                const check = validatePromoCode(existing, 1);
+                if (check.valid) {
+                    return existing;
+                }
+            }
+
+            const newCode = generateUniqueVipThreeSegmentCode();
+            state.activeVipCode = newCode;
+            try {
+                localStorage.setItem(VIP_ACTIVE_CODE_KEY, newCode);
+            } catch (_) {}
+
+            if (!Array.isArray(state.vipGeneratedCodes)) state.vipGeneratedCodes = [];
+            if (!state.vipGeneratedCodes.includes(newCode)) {
+                state.vipGeneratedCodes.push(newCode);
+                saveState(VIP_GENERATED_CODES_KEY, state.vipGeneratedCodes);
+            }
+
+            state.promoCodes = state.promoCodes || {};
+            state.promoCodes[newCode] = normalizePromoCodeEntry(newCode, {
+                active: true,
+                type: 'percent',
+                value: 10,
+                label: 'បញ្ចុះ 10% (VIP Gift)',
+                maxUses: 1,
+                minItems: 1,
+                usedCount: 0,
+                isVipReward: true
+            });
+            saveState(STORAGE_KEYS.PROMO_CODES_CONFIG, state.promoCodes);
+
+            if (state.activeTab === 'admin' && state.adminTab === 'promos') {
+                renderAdminPromosSection();
+            }
+            await persistStoreBrandingCloud();
+            return newCode;
+        }
+
+        function getCustomerOrderedItemsCount() {
+            const myOrders = getMyCustomerOrders();
+            return myOrders.reduce((sum, ord) => {
+                if (!ord || ['Cancelled', 'Refund'].includes(String(ord.status || ''))) return sum;
+                const ordQty = (ord.items || []).reduce((s, it) => s + Math.max(1, Number(it.qty || 1)), 0);
+                return sum + ordQty;
+            }, 0);
+        }
+
+        function getVipRewardProgress() {
+            let redeemedBaseline = 0;
+            try {
+                redeemedBaseline = Math.max(0, parseInt(localStorage.getItem(VIP_REDEEMED_ITEMS_KEY) || '0', 10) || 0);
+            } catch (_) {}
+            const totalOrdered = getCustomerOrderedItemsCount();
+            const earned = Math.max(0, totalOrdered - redeemedBaseline);
+            const ratio = Math.min(1, earned / VIP_TARGET_ITEMS);
+            return {
+                earned,
+                ratio,
+                isFull: earned >= VIP_TARGET_ITEMS
+            };
+        }
+
+        function updateVipRewardsButton() {
+            const btn = document.getElementById('vipRewardsBtn');
+            const circle = document.getElementById('vipProgressCircle');
+            const textEl = document.getElementById('vipRewardsBtnText');
+            if (!btn || !circle || !textEl) return;
+
+            const { ratio, isFull } = getVipRewardProgress();
+            const offset = VIP_CIRCLE_CIRCUMFERENCE * (1 - ratio);
+            circle.style.strokeDasharray = String(VIP_CIRCLE_CIRCUMFERENCE.toFixed(3));
+            circle.style.strokeDashoffset = String(offset.toFixed(3));
+
+            btn.classList.toggle('vip-ready', isFull);
+            btn.classList.toggle('promo-shimmer', isFull);
+            textEl.textContent = isFull ? 'Claim VIP Gift' : 'VIP Rewards';
+        }
+
+        async function handleVipRewardsClick() {
+            const { isFull } = getVipRewardProgress();
+            if (!isFull) {
+                showToast('បន្តការបញ្ជាទិញទំនិញដើម្បីបំពេញរង្វង់មាស VIP Rewards របស់លោកអ្នក ✨');
+                return;
+            }
+            const code = await getOrCreateCurrentVipRewardCode();
+            const codeEl = document.getElementById('vipGiftCodeDisplay');
+            if (codeEl) codeEl.textContent = code;
+            document.getElementById('vipGiftModal')?.classList.remove('hidden');
+        }
+
+        function closeVipGiftModal() {
+            document.getElementById('vipGiftModal')?.classList.add('hidden');
+        }
+
+        function copyVipGiftCode() {
+            const code = state.activeVipCode || document.getElementById('vipGiftCodeDisplay')?.textContent?.trim() || '';
+            if (!code) return;
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = code;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast(`បានចម្លងកូដ ${code} រួចរាល់!`);
+            } catch (_) {
+                showToast(`កូដបញ្ចុះតម្លៃ៖ ${code}`);
+            }
+        }
+
+        function applyVipGiftToCart() {
+            const code = state.activeVipCode || document.getElementById('vipGiftCodeDisplay')?.textContent?.trim() || '';
+            if (!code) return;
+            closeVipGiftModal();
+            state.appliedPromoCode = code;
+            saveState(STORAGE_KEYS.PROMO_CODE, code);
+            switchTab('cart');
+            setTimeout(() => {
+                const inputEl = document.getElementById('promoCodeInput');
+                if (inputEl) {
+                    inputEl.value = code;
+                    handlePromoCodeInput(code);
+                }
+            }, 120);
+            showToast(`បានបញ្ចូលកូដ ${code} (បញ្ចុះ 10%) ទៅក្នុងកន្ត្រករួចរាល់!`);
+        }
+
         function renderCustomerOrdersView() {
+            updateVipRewardsButton();
             const countBoxEl = document.getElementById('meOrderCountBox');
             const countEl = document.getElementById('meOrderCount');
             const listEl = document.getElementById('customerOrdersList');
