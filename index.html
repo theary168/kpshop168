@@ -888,12 +888,6 @@
                                 </div>
                             </div>
 
-                            <button type="button" onclick="chatAboutDetailProduct()"
-                                    class="w-full py-2.5 px-3 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-300 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition">
-                                <i class="fa-solid fa-comment-dots"></i>
-                                <span>ឆាតសួរព័ត៌មានពីមុខទំនិញនេះ</span>
-                            </button>
-
                             <div class="grid grid-cols-3 gap-1.5 pt-1 text-center">
                                 <div class="px-2 py-1.5 rounded-xl bg-surface/70 border border-zinc-800 text-[10px] text-zinc-300 font-semibold">
                                     <i class="fa-solid fa-shield-halved text-gold-400 block mb-0.5 text-xs"></i>
@@ -911,6 +905,28 @@
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- Floating Telegram & Messenger App Inquiry Buttons (Bottom Corner) -->
+            <div class="fixed bottom-28 right-4 sm:bottom-8 sm:right-6 z-[55] flex flex-col gap-2.5">
+                <a id="detailFloatingTelegramBtn"
+                   href="https://t.me/+855962213223"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   onclick="handleDetailAppChatClick('telegram')"
+                   title="ឆាតសួរតាម Telegram"
+                   class="w-12 h-12 rounded-full bg-[#229ED9] hover:bg-[#1d8cc2] text-white shadow-xl shadow-sky-950/60 border border-white/20 flex items-center justify-center transition hover:scale-105 active:scale-95">
+                    <i class="fa-brands fa-telegram text-2xl"></i>
+                </a>
+                <a id="detailFloatingMessengerBtn"
+                   href="https://m.me/kponline.tech"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   onclick="handleDetailAppChatClick('messenger')"
+                   title="ឆាតសួរតាម Messenger"
+                   class="w-12 h-12 rounded-full bg-gradient-to-br from-[#00B2FF] to-[#006AFF] hover:brightness-110 text-white shadow-xl shadow-blue-950/60 border border-white/20 flex items-center justify-center transition hover:scale-105 active:scale-95">
+                    <i class="fa-brands fa-facebook-messenger text-2xl"></i>
+                </a>
             </div>
 
             <!-- Sticky/Fixed Bottom Price Bar & Action Buttons -->
@@ -2645,6 +2661,7 @@
 
             renderDetailThumbnails();
             renderDetailReviewsSection(prod.id);
+            updateDetailFloatingChatLinks(prod);
             document.getElementById('productDetailModal').classList.remove('hidden');
         }
 
@@ -3650,26 +3667,43 @@
             }
         }
 
-        function chatAboutDetailProduct() {
-            if (!state.detailProductId) return;
-            const prod = state.products.find((p) => String(p.id) === String(state.detailProductId));
-            if (!prod) return;
-
+        function buildProductInquiryMessage(prod) {
+            if (!prod) return 'សួស្តីហាង Aura Decor!';
             const productLink = buildProductShareLink(prod);
             const skuText = prod.sku ? `[${prod.sku}] ` : '';
             const priceText = `$${Number(prod.price || 0).toFixed(2)}`;
-            const draftMessage = `សួស្តីហាង Aura Decor! ខ្ញុំចង់សួរព័ត៌មានបន្ថែមពីមុខទំនិញ៖ ${skuText}${prod.name} (${priceText})\n🔗 លីងទំនិញ៖ ${productLink}`;
+            return `សួស្តីហាង Aura Decor! ខ្ញុំចង់សួរព័ត៌មានពីមុខទំនិញ៖ ${skuText}${prod.name} (${priceText})\n🔗 ${productLink}`;
+        }
 
-            closeProductDetailModal();
-            switchTab('message');
+        function updateDetailFloatingChatLinks(prod) {
+            const msg = buildProductInquiryMessage(prod);
+            const encoded = encodeURIComponent(msg);
+            const tgBtn = document.getElementById('detailFloatingTelegramBtn');
+            const msgBtn = document.getElementById('detailFloatingMessengerBtn');
+            if (tgBtn) {
+                tgBtn.href = `https://t.me/+855962213223?text=${encoded}`;
+            }
+            if (msgBtn) {
+                msgBtn.href = `https://m.me/kponline.tech?text=${encoded}`;
+            }
+        }
 
-            setTimeout(() => {
-                const msgInput = document.getElementById('chatMessageInput');
-                if (msgInput) {
-                    msgInput.value = draftMessage;
-                    msgInput.focus();
-                }
-            }, 160);
+        function handleDetailAppChatClick(platform) {
+            const prod = state.products.find((p) => String(p.id) === String(state.detailProductId));
+            if (!prod) return;
+            const msg = buildProductInquiryMessage(prod);
+            if (platform === 'messenger') {
+                try {
+                    const ta = document.createElement('textarea');
+                    ta.value = msg;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                } catch (_) {}
+            }
         }
 
         function quickAddToCart(productId) {
