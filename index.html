@@ -1440,6 +1440,7 @@
             appliedPromoCode: '',
             selectedCategory: 'ទាំងអស់',
             sortBy: 'featured',
+            sessionProductOrderMap: {},
             searchQuery: '',
             activeTab: 'home',
             adminAuthenticated: false,
@@ -1821,6 +1822,7 @@
             renderChatMessages();
             updateMessageBadges();
             updateAdminReviewBadge();
+            ensureSessionProductShuffle(state.products);
             renderCategoryPills();
             renderProductsGrid();
             renderOrderStatusTabs();
@@ -2241,6 +2243,7 @@
                         state.products = [...DEFAULT_PRODUCTS];
                     }
                     saveState(STORAGE_KEYS.PRODUCTS, state.products);
+                    ensureSessionProductShuffle(state.products);
                     renderProductsGrid();
                     if (state.activeTab === 'admin' && state.adminTab === 'products') {
                         renderAdminProductsList();
@@ -2440,6 +2443,27 @@
             renderProductsGrid();
         }
 
+        function ensureSessionProductShuffle(productsList) {
+            if (!Array.isArray(productsList) || productsList.length === 0) return;
+            state.sessionProductOrderMap = state.sessionProductOrderMap || {};
+            const unrankedIds = productsList
+                .map((p) => String(p.id))
+                .filter((id) => state.sessionProductOrderMap[id] === undefined);
+
+            if (unrankedIds.length === 0) return;
+
+            // Fisher-Yates shuffle for unranked product IDs once per page load/refresh
+            for (let i = unrankedIds.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [unrankedIds[i], unrankedIds[j]] = [unrankedIds[j], unrankedIds[i]];
+            }
+
+            let nextRank = Object.keys(state.sessionProductOrderMap).length;
+            unrankedIds.forEach((id) => {
+                state.sessionProductOrderMap[id] = nextRank++;
+            });
+        }
+
         function renderProductsGrid() {
             const grid = document.getElementById('productGrid');
             const emptyBox = document.getElementById('emptyProductsBox');
@@ -2458,6 +2482,13 @@
                 filtered.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
             } else if (state.sortBy === 'price-desc') {
                 filtered.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+            } else {
+                ensureSessionProductShuffle(state.products);
+                filtered.sort((a, b) => {
+                    const rankA = state.sessionProductOrderMap[String(a.id)] ?? Number.MAX_SAFE_INTEGER;
+                    const rankB = state.sessionProductOrderMap[String(b.id)] ?? Number.MAX_SAFE_INTEGER;
+                    return rankA - rankB;
+                });
             }
 
             if (filtered.length === 0) {
