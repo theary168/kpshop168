@@ -180,6 +180,12 @@
         .vip-rewards-btn.vip-ready .vip-ring-progress {
             animation: vipRingGlow 2.2s ease-in-out infinite;
         }
+        .modal-scroll-area {
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+            scroll-behavior: smooth;
+            touch-action: pan-y;
+        }
     </style>
 </head>
 <body class="min-h-screen bg-obsidian text-zinc-100 pb-24">
@@ -785,8 +791,10 @@
     </main>
 
     <!-- PRODUCT DETAIL / DIGITAL MENU MODAL -->
-    <div id="productDetailModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-5">
-        <div class="bg-charcoal border border-gold-500/30 rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+    <div id="productDetailModal"
+         onclick="if(event.target === this) closeProductDetailModal()"
+         class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm overscroll-none flex items-end sm:items-center justify-center p-0 sm:p-5">
+        <div class="bg-charcoal border border-gold-500/30 rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl">
             <div class="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800 shrink-0">
                 <span class="text-xs font-extrabold text-gold-300 uppercase tracking-wider">Digital Menu &amp; ព័ត៌មានលម្អិត</span>
                 <button type="button" onclick="closeProductDetailModal()" class="w-8 h-8 rounded-full bg-surface hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
@@ -795,7 +803,7 @@
             </div>
 
             <!-- Scrollable Content Area (Images, Title, Description, Reviews, Variants & Qty) -->
-            <div class="flex-1 overflow-y-auto p-4 sm:p-5">
+            <div id="detailModalScrollBody" class="modal-scroll-area flex-1 min-h-0 overflow-y-auto p-4 sm:p-5">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div class="space-y-2.5">
                         <div class="relative rounded-2xl overflow-hidden bg-surface border border-zinc-800">
@@ -2662,6 +2670,9 @@
             renderDetailThumbnails();
             renderDetailReviewsSection(prod.id);
             updateDetailFloatingChatLinks(prod);
+            lockBodyScroll();
+            const scrollBody = document.getElementById('detailModalScrollBody');
+            if (scrollBody) scrollBody.scrollTop = 0;
             document.getElementById('productDetailModal').classList.remove('hidden');
         }
 
@@ -2968,8 +2979,33 @@
             }
         }
 
+        let lockedBodyScrollY = null;
+
+        function lockBodyScroll() {
+            if (lockedBodyScrollY !== null) return;
+            lockedBodyScrollY = window.scrollY || window.pageYOffset || 0;
+            document.documentElement.style.overflow = 'hidden';
+            document.body.style.overflow = 'hidden';
+            document.body.style.position = 'fixed';
+            document.body.style.top = `-${lockedBodyScrollY}px`;
+            document.body.style.width = '100%';
+        }
+
+        function unlockBodyScroll() {
+            if (lockedBodyScrollY === null) return;
+            const restoreY = lockedBodyScrollY;
+            lockedBodyScrollY = null;
+            document.documentElement.style.overflow = '';
+            document.body.style.overflow = '';
+            document.body.style.position = '';
+            document.body.style.top = '';
+            document.body.style.width = '';
+            window.scrollTo(0, restoreY);
+        }
+
         function closeProductDetailModal() {
             document.getElementById('productDetailModal').classList.add('hidden');
+            unlockBodyScroll();
             state.detailProductId = null;
         }
 
