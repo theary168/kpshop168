@@ -704,6 +704,11 @@
                     <span>គ្រប់គ្រង Review</span>
                     <span id="adminTabReviewBadge" class="hidden px-1.5 py-0.5 rounded-full bg-amber-500 text-obsidian text-[10px] font-extrabold">0</span>
                 </button>
+                <button type="button" id="adminTabStockLogs" onclick="switchAdminTab('stocklogs')"
+                        class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-clipboard-list"></i>
+                    <span>ប្រវត្តិស្តុក (Stock Logs)</span>
+                </button>
             </div>
 
             <div id="adminSectionProducts" class="space-y-3"></div>
@@ -711,6 +716,7 @@
             <div id="adminSectionPromos" class="hidden space-y-4"></div>
             <div id="adminSectionMessages" class="hidden space-y-4"></div>
             <div id="adminSectionReviews" class="hidden space-y-4"></div>
+            <div id="adminSectionStockLogs" class="hidden space-y-4"></div>
             <div id="adminSectionBanner" class="hidden rounded-3xl bg-charcoal border border-zinc-800 p-5 sm:p-6 space-y-5">
                 <!-- Store Icon Image Upload / URL & Save Image -->
                 <div class="p-4 rounded-2xl bg-surface/80 border border-gold-500/25 space-y-3">
@@ -1555,7 +1561,8 @@
             CUSTOMER_PROFILE: 'aura_decor_customer_profile_v1',
             MESSAGES: 'aura_decor_messages_v1',
             PROMO_CODE: 'aura_decor_promo_code_v1',
-            REVIEWS: 'aura_decor_reviews_v1'
+            REVIEWS: 'aura_decor_reviews_v1',
+            STOCK_LOGS: 'aura_decor_stock_logs_v1'
         };
 
         const DEFAULT_BANNER = {
@@ -1626,6 +1633,9 @@
             orders: [],
             messages: [],
             reviews: [],
+            stockLogs: [],
+            adminStockLogSearch: '',
+            adminStockLogTypeFilter: 'All',
             banner: { ...DEFAULT_BANNER },
             storeIcon: DEFAULT_STORE_ICON,
             customerProfile: { name: '', phone: '', address: '' },
@@ -2006,6 +2016,10 @@
                 const savedReviews = localStorage.getItem(STORAGE_KEYS.REVIEWS);
                 state.reviews = savedReviews ? JSON.parse(savedReviews) : [];
                 if (!Array.isArray(state.reviews)) state.reviews = [];
+
+                const savedStockLogs = localStorage.getItem(STORAGE_KEYS.STOCK_LOGS);
+                state.stockLogs = savedStockLogs ? JSON.parse(savedStockLogs) : [];
+                if (!Array.isArray(state.stockLogs)) state.stockLogs = [];
             } catch (err) {
                 console.error('Error loading local storage:', err);
                 state.products = [...DEFAULT_PRODUCTS];
@@ -2118,7 +2132,8 @@
                     description: JSON.stringify({
                         storeIcon: state.storeIcon || DEFAULT_STORE_ICON,
                         banner: state.banner || DEFAULT_BANNER,
-                        reviews: Array.isArray(state.reviews) ? state.reviews : []
+                        reviews: Array.isArray(state.reviews) ? state.reviews : [],
+                        stockLogs: Array.isArray(state.stockLogs) ? state.stockLogs.slice(0, 500) : []
                     }),
                     image_url: state.storeIcon || DEFAULT_STORE_ICON
                 };
@@ -2359,6 +2374,17 @@
                                         updateAdminReviewBadge();
                                         if (state.detailProductId) renderDetailReviewsSection(state.detailProductId);
                                         if (state.activeTab === 'admin' && state.adminTab === 'reviews') renderAdminReviewsSection();
+                                    }
+                                    if (Array.isArray(cfg.stockLogs)) {
+                                        const logMap = new Map();
+                                        [...(state.stockLogs || []), ...cfg.stockLogs].forEach((entry) => {
+                                            if (entry && entry.id) logMap.set(String(entry.id), entry);
+                                        });
+                                        state.stockLogs = Array.from(logMap.values())
+                                            .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0))
+                                            .slice(0, 500);
+                                        saveState(STORAGE_KEYS.STOCK_LOGS, state.stockLogs);
+                                        if (state.activeTab === 'admin' && state.adminTab === 'stocklogs') renderAdminStockLogsSection();
                                     }
                                 }
                             } catch (_) {}
@@ -4704,7 +4730,22 @@
                 (createdOrder.items || []).forEach((orderedItem) => {
                     const targetProd = state.products.find((p) => String(p.id) === String(orderedItem.productId));
                     if (targetProd) {
-                        targetProd.soldCount = getProductSoldCount(targetProd) + Math.max(1, Number(orderedItem.qty || 1));
+                        const qty = Math.max(1, Number(orderedItem.qty || 1));
+                        const prevStock = Number(targetProd.stock || 0);
+                        const nextStock = Math.max(0, prevStock - qty);
+                        targetProd.soldCount = getProductSoldCount(targetProd) + qty;
+                        if (!supabaseClient) targetProd.stock = nextStock;
+                        recordStockLog({
+                            productId: targetProd.id,
+                            sku: targetProd.sku,
+                            productName: targetProd.name,
+                            change: -qty,
+                            previousStock: prevStock,
+                            newStock: nextStock,
+                            reason: 'Customer Order',
+                            referenceId: createdOrder.id,
+                            actor: createdOrder.customerName || 'Customer'
+                        });
                         soldUpdated = true;
                     }
                 });
@@ -5906,7 +5947,8 @@
                 promos: ['adminTabPromos', 'adminSectionPromos'],
                 messages: ['adminTabMessages', 'adminSectionMessages'],
                 banner: ['adminTabBanner', 'adminSectionBanner'],
-                reviews: ['adminTabReviews', 'adminSectionReviews']
+                reviews: ['adminTabReviews', 'adminSectionReviews'],
+                stocklogs: ['adminTabStockLogs', 'adminSectionStockLogs']
             };
 
             Object.keys(map).forEach((key) => {
@@ -5927,6 +5969,7 @@
             if (tab === 'messages') renderAdminMessagesSection();
             if (tab === 'banner') populateBannerForm();
             if (tab === 'reviews') renderAdminReviewsSection();
+            if (tab === 'stocklogs') renderAdminStockLogsSection();
             updateMessageBadges();
             updateAdminReviewBadge();
         }
@@ -6127,6 +6170,191 @@
             }
             await renderAdminPromosSection();
             showToast(`បានលុបកូដ ${upper} រួចរាល់`);
+        }
+
+        // ==================== ADMIN STOCK LOGS & EXCEL (CSV) EXPORT ====================
+        function recordStockLog({ productId, sku, productName, change, previousStock, newStock, reason, referenceId = '', actor = 'Admin' }) {
+            const delta = Number(change || 0);
+            if (delta === 0) return;
+            const entry = {
+                id: 'slog-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                createdAt: new Date().toLocaleString('km-KH'),
+                timestamp: Date.now(),
+                productId: String(productId || ''),
+                sku: String(sku || ''),
+                productName: String(productName || ''),
+                change: delta,
+                previousStock: Number(previousStock || 0),
+                newStock: Number(newStock || 0),
+                reason: String(reason || ''),
+                referenceId: String(referenceId || ''),
+                actor: String(actor || 'Admin')
+            };
+            state.stockLogs = [entry, ...(Array.isArray(state.stockLogs) ? state.stockLogs : [])].slice(0, 500);
+            saveState(STORAGE_KEYS.STOCK_LOGS, state.stockLogs);
+            if (state.activeTab === 'admin' && state.adminTab === 'stocklogs') {
+                renderAdminStockLogsSection();
+            }
+        }
+
+        function setAdminStockLogSearch(val) {
+            state.adminStockLogSearch = String(val || '').trim().toLowerCase();
+            renderAdminStockLogsSection();
+        }
+
+        function setAdminStockLogTypeFilter(val) {
+            state.adminStockLogTypeFilter = val || 'All';
+            renderAdminStockLogsSection();
+        }
+
+        function getFilteredAdminStockLogs() {
+            const q = state.adminStockLogSearch || '';
+            const typeFilter = state.adminStockLogTypeFilter || 'All';
+            return (state.stockLogs || []).filter((log) => {
+                const ch = Number(log.change || 0);
+                if (typeFilter === 'in' && ch <= 0) return false;
+                if (typeFilter === 'out' && ch >= 0) return false;
+                if (!q) return true;
+                return (
+                    String(log.sku || '').toLowerCase().includes(q) ||
+                    String(log.productName || '').toLowerCase().includes(q) ||
+                    String(log.reason || '').toLowerCase().includes(q) ||
+                    String(log.referenceId || '').toLowerCase().includes(q) ||
+                    String(log.actor || '').toLowerCase().includes(q)
+                );
+            });
+        }
+
+        function downloadStockLogsCsv() {
+            const rowsToExport = getFilteredAdminStockLogs();
+            const headers = [
+                'Log ID',
+                'Date / Time',
+                'SKU',
+                'Product Name',
+                'Change',
+                'Previous Stock',
+                'New Stock',
+                'Reason',
+                'Reference ID',
+                'Actor'
+            ];
+
+            const csvRows = rowsToExport.map((log) => {
+                const ch = Number(log.change || 0);
+                const chStr = ch > 0 ? `+${ch}` : String(ch);
+                return [
+                    log.id || '',
+                    log.createdAt || '',
+                    log.sku || '',
+                    log.productName || '',
+                    chStr,
+                    Number(log.previousStock || 0),
+                    Number(log.newStock || 0),
+                    log.reason || '',
+                    log.referenceId || '',
+                    log.actor || ''
+                ].map(csvEscapeCell).join(',');
+            });
+
+            const csvContent = '\uFEFF' + [headers.map(csvEscapeCell).join(','), ...csvRows].join('\r\n');
+            const stamp = new Date().toISOString().slice(0, 10);
+            triggerFileDownload(`AuraDecor-Stock-Logs-${stamp}.csv`, csvContent, 'text/csv;charset=utf-8;');
+            showToast(`បាន Download ប្រវត្តិស្តុក (CSV) ចំនួន ${rowsToExport.length} ប្រតិបត្តិការរួចរាល់!`);
+        }
+
+        function renderAdminStockLogsSection() {
+            const container = document.getElementById('adminSectionStockLogs');
+            if (!container) return;
+
+            const typeOptions = [
+                { key: 'All', label: 'ទាំងអស់ (All)' },
+                { key: 'in', label: 'ចូលស្តុក (+ Stock In)' },
+                { key: 'out', label: 'ចេញពីស្តុក (- Stock Out)' }
+            ];
+
+            const toolbarHtml = `
+                <div class="rounded-3xl bg-charcoal border border-gold-500/25 p-4 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div class="relative flex-1">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-xs"></i>
+                            <input type="text"
+                                   value="${escapeAttr(state.adminStockLogSearch || '')}"
+                                   oninput="setAdminStockLogSearch(this.value)"
+                                   placeholder="ស្វែងរកតាម SKU, ឈ្មោះទំនិញ, មូលហេតុ, ឬលេខ Order (ORD-...)..."
+                                   class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-surface border border-zinc-700 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                        </div>
+                        <button type="button" onclick="downloadStockLogsCsv()"
+                                class="px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300 text-xs font-extrabold flex items-center justify-center gap-1.5 shrink-0 transition">
+                            <i class="fa-solid fa-file-excel"></i>
+                            <span>Export Excel (CSV)</span>
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                        ${typeOptions.map((opt) => {
+                            const active = (state.adminStockLogTypeFilter || 'All') === opt.key;
+                            return `
+                                <button type="button" onclick="setAdminStockLogTypeFilter('${opt.key}')"
+                                        class="px-3 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap transition ${
+                                            active
+                                                ? 'bg-gold-500 text-obsidian'
+                                                : 'bg-surface hover:bg-zinc-800 text-zinc-300 border border-zinc-700'
+                                        }">
+                                    ${opt.label}
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+
+            const filtered = getFilteredAdminStockLogs();
+            if (filtered.length === 0) {
+                container.innerHTML = toolbarHtml + `
+                    <div class="text-center py-12 px-4 rounded-3xl bg-charcoal border border-zinc-800 text-xs text-zinc-400">
+                        មិនទាន់មានប្រវត្តិកែប្រែស្តុកនៅឡើយទេ
+                    </div>
+                `;
+                return;
+            }
+
+            const rowsHtml = filtered.map((log) => {
+                const ch = Number(log.change || 0);
+                const isPlus = ch > 0;
+                const badgeCls = isPlus
+                    ? 'bg-emerald-950/80 border-emerald-500/40 text-emerald-300'
+                    : 'bg-rose-950/80 border-rose-500/40 text-rose-300';
+                const chText = isPlus ? `+${ch}` : String(ch);
+
+                return `
+                    <div class="p-3.5 sm:p-4 rounded-2xl bg-charcoal border border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+                        <div class="space-y-1 min-w-0 flex-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                ${log.sku ? `<span class="px-2 py-0.5 rounded bg-gold-500/15 text-gold-300 font-mono text-[10px] font-bold">[${escapeHtml(log.sku)}]</span>` : ''}
+                                <h4 class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(log.productName)}</h4>
+                                <span class="px-2 py-0.5 rounded-full bg-surface border border-zinc-700 text-[10px] font-bold text-zinc-300">${escapeHtml(log.reason)}</span>
+                                ${log.referenceId ? `<span class="px-2 py-0.5 rounded bg-sky-950/70 border border-sky-500/30 text-sky-300 font-mono text-[10px] font-bold">${escapeHtml(log.referenceId)}</span>` : ''}
+                            </div>
+                            <p class="text-[11px] text-zinc-400">
+                                🕒 ${escapeHtml(log.createdAt || '')} • 👤 ${escapeHtml(log.actor || 'Admin')}
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-3 shrink-0">
+                            <div class="text-right text-xs">
+                                <span class="text-zinc-400">ស្តុក៖</span>
+                                <span class="font-bold text-zinc-300">${Number(log.previousStock || 0)}</span>
+                                <i class="fa-solid fa-arrow-right text-[10px] text-zinc-500 mx-1"></i>
+                                <span class="font-extrabold text-white">${Number(log.newStock || 0)}</span>
+                            </div>
+                            <span class="min-w-[44px] text-center px-2.5 py-1 rounded-xl border text-xs font-extrabold ${badgeCls}">
+                                ${chText}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = toolbarHtml + `<div class="space-y-2.5">${rowsHtml}</div>`;
         }
 
         function renderAdminProductsList() {
@@ -6522,11 +6750,29 @@
         async function adjustStock(productId, delta) {
             const prod = state.products.find((p) => p.id === productId);
             if (!prod) return;
-            prod.stock = Math.max(0, Number(prod.stock || 0) + delta);
+            const prevStock = Number(prod.stock || 0);
+            const nextStock = Math.max(0, prevStock + delta);
+            const actualChange = nextStock - prevStock;
+            prod.stock = nextStock;
+            if (actualChange !== 0) {
+                recordStockLog({
+                    productId: prod.id,
+                    sku: prod.sku,
+                    productName: prod.name,
+                    change: actualChange,
+                    previousStock: prevStock,
+                    newStock: nextStock,
+                    reason: 'Manual Stock Adjustment',
+                    actor: 'Admin'
+                });
+            }
             saveState(STORAGE_KEYS.PRODUCTS, state.products);
             renderAdminProductsList();
             renderProductsGrid();
             await upsertProductCloud(prod);
+            if (actualChange !== 0) {
+                await persistStoreBrandingCloud();
+            }
             if (delta < 0 && prod.stock < LOW_STOCK_THRESHOLD) {
                 notifyLowStockToTelegram([prod]);
             }
@@ -6758,11 +7004,24 @@
             if (existingId) {
                 const prod = state.products.find((p) => p.id === existingId);
                 if (prod) {
+                    const prevStock = Number(prod.stock || 0);
                     prod.name = name;
                     prod.sku = sku;
                     prod.price = price;
                     prod.crossPrice = crossPrice;
                     prod.stock = stock;
+                    if (stock !== prevStock) {
+                        recordStockLog({
+                            productId: prod.id,
+                            sku: prod.sku,
+                            productName: prod.name,
+                            change: stock - prevStock,
+                            previousStock: prevStock,
+                            newStock: stock,
+                            reason: 'Product Edited',
+                            actor: 'Admin'
+                        });
+                    }
                     prod.soldCount = soldCount;
                     prod.category = category;
                     prod.status = status;
@@ -6789,6 +7048,18 @@
                     images
                 };
                 state.products.unshift(savedProduct);
+                if (stock > 0) {
+                    recordStockLog({
+                        productId: savedProduct.id,
+                        sku: savedProduct.sku,
+                        productName: savedProduct.name,
+                        change: stock,
+                        previousStock: 0,
+                        newStock: stock,
+                        reason: 'New Product Added',
+                        actor: 'Admin'
+                    });
+                }
             }
 
             saveState(STORAGE_KEYS.PRODUCTS, state.products);
@@ -7256,8 +7527,21 @@
                     const prod = (state.products || []).find((p) => String(p.id) === String(item.productId));
                     if (prod) {
                         const qty = Math.max(1, Number(item.qty || 1));
-                        prod.stock = Math.max(0, Number(prod.stock || 0) - qty);
+                        const prevStock = Number(prod.stock || 0);
+                        const nextStock = Math.max(0, prevStock - qty);
+                        prod.stock = nextStock;
                         prod.soldCount = getProductSoldCount(prod) + qty;
+                        recordStockLog({
+                            productId: prod.id,
+                            sku: prod.sku,
+                            productName: prod.name,
+                            change: -qty,
+                            previousStock: prevStock,
+                            newStock: nextStock,
+                            reason: 'Admin Invoice',
+                            referenceId: createdOrder.id,
+                            actor: 'Admin'
+                        });
                         touchedProducts.push(prod);
                     }
                 }
@@ -7273,6 +7557,7 @@
                 for (const prod of touchedProducts) {
                     await upsertProductCloud(prod);
                 }
+                await persistStoreBrandingCloud();
                 notifyLowStockToTelegram(touchedProducts);
 
                 closeAdminCreateInvoiceModal();
@@ -7569,8 +7854,21 @@
                     const prod = state.products.find((p) => String(p.id) === String(it.productId));
                     if (prod) {
                         const qty = Math.max(1, Number(it.qty || 1));
-                        prod.stock = Number(prod.stock || 0) + qty;
+                        const prevStock = Number(prod.stock || 0);
+                        const nextStock = prevStock + qty;
+                        prod.stock = nextStock;
                         prod.soldCount = Math.max(0, getProductSoldCount(prod) - qty);
+                        recordStockLog({
+                            productId: prod.id,
+                            sku: prod.sku,
+                            productName: prod.name,
+                            change: qty,
+                            previousStock: prevStock,
+                            newStock: nextStock,
+                            reason: `Order ${newStatus} (Auto-Restock)`,
+                            referenceId: ord.id,
+                            actor: 'Admin'
+                        });
                         touchedProducts.push(prod);
                     }
                 });
@@ -7580,8 +7878,21 @@
                     const prod = state.products.find((p) => String(p.id) === String(it.productId));
                     if (prod) {
                         const qty = Math.max(1, Number(it.qty || 1));
-                        prod.stock = Math.max(0, Number(prod.stock || 0) - qty);
+                        const prevStock = Number(prod.stock || 0);
+                        const nextStock = Math.max(0, prevStock - qty);
+                        prod.stock = nextStock;
                         prod.soldCount = getProductSoldCount(prod) + qty;
+                        recordStockLog({
+                            productId: prod.id,
+                            sku: prod.sku,
+                            productName: prod.name,
+                            change: -qty,
+                            previousStock: prevStock,
+                            newStock: nextStock,
+                            reason: `Order Reactivated (${newStatus})`,
+                            referenceId: ord.id,
+                            actor: 'Admin'
+                        });
                         touchedProducts.push(prod);
                     }
                 });
@@ -7605,6 +7916,9 @@
             await upsertOrderCloud(ord);
             for (const prod of touchedProducts) {
                 await upsertProductCloud(prod);
+            }
+            if (touchedProducts.length > 0) {
+                await persistStoreBrandingCloud();
             }
             if (!willBeRestocked && touchedProducts.length > 0) {
                 notifyLowStockToTelegram(touchedProducts);
