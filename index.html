@@ -1165,6 +1165,147 @@
         </div>
     </div>
 
+    <!-- ADMIN CREATE INVOICE MODAL -->
+    <div id="adminCreateInvoiceModal"
+         onclick="if(event.target === this) closeAdminCreateInvoiceModal()"
+         class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm overscroll-none flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-charcoal border border-gold-500/30 rounded-3xl max-w-2xl w-full max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800 shrink-0">
+                <div>
+                    <h3 class="text-base font-extrabold text-gold-300 flex items-center gap-2">
+                        <i class="fa-solid fa-file-circle-plus"></i>
+                        <span>បង្កើតវិក្កយបត្រថ្មី (Create Invoice)</span>
+                    </h3>
+                    <p class="text-[11px] text-zinc-400">ទំនិញនឹងត្រូវកាត់ចេញពីស្តុកដោយស្វ័យប្រវត្តិ និងរក្សាទុកក្នុងទម្រង់វិក្កយបត្រដូចភ្ញៀវទិញ</p>
+                </div>
+                <button type="button" onclick="closeAdminCreateInvoiceModal()" class="w-8 h-8 rounded-full bg-surface hover:bg-zinc-700 flex items-center justify-center text-zinc-300 shrink-0">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="adminCreateInvoiceForm" onsubmit="submitAdminCreateInvoice(event)" class="modal-scroll-area flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+                <!-- Searchable Product Picker -->
+                <div class="p-3.5 rounded-2xl bg-surface/70 border border-gold-500/25 space-y-2.5">
+                    <label class="block text-xs font-extrabold text-gold-300">
+                        <i class="fa-solid fa-magnifying-glass mr-1"></i> ជ្រើសរើសទំនិញ (ស្វែងរកតាម SKU ឬ ឈ្មោះទំនិញ) *
+                    </label>
+                    <div class="relative" id="adminInvDropdownWrapper">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-xs"></i>
+                            <input id="adminInvProductSearchInput" type="text" autocomplete="off"
+                                   onfocus="openAdminInvProductDropdown()"
+                                   oninput="filterAdminInvProductDropdown(this.value)"
+                                   placeholder="វាយលេខកូដ SKU ឬ ឈ្មោះទំនិញ ដើម្បីស្វែងរករហ័ស..."
+                                   class="w-full pl-9 pr-9 py-2.5 rounded-xl bg-charcoal border border-zinc-700 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                            <button type="button" onclick="toggleAdminInvProductDropdown()"
+                                    class="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-gold-300 p-1">
+                                <i class="fa-solid fa-chevron-down text-xs"></i>
+                            </button>
+                        </div>
+                        <div id="adminInvProductDropdown"
+                             class="hidden absolute left-0 right-0 mt-1.5 z-30 max-h-60 overflow-y-auto rounded-2xl bg-charcoal border border-gold-500/40 shadow-2xl divide-y divide-zinc-800/80"></div>
+                    </div>
+
+                    <!-- Selected Invoice Items -->
+                    <div id="adminInvItemsList" class="space-y-2 pt-1"></div>
+                </div>
+
+                <!-- Customer & Order Details -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-300 mb-1">ឈ្មោះអតិថិជន *</label>
+                        <input id="adminInvCustName" type="text" required placeholder="ឧ. សុខ ចាន់ថា"
+                               class="w-full px-3.5 py-2 rounded-xl bg-surface border border-zinc-700 text-xs sm:text-sm text-white focus:outline-none focus:border-gold-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-300 mb-1">លេខទូរស័ព្ទ *</label>
+                        <input id="adminInvCustPhone" type="tel" required placeholder="ឧ. 012 345 678"
+                               class="w-full px-3.5 py-2 rounded-xl bg-surface border border-zinc-700 text-xs sm:text-sm text-white focus:outline-none focus:border-gold-400">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-zinc-300 mb-1">ទីតាំងដឹកជញ្ជូន (ខេត្ត / ក្រុង / ភ្នំពេញ) *</label>
+                    <textarea id="adminInvCustAddress" rows="2" required placeholder="បញ្ជាក់ខេត្ត/ក្រុង ឬសង្កាត់/ខណ្ឌ..."
+                              class="w-full px-3.5 py-2 rounded-xl bg-surface border border-zinc-700 text-xs sm:text-sm text-white focus:outline-none focus:border-gold-400"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-300 mb-1">វិធីទូទាត់ប្រាក់</label>
+                        <select id="adminInvPayment"
+                                class="w-full px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                            <option value="COD ភ្នំពេញ (បង់ពេលទទួលទំនិញ)">COD ភ្នំពេញ</option>
+                            <option value="COD តាមខេត្ត (បង់តាមវីរះប៊ុនថាំ)">COD តាមខេត្ត</option>
+                            <option value="ABA / KHQR">ABA / KHQR</option>
+                            <option value="Cash (ទិញផ្ទាល់នៅហាង)">Cash (ទិញផ្ទាល់)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-300 mb-1">ស្ថានភាព Order</label>
+                        <select id="adminInvStatus"
+                                class="w-full px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                            <option value="To Ship">To Ship</option>
+                            <option value="To Pay">To Pay</option>
+                            <option value="To Receive">To Receive</option>
+                            <option value="Completed">Completed</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-300 mb-1">បញ្ចុះតម្លៃបន្ថែម ($ USD)</label>
+                        <input id="adminInvExtraDiscount" type="number" step="0.01" min="0" value="0"
+                               oninput="renderAdminInvTotals()"
+                               class="w-full px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-zinc-300 mb-1">កំណត់ចំណាំ (Admin Note)</label>
+                    <input id="adminInvNote" type="text" placeholder="ឧ. ផ្ញើតាមវីរះប៊ុនថាំ / កំណត់ចំណាំផ្សេងៗ..."
+                           class="w-full px-3.5 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                </div>
+
+                <!-- Summary Box -->
+                <div class="p-3.5 rounded-2xl bg-surface/90 border border-gold-500/25 space-y-1.5 text-xs">
+                    <div class="flex items-center justify-between pb-1.5 border-b border-zinc-800">
+                        <label class="inline-flex items-center gap-2 text-zinc-300 font-bold cursor-pointer select-none">
+                            <input id="adminInvUseBundlePromo" type="checkbox" checked onchange="renderAdminInvTotals()"
+                                   class="rounded border-zinc-600 bg-charcoal text-gold-500 focus:ring-gold-400">
+                            <span>អនុវត្តប្រូម៉ូសិនចំនួនអូតូ (២ -$1.5 • ៣+ -$2/មុខ)</span>
+                        </label>
+                    </div>
+                    <div class="flex justify-between text-zinc-400">
+                        <span>តម្លៃដើមសរុប:</span>
+                        <span id="adminInvSubtotal" class="font-bold text-zinc-200">$0.00</span>
+                    </div>
+                    <div class="flex justify-between text-emerald-400">
+                        <span>បញ្ចុះតម្លៃចំនួន:</span>
+                        <span id="adminInvBundleDiscount" class="font-bold">-$0.00</span>
+                    </div>
+                    <div class="flex justify-between text-amber-300">
+                        <span>បញ្ចុះតម្លៃបន្ថែម:</span>
+                        <span id="adminInvExtraDiscountDisplay" class="font-bold">-$0.00</span>
+                    </div>
+                    <div class="flex justify-between text-sm font-extrabold text-gold-300 pt-1.5 border-t border-zinc-800">
+                        <span>សរុបត្រូវបង់:</span>
+                        <span id="adminInvTotal">$0.00</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-zinc-800">
+                    <button type="button" onclick="closeAdminCreateInvoiceModal()"
+                            class="px-4 py-2.5 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold">
+                        បោះបង់
+                    </button>
+                    <button id="adminCreateInvoiceSubmitBtn" type="submit"
+                            class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold shadow-lg shadow-gold-500/20 transition">
+                        <i class="fa-solid fa-check mr-1"></i> រក្សាទុក &amp; បង្កើតវិក្កយបត្រ
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- CUSTOMER ORDER HISTORY MODAL (ADMIN) -->
     <div id="customerHistoryModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
         <div class="bg-charcoal border border-gold-500/30 rounded-3xl max-w-xl w-full p-5 sm:p-6 space-y-4 my-auto shadow-2xl">
@@ -6739,6 +6880,353 @@
             document.getElementById('customerHistoryModal').classList.add('hidden');
         }
 
+        // ==================== ADMIN CREATE INVOICE (WITH QUICK SKU/NAME SEARCH & AUTO STOCK DEDUCTION) ====================
+        let adminInvoiceDraftItems = [];
+
+        function openAdminCreateInvoiceModal() {
+            adminInvoiceDraftItems = [];
+            document.getElementById('adminCreateInvoiceForm')?.reset();
+            const searchEl = document.getElementById('adminInvProductSearchInput');
+            if (searchEl) searchEl.value = '';
+            document.getElementById('adminInvProductDropdown')?.classList.add('hidden');
+            renderAdminInvItemsList();
+            renderAdminInvTotals();
+            lockBodyScroll();
+            document.getElementById('adminCreateInvoiceModal')?.classList.remove('hidden');
+        }
+
+        function closeAdminCreateInvoiceModal() {
+            document.getElementById('adminCreateInvoiceModal')?.classList.add('hidden');
+            document.getElementById('adminInvProductDropdown')?.classList.add('hidden');
+            unlockBodyScroll();
+        }
+
+        function openAdminInvProductDropdown() {
+            const val = document.getElementById('adminInvProductSearchInput')?.value || '';
+            filterAdminInvProductDropdown(val);
+            document.getElementById('adminInvProductDropdown')?.classList.remove('hidden');
+        }
+
+        function toggleAdminInvProductDropdown() {
+            const dd = document.getElementById('adminInvProductDropdown');
+            if (!dd) return;
+            if (dd.classList.contains('hidden')) {
+                openAdminInvProductDropdown();
+            } else {
+                dd.classList.add('hidden');
+            }
+        }
+
+        function filterAdminInvProductDropdown(query) {
+            const dd = document.getElementById('adminInvProductDropdown');
+            if (!dd) return;
+            const q = String(query || '').trim().toLowerCase();
+            const matches = (state.products || []).filter((p) => {
+                if (!q) return true;
+                return (
+                    String(p.sku || '').toLowerCase().includes(q) ||
+                    String(p.name || '').toLowerCase().includes(q) ||
+                    String(p.category || '').toLowerCase().includes(q)
+                );
+            });
+
+            if (matches.length === 0) {
+                dd.innerHTML = `<div class="p-3 text-center text-xs text-zinc-400">រកមិនឃើញទំនិញដែលត្រូវនឹង «${escapeHtml(query)}» ទេ</div>`;
+            } else {
+                dd.innerHTML = matches.map((p) => {
+                    const thumb = (p.images && p.images[0]) || 'https://placehold.co/100x100/1c1c24/e5be52?text=Aura';
+                    const stockNum = Number(p.stock || 0);
+                    const outOfStock = stockNum <= 0;
+                    return `
+                        <button type="button" onclick="addProductToAdminInvoice('${escapeAttr(p.id)}')"
+                                class="w-full p-2.5 hover:bg-surface/90 flex items-center justify-between gap-2.5 text-left transition">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <img src="${escapeAttr(thumb)}" class="w-10 h-10 rounded-lg object-cover bg-surface shrink-0">
+                                <div class="min-w-0">
+                                    <p class="text-xs font-bold text-white truncate">
+                                        ${p.sku ? `<span class="text-gold-300 font-mono mr-1">[${escapeHtml(p.sku)}]</span>` : ''}
+                                        ${escapeHtml(p.name)}
+                                    </p>
+                                    <p class="text-[11px] text-zinc-400">
+                                        តម្លៃ៖ <strong class="text-gold-400">$${Number(p.price || 0).toFixed(2)}</strong>
+                                        • ស្តុក៖ <strong class="${outOfStock ? 'text-rose-400' : 'text-emerald-400'}">${stockNum}</strong>
+                                    </p>
+                                </div>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg bg-gold-500/15 border border-gold-400/30 text-gold-300 text-[11px] font-extrabold shrink-0">
+                                + បន្ថែម
+                            </span>
+                        </button>
+                    `;
+                }).join('');
+            }
+            dd.classList.remove('hidden');
+        }
+
+        function addProductToAdminInvoice(productId) {
+            const prod = (state.products || []).find((p) => String(p.id) === String(productId));
+            if (!prod) return;
+
+            const stockNum = Number(prod.stock || 0);
+            if (stockNum <= 0) {
+                showToast(`ទំនិញ «${prod.name}» អស់ស្តុកហើយ!`);
+                return;
+            }
+
+            const defaultColor = (Array.isArray(prod.colors) && prod.colors[0]) || '';
+            const defaultSize = (Array.isArray(prod.sizes) && prod.sizes[0]) || '';
+            const existing = adminInvoiceDraftItems.find((it) =>
+                String(it.productId) === String(prod.id) &&
+                String(it.selectedColor || '') === defaultColor &&
+                String(it.selectedSize || '') === defaultSize
+            );
+
+            if (existing) {
+                if (existing.qty + 1 > stockNum) {
+                    showToast(`ស្តុកទំនិញ «${prod.name}» នៅសល់ត្រឹម ${stockNum} ប៉ុណ្ណោះ`);
+                    return;
+                }
+                existing.qty += 1;
+            } else {
+                adminInvoiceDraftItems.push({
+                    productId: prod.id,
+                    name: prod.name,
+                    sku: prod.sku || '',
+                    selectedColor: defaultColor,
+                    selectedSize: defaultSize,
+                    price: Number(prod.price || 0),
+                    image: (prod.images && prod.images[0]) || 'https://placehold.co/200x200/1c1c24/e5be52?text=Aura',
+                    qty: 1
+                });
+            }
+
+            const searchEl = document.getElementById('adminInvProductSearchInput');
+            if (searchEl) searchEl.value = '';
+            document.getElementById('adminInvProductDropdown')?.classList.add('hidden');
+            renderAdminInvItemsList();
+            renderAdminInvTotals();
+        }
+
+        function updateAdminInvItemQty(idx, delta) {
+            const item = adminInvoiceDraftItems[idx];
+            if (!item) return;
+            const prod = (state.products || []).find((p) => String(p.id) === String(item.productId));
+            const maxStock = prod ? Number(prod.stock || 0) : 9999;
+            const nextQty = item.qty + delta;
+            if (nextQty <= 0) {
+                adminInvoiceDraftItems.splice(idx, 1);
+            } else if (nextQty > maxStock) {
+                showToast(`ស្តុកទំនិញ «${item.name}» នៅសល់ត្រឹម ${maxStock} ប៉ុណ្ណោះ`);
+                return;
+            } else {
+                item.qty = nextQty;
+            }
+            renderAdminInvItemsList();
+            renderAdminInvTotals();
+        }
+
+        function updateAdminInvItemVariant(idx, kind, value) {
+            const item = adminInvoiceDraftItems[idx];
+            if (!item) return;
+            if (kind === 'color') item.selectedColor = value;
+            if (kind === 'size') item.selectedSize = value;
+        }
+
+        function removeAdminInvItem(idx) {
+            adminInvoiceDraftItems.splice(idx, 1);
+            renderAdminInvItemsList();
+            renderAdminInvTotals();
+        }
+
+        function renderAdminInvItemsList() {
+            const listEl = document.getElementById('adminInvItemsList');
+            if (!listEl) return;
+            if (adminInvoiceDraftItems.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-zinc-500 text-center py-3">មិនទាន់មានទំនិញក្នុងវិក្កយបត្រទេ — សូមស្វែងរក និងជ្រើសរើសខាងលើ</p>`;
+                return;
+            }
+
+            listEl.innerHTML = adminInvoiceDraftItems.map((item, idx) => {
+                const prod = (state.products || []).find((p) => String(p.id) === String(item.productId));
+                const stockNum = prod ? Number(prod.stock || 0) : 0;
+                const colors = Array.isArray(prod?.colors) ? prod.colors.filter(Boolean) : [];
+                const sizes = Array.isArray(prod?.sizes) ? prod.sizes.filter(Boolean) : [];
+
+                return `
+                    <div class="p-2.5 rounded-xl bg-charcoal border border-zinc-800 flex flex-wrap items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                            <img src="${escapeAttr(item.image)}" class="w-11 h-11 rounded-lg object-cover bg-surface shrink-0">
+                            <div class="min-w-0 flex-1 space-y-1">
+                                <p class="text-xs font-bold text-white truncate">
+                                    ${item.sku ? `<span class="text-gold-300 font-mono mr-1">[${escapeHtml(item.sku)}]</span>` : ''}
+                                    ${escapeHtml(item.name)}
+                                </p>
+                                <p class="text-[11px] text-zinc-400">
+                                    $${Number(item.price || 0).toFixed(2)} • ស្តុក៖ <strong class="text-emerald-400">${stockNum}</strong>
+                                </p>
+                                ${(colors.length > 0 || sizes.length > 0) ? `
+                                    <div class="flex flex-wrap gap-1.5 pt-0.5">
+                                        ${colors.length > 0 ? `
+                                            <select onchange="updateAdminInvItemVariant(${idx}, 'color', this.value)"
+                                                    class="px-2 py-0.5 rounded-lg bg-surface border border-zinc-700 text-[10px] text-gold-200">
+                                                ${colors.map((c) => `<option value="${escapeAttr(c)}" ${item.selectedColor === c ? 'selected' : ''}>ពណ៌: ${escapeHtml(c)}</option>`).join('')}
+                                            </select>
+                                        ` : ''}
+                                        ${sizes.length > 0 ? `
+                                            <select onchange="updateAdminInvItemVariant(${idx}, 'size', this.value)"
+                                                    class="px-2 py-0.5 rounded-lg bg-surface border border-zinc-700 text-[10px] text-gold-200">
+                                                ${sizes.map((s) => `<option value="${escapeAttr(s)}" ${item.selectedSize === s ? 'selected' : ''}>ទំហំ: ${escapeHtml(s)}</option>`).join('')}
+                                            </select>
+                                        ` : ''}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 shrink-0">
+                            <div class="flex items-center gap-1 bg-surface border border-zinc-700 rounded-xl p-0.5">
+                                <button type="button" onclick="updateAdminInvItemQty(${idx}, -1)" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold">-</button>
+                                <span class="w-6 text-center text-xs font-extrabold text-gold-300">${item.qty}</span>
+                                <button type="button" onclick="updateAdminInvItemQty(${idx}, 1)" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold">+</button>
+                            </div>
+                            <span class="w-16 text-right text-xs font-extrabold text-white">$${(Number(item.price || 0) * Number(item.qty || 1)).toFixed(2)}</span>
+                            <button type="button" onclick="removeAdminInvItem(${idx})" class="text-zinc-500 hover:text-rose-400 text-xs px-1">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function computeAdminInvTotals() {
+            const totalQty = adminInvoiceDraftItems.reduce((s, it) => s + Number(it.qty || 1), 0);
+            const subtotal = adminInvoiceDraftItems.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0);
+            const useBundle = Boolean(document.getElementById('adminInvUseBundlePromo')?.checked);
+            const bundleDiscount = useBundle ? (totalQty * getPerItemPromoDiscount(totalQty)) : 0;
+            const afterBundle = Math.max(0, subtotal - bundleDiscount);
+            const rawExtra = Math.max(0, Number(document.getElementById('adminInvExtraDiscount')?.value || 0));
+            const extraDiscount = Math.min(afterBundle, rawExtra);
+            const total = Math.max(0, Number((afterBundle - extraDiscount).toFixed(2)));
+            return { totalQty, subtotal, bundleDiscount, extraDiscount, total };
+        }
+
+        function renderAdminInvTotals() {
+            const { subtotal, bundleDiscount, extraDiscount, total } = computeAdminInvTotals();
+            const subEl = document.getElementById('adminInvSubtotal');
+            const bunEl = document.getElementById('adminInvBundleDiscount');
+            const extEl = document.getElementById('adminInvExtraDiscountDisplay');
+            const totEl = document.getElementById('adminInvTotal');
+            if (subEl) subEl.textContent = `$${subtotal.toFixed(2)}`;
+            if (bunEl) bunEl.textContent = `-$${bundleDiscount.toFixed(2)}`;
+            if (extEl) extEl.textContent = `-$${extraDiscount.toFixed(2)}`;
+            if (totEl) totEl.textContent = `$${total.toFixed(2)}`;
+        }
+
+        document.addEventListener('click', (ev) => {
+            const wrapper = document.getElementById('adminInvDropdownWrapper');
+            const dd = document.getElementById('adminInvProductDropdown');
+            if (wrapper && dd && !wrapper.contains(ev.target)) {
+                dd.classList.add('hidden');
+            }
+        });
+
+        async function submitAdminCreateInvoice(e) {
+            e.preventDefault();
+            if (adminInvoiceDraftItems.length === 0) {
+                showToast('សូមជ្រើសរើសទំនិញយ៉ាងតិច ១ មុខជាមុនសិន!');
+                return;
+            }
+
+            const customerName = document.getElementById('adminInvCustName')?.value.trim();
+            const customerPhone = document.getElementById('adminInvCustPhone')?.value.trim();
+            const customerAddress = document.getElementById('adminInvCustAddress')?.value.trim();
+            const paymentMethod = document.getElementById('adminInvPayment')?.value || 'COD ភ្នំពេញ (បង់ពេលទទួលទំនិញ)';
+            const status = document.getElementById('adminInvStatus')?.value || 'To Ship';
+            const adminNote = document.getElementById('adminInvNote')?.value.trim() || '';
+
+            if (!customerName || !customerPhone || !customerAddress) {
+                showToast('សូមបំពេញឈ្មោះ លេខទូរស័ព្ទ និងទីតាំងអតិថិជន!');
+                return;
+            }
+
+            // Validate inventory before deducting
+            for (const item of adminInvoiceDraftItems) {
+                const prod = (state.products || []).find((p) => String(p.id) === String(item.productId));
+                if (!prod || Number(prod.stock || 0) < Number(item.qty || 1)) {
+                    showToast(`ស្តុកទំនិញ «${item.name}» មិនគ្រប់គ្រាន់ទេ!`);
+                    return;
+                }
+            }
+
+            const btn = document.getElementById('adminCreateInvoiceSubmitBtn');
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> កំពុងរក្សាទុក...`;
+            }
+
+            try {
+                const { subtotal, bundleDiscount, extraDiscount, total } = computeAdminInvTotals();
+                const discount = Number((bundleDiscount + extraDiscount).toFixed(2));
+                const orderId = 'ORD-' + Date.now().toString().slice(-6);
+                const createdAt = new Date().toLocaleString('km-KH');
+
+                const createdOrder = {
+                    id: orderId,
+                    createdAt,
+                    customerName,
+                    customerPhone,
+                    customerAddress,
+                    paymentMethod,
+                    adminNote,
+                    status,
+                    items: adminInvoiceDraftItems.map((it) => ({ ...it })),
+                    subtotal,
+                    bundleDiscount,
+                    promoCode: extraDiscount > 0 ? 'ADMIN-DISC' : '',
+                    promoDiscount: extraDiscount,
+                    discount,
+                    shippingFee: 0,
+                    total
+                };
+
+                // Automatic Stock Deduction + Sold Count Increment
+                const touchedProducts = [];
+                for (const item of createdOrder.items) {
+                    const prod = (state.products || []).find((p) => String(p.id) === String(item.productId));
+                    if (prod) {
+                        const qty = Math.max(1, Number(item.qty || 1));
+                        prod.stock = Math.max(0, Number(prod.stock || 0) - qty);
+                        prod.soldCount = getProductSoldCount(prod) + qty;
+                        touchedProducts.push(prod);
+                    }
+                }
+
+                saveState(STORAGE_KEYS.PRODUCTS, state.products);
+                renderProductsGrid();
+                renderAdminProductsList();
+
+                state.orders = [createdOrder, ...(state.orders || [])];
+                saveState(STORAGE_KEYS.ORDERS, state.orders);
+
+                await upsertOrderCloud(createdOrder);
+                for (const prod of touchedProducts) {
+                    await upsertProductCloud(prod);
+                }
+
+                closeAdminCreateInvoiceModal();
+                renderAdminOrdersList();
+                openReceiptModal(createdOrder);
+                showToast(`បានបង្កើតវិក្កយបត្រ ${createdOrder.id} និងកាត់ស្តុករួចរាល់!`);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                }
+            }
+        }
+
         function renderAdminOrdersList() {
             const container = document.getElementById('adminSectionOrders');
             if (!container) return;
@@ -6755,11 +7243,18 @@
                                    placeholder="ស្វែងរកតាម លេខវិក្កយបត្រ (ORD-...), ឈ្មោះភ្ញៀវ, លេខទូរស័ព្ទ, SKU ឬ ឈ្មោះទំនិញ..."
                                    class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-surface border border-zinc-700 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
                         </div>
-                        <button type="button" onclick="downloadOrdersExcelCsv()"
-                                class="px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300 text-xs font-extrabold flex items-center justify-center gap-1.5 shrink-0 transition">
-                            <i class="fa-solid fa-file-excel"></i>
-                            <span>Download Excel (CSV)</span>
-                        </button>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <button type="button" onclick="openAdminCreateInvoiceModal()"
+                                    class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-md shadow-gold-500/20 transition">
+                                <i class="fa-solid fa-file-circle-plus"></i>
+                                <span>Create Invoice</span>
+                            </button>
+                            <button type="button" onclick="downloadOrdersExcelCsv()"
+                                    class="px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300 text-xs font-extrabold flex items-center justify-center gap-1.5 shrink-0 transition">
+                                <i class="fa-solid fa-file-excel"></i>
+                                <span>Download Excel (CSV)</span>
+                            </button>
+                        </div>
                     </div>
                     <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                         ${statusFilters.map((st) => {
