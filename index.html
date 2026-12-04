@@ -1505,6 +1505,35 @@
         const FALLBACK_SVG_ICON = 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2732%27 fill=%27%2314141A%27/%3E%3Cpath fill=%27%23E5BE52%27 d=%27M12 44l4-22 12 10 4-14 4 14 12-10 4 22H12zm0 5h40v5H12v-5z%27/%3E%3C/svg%3E';
 
         const TELEGRAM_NOTIFY_WORKER_URL = 'https://aura-decor-notify.khytheary11.workers.dev/';
+        const LOW_STOCK_THRESHOLD = 2;
+
+        async function notifyLowStockToTelegram(productsList) {
+            if (!TELEGRAM_NOTIFY_WORKER_URL || !Array.isArray(productsList) || productsList.length === 0) return;
+            const lowItems = productsList.filter((p) => p && Number(p.stock || 0) < LOW_STOCK_THRESHOLD);
+            if (lowItems.length === 0) return;
+
+            const lines = [
+                '⚠️ ជូនដំណឹងស្តុកជិតអស់ (LOW STOCK ALERT)',
+                `កម្រិតកំណត់៖ តិចជាង ${LOW_STOCK_THRESHOLD} មុខ`,
+                '------------------------',
+                ...lowItems.map((p) => {
+                    const sku = p.sku ? `[${p.sku}] ` : '';
+                    const rem = Number(p.stock || 0);
+                    return `• ${sku}${p.name} — នៅសល់ ${rem} (${rem === 0 ? 'អស់ស្តុក' : 'គួរបញ្ជាទិញបន្ថែម'})`;
+                })
+            ].join('\n');
+
+            try {
+                await fetch(TELEGRAM_NOTIFY_WORKER_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        type: 'low_stock_alert',
+                        text: lines
+                    })
+                });
+            } catch (_) {}
+        }
 
         // Promo codes are stored & validated securely in Supabase (promo_codes table + RPC).
 
@@ -1930,6 +1959,7 @@
                 promoDiscount,
                 discount,
                 shippingFee: 0,
+                stockRestocked: Boolean((isMetaObj && rawItems.stockRestocked !== undefined) ? rawItems.stockRestocked : (localMatch.stockRestocked || ['Cancelled', 'Refund'].includes(String(r.status || '').trim()))),
                 total: finalTotal
             };
         }
@@ -2259,6 +2289,7 @@
                     promoDiscount: Number(order.promoDiscount || 0),
                     discount: Number(order.discount || 0),
                     shippingFee: Number(order.shippingFee || 0),
+                    stockRestocked: Boolean(order.stockRestocked),
                     items: order.items || []
                 };
                 const payload = {
@@ -4735,6 +4766,10 @@
                         await syncFromSupabase();
                     }
                     await sendOrderToTelegramBot(createdOrder);
+                    const orderedLowProds = (createdOrder.items || [])
+                        .map((it) => state.products.find((p) => String(p.id) === String(it.productId)))
+                        .filter(Boolean);
+                    await notifyLowStockToTelegram(orderedLowProds);
                 })();
             } finally {
                 isSubmittingOrder = false;
@@ -6126,6 +6161,26 @@
                 </div>
             `;
 
+            const lowStockProducts = state.products.filter((p) => Number(p.stock || 0) < LOW_STOCK_THRESHOLD);
+            const lowStockBannerHtml = lowStockProducts.length > 0 ? `
+                <div class="rounded-3xl bg-rose-950/60 border border-rose-500/60 p-4 space-y-2 shadow-lg shadow-rose-950/30">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <p class="text-xs sm:text-sm font-extrabold text-rose-300 flex items-center gap-2">
+                            <i class="fa-solid fa-triangle-exclamation text-rose-400 animate-pulse"></i>
+                            <span>ជូនដំណឹងស្តុកជិតអស់ (${lowStockProducts.length} មុខ តិចជាង ${LOW_STOCK_THRESHOLD} ឯកតា)</span>
+                        </p>
+                        <span class="text-[11px] font-bold text-rose-200/80">សូមត្រៀមបញ្ជាទិញស្តុកបន្ថែម</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${lowStockProducts.map((lp) => `
+                            <span class="px-2.5 py-1 rounded-xl bg-rose-900/70 border border-rose-400/40 text-[11px] font-bold text-rose-100">
+                                ${lp.sku ? `[${escapeHtml(lp.sku)}] ` : ''}${escapeHtml(lp.name)} (សល់ ${Number(lp.stock || 0)})
+                            </span>
+                        `).join('')}
+                    </div>
+                </div>
+            ` : '';
+
             const listHtml = state.products.map((p, idx) => {
                 const mainImg = (p.images && p.images[0]) || 'https://placehold.co/200x200/1c1c24/e5be52?text=Aura';
                 const unitPrice = Number(p.price || 0);
@@ -6147,7 +6202,7 @@
                          ondragover="handleProductDragOver(event)"
                          ondrop="handleProductDrop(event, ${idx})"
                          ondragend="handleProductDragEnd()"
-                         class="p-4 rounded-2xl bg-charcoal border border-zinc-800 flex flex-wrap items-center justify-between gap-3 cursor-grab active:cursor-grabbing">
+                         class="p-4 rounded-2xl ${Number(p.stock || 0) < LOW_STOCK_THRESHOLD ? 'bg-rose-950/25 border border-rose-500/70' : 'bg-charcoal border border-zinc-800'} flex flex-wrap items-center justify-between gap-3 cursor-grab active:cursor-grabbing">
                         <div class="flex items-center gap-3 min-w-0">
                             <span class="text-zinc-500 hover:text-gold-300 text-sm px-1 shrink-0" title="អូសដើម្បីរៀបលំដាប់">
                                 <i class="fa-solid fa-grip-vertical"></i>
@@ -6159,12 +6214,13 @@
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     <span class="text-[10px] font-bold text-gold-300">${escapeHtml(p.sku || '')} • ${escapeHtml(p.category || '')}</span>
                                     <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${statusBadgeCls}">${escapeHtml(statusLabel)}</span>
+                                    ${Number(p.stock || 0) < LOW_STOCK_THRESHOLD ? `<span class="px-2 py-0.5 rounded-full bg-rose-600/90 text-white text-[10px] font-extrabold animate-pulse">${Number(p.stock || 0) === 0 ? 'អស់ស្តុក (0)' : `ស្តុកជិតអស់ (${Number(p.stock || 0)})`}</span>` : ''}
                                 </div>
                                 <h4 class="text-xs sm:text-sm font-bold text-white truncate mt-0.5">${escapeHtml(p.name)}</h4>
                                 <p class="text-xs text-zinc-400">
                                     តម្លៃ៖ <strong class="text-gold-400">$${unitPrice.toFixed(2)}</strong>
                                     ${crossPrice > unitPrice ? `<span class="text-zinc-500 line-through ml-1">$${crossPrice.toFixed(2)}</span>` : ''}
-                                    • ស្តុក៖ <strong class="text-zinc-200">${Number(p.stock || 0)}</strong>
+                                    • ស្តុក៖ <strong class="${Number(p.stock || 0) < LOW_STOCK_THRESHOLD ? 'text-rose-400' : 'text-zinc-200'}">${Number(p.stock || 0)}</strong>
                                     • លក់៖ <strong class="text-emerald-400">${soldCount}</strong>
                                 </p>
                                 ${varSummary ? `<p class="text-[10px] text-gold-300/80 truncate mt-0.5">${escapeHtml(varSummary)}</p>` : ''}
@@ -6198,7 +6254,7 @@
                 `;
             }).join('');
 
-            container.innerHTML = toolbarHtml + `<div class="space-y-3">${listHtml}</div>`;
+            container.innerHTML = toolbarHtml + lowStockBannerHtml + `<div class="space-y-3">${listHtml}</div>`;
         }
 
         function csvEscapeCell(val) {
@@ -6471,6 +6527,9 @@
             renderAdminProductsList();
             renderProductsGrid();
             await upsertProductCloud(prod);
+            if (delta < 0 && prod.stock < LOW_STOCK_THRESHOLD) {
+                notifyLowStockToTelegram([prod]);
+            }
         }
 
         function validateSkuUniqueness() {
@@ -7214,6 +7273,7 @@
                 for (const prod of touchedProducts) {
                     await upsertProductCloud(prod);
                 }
+                notifyLowStockToTelegram(touchedProducts);
 
                 closeAdminCreateInvoiceModal();
                 renderAdminOrdersList();
@@ -7313,8 +7373,10 @@
                 }).join('');
 
                 const custCount = getCustomerOrdersCount(ord.customerPhone, ord.customerName);
-                const statusOptions = ['To Pay', 'To Ship', 'To Receive', 'Completed', 'Cancelled'];
-                const currentKey = normalizeOrderStatusKey(ord.status);
+                const statusOptions = ['To Pay', 'To Ship', 'To Receive', 'Completed', 'Cancelled', 'Refund'];
+                const currentKey = String(ord.status || '').trim().toLowerCase() === 'refund'
+                    ? 'Refund'
+                    : normalizeOrderStatusKey(ord.status);
 
                 return `
                     <div class="p-4 sm:p-5 rounded-3xl bg-charcoal border border-zinc-800 space-y-3">
@@ -7496,14 +7558,63 @@
         async function updateOrderStatus(orderId, newStatus) {
             const ord = state.orders.find((o) => o.id === orderId);
             if (!ord) return;
+
+            const restockStatuses = ['Cancelled', 'Refund'];
+            const wasRestocked = Boolean(ord.stockRestocked) || restockStatuses.includes(String(ord.status || '').trim());
+            const willBeRestocked = restockStatuses.includes(String(newStatus || '').trim());
+            const touchedProducts = [];
+
+            if (!wasRestocked && willBeRestocked) {
+                (ord.items || []).forEach((it) => {
+                    const prod = state.products.find((p) => String(p.id) === String(it.productId));
+                    if (prod) {
+                        const qty = Math.max(1, Number(it.qty || 1));
+                        prod.stock = Number(prod.stock || 0) + qty;
+                        prod.soldCount = Math.max(0, getProductSoldCount(prod) - qty);
+                        touchedProducts.push(prod);
+                    }
+                });
+                ord.stockRestocked = true;
+            } else if (wasRestocked && !willBeRestocked) {
+                (ord.items || []).forEach((it) => {
+                    const prod = state.products.find((p) => String(p.id) === String(it.productId));
+                    if (prod) {
+                        const qty = Math.max(1, Number(it.qty || 1));
+                        prod.stock = Math.max(0, Number(prod.stock || 0) - qty);
+                        prod.soldCount = getProductSoldCount(prod) + qty;
+                        touchedProducts.push(prod);
+                    }
+                });
+                ord.stockRestocked = false;
+            }
+
             ord.status = newStatus;
             saveState(STORAGE_KEYS.ORDERS, state.orders);
+
+            if (touchedProducts.length > 0) {
+                saveState(STORAGE_KEYS.PRODUCTS, state.products);
+                renderProductsGrid();
+                renderAdminProductsList();
+            }
+
             renderOrderStatusTabs();
             updateMeOrderBadge();
             renderAdminOrdersList();
             renderCustomerOrdersView();
+
             await upsertOrderCloud(ord);
-            showToast(`បានប្តូរស្ថានភាព ${orderId} ទៅជា ${newStatus}`);
+            for (const prod of touchedProducts) {
+                await upsertProductCloud(prod);
+            }
+            if (!willBeRestocked && touchedProducts.length > 0) {
+                notifyLowStockToTelegram(touchedProducts);
+            }
+
+            if (!wasRestocked && willBeRestocked && touchedProducts.length > 0) {
+                showToast(`បានប្តូរស្ថានភាព ${orderId} ទៅជា ${newStatus} និងបូកទំនិញចូលស្តុកវិញរួចរាល់!`);
+            } else {
+                showToast(`បានប្តូរស្ថានភាព ${orderId} ទៅជា ${newStatus}`);
+            }
         }
 
         function populateBannerForm() {
