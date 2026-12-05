@@ -852,12 +852,14 @@
                     </span>
                     <h2 class="text-xl font-extrabold text-white mt-2">គ្រប់គ្រងហាង Aura Decor</h2>
                 </div>
-                <div class="flex items-center gap-2">
-                    <button type="button" onclick="openProductModal()"
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button type="button" id="adminAddProductBtn" onclick="openProductModal()"
                             class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold flex items-center gap-1.5 transition">
                         <i class="fa-solid fa-plus"></i>
                         <span>បន្ថែមទំនិញថ្មី</span>
                     </button>
+                    <span id="adminRoleBadge"
+                          class="hidden px-3 py-2 rounded-xl border text-xs font-extrabold items-center gap-1.5"></span>
                     <button type="button" onclick="exitAdminMode()"
                             class="px-3.5 py-2.5 rounded-xl bg-surface hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-bold transition">
                         ចាកចេញ
@@ -873,6 +875,10 @@
                 <button type="button" id="adminTabOrders" onclick="switchAdminTab('orders')"
                         class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap transition">
                     <i class="fa-solid fa-receipt mr-1"></i> វិក្កយបត្រ &amp; ភ្ញៀវ
+                </button>
+                <button type="button" id="adminTabCreateInvoice" onclick="switchAdminTab('orders'); openAdminCreateInvoiceModal();"
+                        class="px-4 py-2 rounded-xl bg-gold-500/15 hover:bg-gold-500/25 border border-gold-400/40 text-gold-300 text-xs font-extrabold whitespace-nowrap transition">
+                    <i class="fa-solid fa-file-circle-plus mr-1"></i> Create Invoice
                 </button>
                 <button type="button" id="adminTabPromos" onclick="switchAdminTab('promos')"
                         class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap transition">
@@ -1860,6 +1866,7 @@
             searchQuery: '',
             activeTab: 'home',
             adminAuthenticated: false,
+            adminRole: null,
             adminTab: 'products',
             adminOrderSearch: '',
             adminOrderStatusFilter: 'All',
@@ -2256,9 +2263,17 @@
             const runBackgroundSync = () => {
                 initSupabaseClient();
                 if (supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.onAuthStateChange === 'function') {
-                    supabaseClient.auth.onAuthStateChange((_event, session) => {
-                        state.adminAuthenticated = Boolean(session && session.user);
-                        syncAdminHeaderButtonVisibility();
+                    supabaseClient.auth.onAuthStateChange(async (event, session) => {
+                        if (event === 'SIGNED_OUT' || !session || !session.user) {
+                            state.adminAuthenticated = false;
+                            state.adminRole = null;
+                            syncAdminHeaderButtonVisibility();
+                            applyAdminRoleRestrictions();
+                            return;
+                        }
+                        if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+                            await resolveAdminRoleFromSession(session, false);
+                        }
                     });
                 }
                 syncFromSupabase().finally(() => {
@@ -2456,7 +2471,9 @@
             if (!state.adminAuthenticated && supabaseClient) {
                 try {
                     const { data } = await supabaseClient.auth.getSession();
-                    state.adminAuthenticated = Boolean(data && data.session && data.session.user);
+                    if (data && data.session && data.session.user) {
+                        await resolveAdminRoleFromSession(data.session, false);
+                    }
                 } catch (_) {}
             }
 
@@ -2715,7 +2732,14 @@
                 }
 
                 const { data: sessData } = await supabaseClient.auth.getSession();
-                state.adminAuthenticated = Boolean(sessData?.session?.user);
+                if (sessData?.session?.user) {
+                    await resolveAdminRoleFromSession(sessData.session, false);
+                } else {
+                    state.adminAuthenticated = false;
+                    state.adminRole = null;
+                    syncAdminHeaderButtonVisibility();
+                    applyAdminRoleRestrictions();
+                }
 
                 if (state.adminAuthenticated) {
                     const { data: allOrderRows, error: allOrdErr } = await supabaseClient
@@ -6450,8 +6474,108 @@
             document.getElementById('adminGateModal').classList.add('hidden');
         }
 
+        async function resolveAdminRoleFromSession(session, showUnauthorizedToast = true) {
+            initSupabaseClient();
+            const user = session && session.user;
+            if (!supabaseClient || !user) {
+                state.adminAuthenticated = false;
+                state.adminRole = null;
+                syncAdminHeaderButtonVisibility();
+                applyAdminRoleRestrictions();
+                return null;
+            }
+
+            let foundRole = null;
+            try {
+                const resByUserId = await supabaseClient
+                    .from('admin_roles')
+                    .select('role')
+                    .eq('user_id', user.id)
+                    .maybeSingle();
+
+                if (!resByUserId.error && resByUserId.data && resByUserId.data.role) {
+                    foundRole = String(resByUserId.data.role).trim().toLowerCase();
+                } else if (user.email) {
+                    const resByEmail = await supabaseClient
+                        .from('admin_roles')
+                        .select('role')
+                        .eq('email', user.email)
+                        .maybeSingle();
+                    if (!resByEmail.error && resByEmail.data && resByEmail.data.role) {
+                        foundRole = String(resByEmail.data.role).trim().toLowerCase();
+                    }
+                }
+            } catch (err) {
+                console.warn('resolveAdminRoleFromSession error:', err);
+            }
+
+            if (foundRole !== 'owner' && foundRole !== 'staff') {
+                state.adminAuthenticated = false;
+                state.adminRole = null;
+                try {
+                    await supabaseClient.auth.signOut();
+                } catch (_) {}
+                syncAdminHeaderButtonVisibility();
+                applyAdminRoleRestrictions();
+                if (state.activeTab === 'admin') {
+                    switchTab('home');
+                }
+                if (showUnauthorizedToast) {
+                    showToast('គណនីនេះមិនមានសិទ្ធិចូលប្រើប្រាស់ទេ!');
+                }
+                return null;
+            }
+
+            state.adminAuthenticated = true;
+            state.adminRole = foundRole;
+            syncAdminHeaderButtonVisibility();
+            applyAdminRoleRestrictions();
+            return foundRole;
+        }
+
+        function applyAdminRoleRestrictions() {
+            const role = state.adminRole;
+            const isStaff = role === 'staff';
+            const isOwner = role === 'owner';
+
+            const roleBadge = document.getElementById('adminRoleBadge');
+            if (roleBadge) {
+                if (isOwner) {
+                    roleBadge.innerHTML = '<i class="fa-solid fa-crown"></i> <span>Owner (ម្ចាស់ហាង)</span>';
+                    roleBadge.className = 'px-3 py-2 rounded-xl bg-gold-500/15 border border-gold-400/50 text-gold-300 text-xs font-extrabold inline-flex items-center gap-1.5';
+                } else if (isStaff) {
+                    roleBadge.innerHTML = '<i class="fa-solid fa-user-tie"></i> <span>Staff (បុគ្គលិក)</span>';
+                    roleBadge.className = 'px-3 py-2 rounded-xl bg-sky-500/15 border border-sky-400/50 text-sky-300 text-xs font-extrabold inline-flex items-center gap-1.5';
+                } else {
+                    roleBadge.className = 'hidden';
+                    roleBadge.innerHTML = '';
+                }
+            }
+
+            const addProdBtn = document.getElementById('adminAddProductBtn');
+            if (addProdBtn) addProdBtn.classList.toggle('hidden', isStaff);
+
+            const ownerOnlyTabIds = [
+                'adminTabProducts',
+                'adminTabPromos',
+                'adminTabMessages',
+                'adminTabBanner',
+                'adminTabReviews',
+                'adminTabStockLogs'
+            ];
+            ownerOnlyTabIds.forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('hidden', isStaff);
+            });
+
+            if (isStaff && state.activeTab === 'admin' && state.adminTab !== 'orders') {
+                switchAdminTab('orders');
+            }
+        }
+
         async function verifyAdminLogin(e) {
             e.preventDefault();
+            initSupabaseClient();
             const emailEl = document.getElementById('adminEmailInput');
             const pinEl = document.getElementById('adminPinInput');
             const errEl = document.getElementById('adminPinError');
@@ -6476,8 +6600,14 @@
                     return;
                 }
 
-                state.adminAuthenticated = true;
-                syncAdminHeaderButtonVisibility();
+                const role = await resolveAdminRoleFromSession(data.session || { user: data.user }, true);
+                if (!role) {
+                    errEl.textContent = 'គណនីនេះមិនមានសិទ្ធិចូលប្រើប្រាស់ទេ!';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+
+                state.adminTab = role === 'staff' ? 'orders' : (state.adminTab || 'products');
                 errEl.classList.add('hidden');
                 closeAdminGate();
                 await syncFromSupabase();
@@ -6490,7 +6620,9 @@
 
         async function exitAdminMode() {
             state.adminAuthenticated = false;
+            state.adminRole = null;
             syncAdminHeaderButtonVisibility();
+            applyAdminRoleRestrictions();
             if (supabaseClient && supabaseClient.auth) {
                 try {
                     await supabaseClient.auth.signOut();
@@ -6501,10 +6633,15 @@
         }
 
         function renderAdminDashboard() {
-            switchAdminTab(state.adminTab || 'products');
+            applyAdminRoleRestrictions();
+            const defaultTab = state.adminRole === 'staff' ? 'orders' : (state.adminTab || 'products');
+            switchAdminTab(defaultTab);
         }
 
         function switchAdminTab(tab) {
+            if (state.adminRole === 'staff' && tab !== 'orders') {
+                tab = 'orders';
+            }
             state.adminTab = tab;
             const map = {
                 products: ['adminTabProducts', 'adminSectionProducts'],
@@ -6522,10 +6659,18 @@
                 const sec = document.getElementById(secId);
                 const isActive = key === tab;
 
-                btn.className = isActive
-                    ? 'px-4 py-2 rounded-xl bg-gold-500 text-obsidian text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5 transition'
-                    : 'px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition';
-                sec.classList.toggle('hidden', !isActive);
+                if (btn) {
+                    if (state.adminRole === 'staff' && key !== 'orders') {
+                        btn.classList.add('hidden');
+                    } else {
+                        btn.className = isActive
+                            ? 'px-4 py-2 rounded-xl bg-gold-500 text-obsidian text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5 transition'
+                            : 'px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition';
+                    }
+                }
+                if (sec) {
+                    sec.classList.toggle('hidden', !isActive);
+                }
             });
 
             if (tab === 'products') renderAdminProductsList();
