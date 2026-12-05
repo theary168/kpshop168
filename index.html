@@ -2301,6 +2301,33 @@
             }
         }
 
+        const deferredSaveTimers = new Map();
+        const deferredSavePayloads = new Map();
+
+        function saveStateDeferred(key, data, delayMs = 200) {
+            deferredSavePayloads.set(key, data);
+            if (deferredSaveTimers.has(key)) {
+                clearTimeout(deferredSaveTimers.get(key));
+            }
+            const timerId = setTimeout(() => {
+                deferredSaveTimers.delete(key);
+                const payload = deferredSavePayloads.get(key);
+                deferredSavePayloads.delete(key);
+                if (payload !== undefined) {
+                    saveState(key, payload);
+                }
+            }, delayMs);
+            deferredSaveTimers.set(key, timerId);
+        }
+
+        function flushDeferredSaves() {
+            deferredSaveTimers.forEach((timerId) => clearTimeout(timerId));
+            deferredSaveTimers.clear();
+            deferredSavePayloads.forEach((payload, key) => saveState(key, payload));
+            deferredSavePayloads.clear();
+        }
+        window.addEventListener('pagehide', flushDeferredSaves);
+
         function applyStoreIconToDOM() {
             const iconUrl = (state.storeIcon && state.storeIcon.trim()) || DEFAULT_STORE_ICON;
             const headerImg = document.getElementById('headerBrandLogoImg');
@@ -2856,13 +2883,17 @@
             }
         }
 
+        let productSearchDebounceTimer = null;
         function handleSearchInput(val) {
             state.searchQuery = val.trim().toLowerCase();
             const dInput = document.getElementById('desktopSearchInput');
             const mInput = document.getElementById('mobileSearchInput');
             if (dInput && dInput.value !== val) dInput.value = val;
             if (mInput && mInput.value !== val) mInput.value = val;
-            renderProductsGrid();
+            clearTimeout(productSearchDebounceTimer);
+            productSearchDebounceTimer = setTimeout(() => {
+                renderProductsGrid();
+            }, 200);
         }
 
         function handleSortChange(val) {
@@ -3033,7 +3064,7 @@
         function openProductDetail(productId) {
             const prod = state.products.find((p) => p.id === productId);
             if (!prod) return;
-            recordProductView(prod.id);
+            setTimeout(() => recordProductView(prod.id), 0);
 
             state.detailProductId = prod.id;
             state.detailQty = 1;
@@ -4223,7 +4254,7 @@
                 showToast(`បានរក្សាទុក «${prod ? prod.name : 'ទំនិញ'}» ចូលក្នុង Saved Items ❤️`);
             }
 
-            saveState(STORAGE_KEYS.SAVED_ITEMS, state.savedProductIds);
+            saveStateDeferred(STORAGE_KEYS.SAVED_ITEMS, state.savedProductIds, 200);
             if (state.detailProductId && String(state.detailProductId) === pid) {
                 updateDetailSaveButtonState(pid);
             }
@@ -4253,7 +4284,7 @@
                 });
             }
             state.recentlyViewed = state.recentlyViewed.slice(0, 12);
-            saveState(STORAGE_KEYS.RECENTLY_VIEWED, state.recentlyViewed);
+            saveStateDeferred(STORAGE_KEYS.RECENTLY_VIEWED, state.recentlyViewed, 250);
             if (state.activeTab === 'me') {
                 renderMeRecentlyViewedSection();
             }
@@ -4501,7 +4532,7 @@
                 });
             }
 
-            saveState(STORAGE_KEYS.CART, state.cart);
+            saveStateDeferred(STORAGE_KEYS.CART, state.cart, 200);
             updateCartBadges();
             if (!silent) {
                 const variantSuffix = formatVariantDisplay(chosenColor, chosenSize);
@@ -4626,15 +4657,16 @@
                 const origLineTotal = Number(item.price || 0) * item.qty;
                 const variantBadge = formatVariantDisplay(item.selectedColor, item.selectedSize);
                 return `
-                    <div class="p-4 rounded-2xl bg-charcoal border border-zinc-800 flex items-center gap-3.5">
+                    <div id="cartRow-${idx}" class="p-4 rounded-2xl bg-charcoal border border-zinc-800 flex items-center gap-3.5">
                         <img src="${escapeAttr(item.image || 'https://placehold.co/200x200/1c1c24/e5be52?text=Aura')}"
+                             width="64" height="64" decoding="async"
                              onerror="this.src='https://placehold.co/200x200/1c1c24/e5be52?text=Aura'"
                              class="w-16 h-16 rounded-xl object-cover bg-surface shrink-0">
                         <div class="flex-1 min-w-0 space-y-1">
                             <p class="text-[10px] font-bold text-gold-300">${escapeHtml(item.sku || '')}</p>
                             <h4 class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(item.name)}</h4>
                             ${variantBadge ? `<p class="text-[11px] font-bold text-gold-300/90 truncate">${escapeHtml(variantBadge)}</p>` : ''}
-                            <div class="flex items-center gap-2 text-xs">
+                            <div id="cartRowUnit-${idx}" class="flex items-center gap-2 text-xs">
                                 <span class="font-extrabold text-gold-400">$${effectiveUnit.toFixed(2)}</span>
                                 ${perItemDiscount > 0 ? `<span class="text-zinc-500 line-through">$${Number(item.price || 0).toFixed(2)}</span>` : ''}
                             </div>
@@ -4645,10 +4677,10 @@
                             </button>
                             <div class="flex items-center gap-1.5 bg-surface border border-zinc-700 rounded-xl p-0.5">
                                 <button type="button" onclick="updateCartItemQty(${idx}, -1)" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold">-</button>
-                                <span class="w-6 text-center text-xs font-extrabold text-gold-300">${item.qty}</span>
+                                <span id="cartRowQty-${idx}" class="w-6 text-center text-xs font-extrabold text-gold-300">${item.qty}</span>
                                 <button type="button" onclick="updateCartItemQty(${idx}, 1)" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold">+</button>
                             </div>
-                            <div class="text-xs font-extrabold text-white">
+                            <div id="cartRowLine-${idx}" class="text-xs font-extrabold text-white">
                                 $${lineTotal.toFixed(2)}
                                 ${perItemDiscount > 0 ? `<span class="text-[10px] text-zinc-500 line-through ml-1">$${origLineTotal.toFixed(2)}</span>` : ''}
                             </div>
@@ -4660,20 +4692,60 @@
             renderCartTotalsOnly();
         }
 
+        function updateCartItemRowDom(index, perItemDiscount) {
+            const item = state.cart[index];
+            if (!item) return;
+            const effectiveUnit = Math.max(0, Number(item.price || 0) - perItemDiscount);
+            const lineTotal = effectiveUnit * item.qty;
+            const origLineTotal = Number(item.price || 0) * item.qty;
+
+            const qtyEl = document.getElementById(`cartRowQty-${index}`);
+            const unitEl = document.getElementById(`cartRowUnit-${index}`);
+            const lineEl = document.getElementById(`cartRowLine-${index}`);
+            if (qtyEl) qtyEl.textContent = String(item.qty);
+            if (unitEl) {
+                unitEl.innerHTML = `<span class="font-extrabold text-gold-400">$${effectiveUnit.toFixed(2)}</span>` +
+                    (perItemDiscount > 0 ? `<span class="text-zinc-500 line-through">$${Number(item.price || 0).toFixed(2)}</span>` : '');
+            }
+            if (lineEl) {
+                lineEl.innerHTML = `$${lineTotal.toFixed(2)}` +
+                    (perItemDiscount > 0 ? `<span class="text-[10px] text-zinc-500 line-through ml-1">$${origLineTotal.toFixed(2)}</span>` : '');
+            }
+        }
+
         function updateCartItemQty(index, delta) {
             if (!state.cart[index]) return;
+            const prevTotalQty = state.cart.reduce((s, it) => s + it.qty, 0);
+            const prevDiscount = getPerItemPromoDiscount(prevTotalQty);
+
             state.cart[index].qty += delta;
             if (state.cart[index].qty <= 0) {
                 state.cart.splice(index, 1);
+                saveStateDeferred(STORAGE_KEYS.CART, state.cart, 200);
+                updateCartBadges();
+                renderCartView();
+                return;
             }
-            saveState(STORAGE_KEYS.CART, state.cart);
+
+            const newTotalQty = state.cart.reduce((s, it) => s + it.qty, 0);
+            const newDiscount = getPerItemPromoDiscount(newTotalQty);
+
+            if (newDiscount !== prevDiscount) {
+                for (let i = 0; i < state.cart.length; i++) {
+                    updateCartItemRowDom(i, newDiscount);
+                }
+            } else {
+                updateCartItemRowDom(index, newDiscount);
+            }
+
+            saveStateDeferred(STORAGE_KEYS.CART, state.cart, 200);
             updateCartBadges();
-            renderCartView();
+            renderCartTotalsOnly();
         }
 
         function removeCartItem(index) {
             state.cart.splice(index, 1);
-            saveState(STORAGE_KEYS.CART, state.cart);
+            saveStateDeferred(STORAGE_KEYS.CART, state.cart, 200);
             updateCartBadges();
             renderCartView();
         }
@@ -6712,9 +6784,13 @@
             }
         }
 
+        let adminStockLogSearchDebounceTimer = null;
         function setAdminStockLogSearch(val) {
             state.adminStockLogSearch = String(val || '').trim().toLowerCase();
-            renderAdminStockLogsSection();
+            clearTimeout(adminStockLogSearchDebounceTimer);
+            adminStockLogSearchDebounceTimer = setTimeout(() => {
+                renderAdminStockLogsSection();
+            }, 200);
         }
 
         function setAdminStockLogTypeFilter(val) {
@@ -7645,9 +7721,13 @@
             showToast(`បាន Duplicate «${clonedProduct.name}» (${clonedProduct.sku}) រួចរាល់`);
         }
 
+        let adminOrderSearchDebounceTimer = null;
         function setAdminOrderSearch(val) {
             state.adminOrderSearch = String(val || '').trim().toLowerCase();
-            renderAdminOrdersList();
+            clearTimeout(adminOrderSearchDebounceTimer);
+            adminOrderSearchDebounceTimer = setTimeout(() => {
+                renderAdminOrdersList();
+            }, 200);
         }
 
         function setAdminOrderStatusFilter(statusVal) {
