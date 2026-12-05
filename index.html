@@ -905,6 +905,11 @@
                     <i class="fa-solid fa-clipboard-list"></i>
                     <span>ប្រវត្តិស្តុក (Stock Logs)</span>
                 </button>
+                <button type="button" id="adminTabProfitLoss" onclick="switchAdminTab('profitloss')"
+                        class="hidden px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-chart-line text-gold-400"></i>
+                    <span>របាយការណ៍ចំណេញ-ខាត</span>
+                </button>
             </div>
 
             <div id="adminSectionProducts" class="space-y-3"></div>
@@ -913,6 +918,7 @@
             <div id="adminSectionMessages" class="hidden space-y-4"></div>
             <div id="adminSectionReviews" class="hidden space-y-4"></div>
             <div id="adminSectionStockLogs" class="hidden space-y-4"></div>
+            <div id="adminSectionProfitLoss" class="hidden space-y-4"></div>
             <div id="adminSectionBanner" class="hidden rounded-3xl bg-charcoal border border-zinc-800 p-5 sm:p-6 space-y-5">
                 <!-- Store Icon Image Upload / URL & Save Image -->
                 <div class="p-4 rounded-2xl bg-surface/80 border border-gold-500/25 space-y-3">
@@ -1278,6 +1284,7 @@
                                class="w-full px-3.5 py-2 rounded-xl bg-surface border border-zinc-700 text-sm text-white focus:outline-none focus:border-gold-400">
                     </div>
                 </div>
+                <div id="prodCostPriceSlot"></div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -1867,6 +1874,11 @@
             activeTab: 'home',
             adminAuthenticated: false,
             adminRole: null,
+            ownerCostPriceMap: {},
+            ownerOrderProfits: [],
+            profitFilterMode: 'today',
+            profitFilterDate: '',
+            profitFilterMonth: '',
             adminTab: 'products',
             adminOrderSearch: '',
             adminOrderStatusFilter: 'All',
@@ -2432,6 +2444,9 @@
                         }),
                         image_url: (prod.images && prod.images[0]) || ''
                     };
+                    if (state.adminRole === 'owner' && state.ownerCostPriceMap[String(prod.id)] !== undefined) {
+                        payload.cost_price = Number(state.ownerCostPriceMap[String(prod.id)] || 0);
+                    }
                     await supabaseClient.from('products').upsert(payload, { onConflict: 'id' });
                 }
             } catch (err) {
@@ -2540,6 +2555,9 @@
                     }),
                     image_url: (product.images && product.images[0]) || ''
                 };
+                if (state.adminRole === 'owner' && state.ownerCostPriceMap[String(product.id)] !== undefined) {
+                    payload.cost_price = Number(state.ownerCostPriceMap[String(product.id)] || 0);
+                }
                 await supabaseClient.from('products').upsert(payload, { onConflict: 'id' });
             } catch (err) {
                 console.warn('upsertProductCloud error:', err);
@@ -2595,13 +2613,46 @@
             }
         }
 
+        const PUBLIC_PRODUCT_COLUMNS = 'id, sku, name, price, original_price, stock, category, image_url, description, is_featured, created_at';
+        const PUBLIC_PRODUCT_COLUMNS_FALLBACK = 'id, sku, name, price, stock, category, image_url, description, created_at';
+        const OWNER_PRODUCT_COLUMNS = 'id, sku, name, price, original_price, stock, category, image_url, description, is_featured, cost_price, created_at';
+        const OWNER_PRODUCT_COLUMNS_FALLBACK = 'id, sku, name, price, stock, category, image_url, description, cost_price, created_at';
+
+        async function fetchProductsFromSupabaseByRole() {
+            const isOwner = state.adminRole === 'owner';
+            const primaryCols = isOwner ? OWNER_PRODUCT_COLUMNS : PUBLIC_PRODUCT_COLUMNS;
+            const fallbackCols = isOwner ? OWNER_PRODUCT_COLUMNS_FALLBACK : PUBLIC_PRODUCT_COLUMNS_FALLBACK;
+
+            let res = await supabaseClient
+                .from('products')
+                .select(primaryCols)
+                .order('created_at', { ascending: false });
+
+            if (res.error && /column|does not exist|schema cache/i.test(res.error.message || '')) {
+                res = await supabaseClient
+                    .from('products')
+                    .select(fallbackCols)
+                    .order('created_at', { ascending: false });
+            }
+            return res;
+        }
+
         async function syncFromSupabase() {
             if (!supabaseClient) return;
             try {
-                const { data: prodRows, error: prodErr } = await supabaseClient
-                    .from('products')
-                    .select('*')
-                    .order('created_at', { ascending: false });
+                const { data: sessData } = await supabaseClient.auth.getSession();
+                if (sessData?.session?.user) {
+                    await resolveAdminRoleFromSession(sessData.session, false);
+                } else {
+                    state.adminAuthenticated = false;
+                    state.adminRole = null;
+                    state.ownerCostPriceMap = {};
+                    state.ownerOrderProfits = [];
+                    syncAdminHeaderButtonVisibility();
+                    applyAdminRoleRestrictions();
+                }
+
+                const { data: prodRows, error: prodErr } = await fetchProductsFromSupabaseByRole();
 
                 if (!prodErr && Array.isArray(prodRows)) {
                     const mappedProducts = [];
@@ -2690,6 +2741,10 @@
                             row.stock
                         );
 
+                        if (state.adminRole === 'owner' && row.cost_price !== undefined && row.cost_price !== null) {
+                            state.ownerCostPriceMap[String(row.id)] = Number(row.cost_price);
+                        }
+
                         mappedProducts.push({
                             id: row.id,
                             sku: row.sku || '',
@@ -2722,7 +2777,14 @@
                     const productsChanged = JSON.stringify(finalProducts) !== JSON.stringify(state.products);
                     if (productsChanged) {
                         state.products = finalProducts;
-                        saveState(STORAGE_KEYS.PRODUCTS, state.products);
+                        if (state.adminRole === 'owner' && savedProduct) {
+                const costInputEl = document.getElementById('prodCostPriceInput');
+                if (costInputEl) {
+                    const parsedCost = Math.max(0, parseFloat(costInputEl.value) || 0);
+                    state.ownerCostPriceMap[String(savedProduct.id)] = parsedCost;
+                }
+            }
+            saveState(STORAGE_KEYS.PRODUCTS, state.products);
                         ensureSessionProductShuffle(state.products);
                         renderProductsGrid();
                         if (state.activeTab === 'admin' && state.adminTab === 'products') {
@@ -2731,17 +2793,7 @@
                     }
                 }
 
-                const { data: sessData } = await supabaseClient.auth.getSession();
-                if (sessData?.session?.user) {
-                    await resolveAdminRoleFromSession(sessData.session, false);
-                } else {
-                    state.adminAuthenticated = false;
-                    state.adminRole = null;
-                    syncAdminHeaderButtonVisibility();
-                    applyAdminRoleRestrictions();
-                }
-
-                if (state.adminAuthenticated) {
+                if (state.adminAuthenticated && (state.adminRole === 'owner' || state.adminRole === 'staff')) {
                     const { data: allOrderRows, error: allOrdErr } = await supabaseClient
                         .from('orders')
                         .select('*')
@@ -6509,9 +6561,11 @@
                 console.warn('resolveAdminRoleFromSession error:', err);
             }
 
-            if (foundRole !== 'owner' && foundRole !== 'staff') {
+            if (foundRole !== 'owner' && foundRole !== 'staff' && foundRole !== 'stock') {
                 state.adminAuthenticated = false;
                 state.adminRole = null;
+                state.ownerCostPriceMap = {};
+                state.ownerOrderProfits = [];
                 try {
                     await supabaseClient.auth.signOut();
                 } catch (_) {}
@@ -6528,14 +6582,32 @@
 
             state.adminAuthenticated = true;
             state.adminRole = foundRole;
+            if (foundRole !== 'owner') {
+                state.ownerCostPriceMap = {};
+                state.ownerOrderProfits = [];
+            }
             syncAdminHeaderButtonVisibility();
             applyAdminRoleRestrictions();
             return foundRole;
         }
 
+        function getAllowedTabsForRole(role) {
+            if (role === 'owner') {
+                return ['products', 'orders', 'promos', 'messages', 'banner', 'reviews', 'stocklogs', 'profitloss'];
+            }
+            if (role === 'staff') {
+                return ['orders'];
+            }
+            if (role === 'stock') {
+                return ['products', 'stocklogs'];
+            }
+            return [];
+        }
+
         function applyAdminRoleRestrictions() {
             const role = state.adminRole;
             const isStaff = role === 'staff';
+            const isStock = role === 'stock';
             const isOwner = role === 'owner';
 
             const roleBadge = document.getElementById('adminRoleBadge');
@@ -6546,6 +6618,9 @@
                 } else if (isStaff) {
                     roleBadge.innerHTML = '<i class="fa-solid fa-user-tie"></i> <span>Staff (បុគ្គលិក)</span>';
                     roleBadge.className = 'px-3 py-2 rounded-xl bg-sky-500/15 border border-sky-400/50 text-sky-300 text-xs font-extrabold inline-flex items-center gap-1.5';
+                } else if (isStock) {
+                    roleBadge.innerHTML = '<i class="fa-solid fa-boxes-packing"></i> <span>Stock (គ្រប់គ្រងស្តុក)</span>';
+                    roleBadge.className = 'px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 text-xs font-extrabold inline-flex items-center gap-1.5';
                 } else {
                     roleBadge.className = 'hidden';
                     roleBadge.innerHTML = '';
@@ -6553,23 +6628,36 @@
             }
 
             const addProdBtn = document.getElementById('adminAddProductBtn');
-            if (addProdBtn) addProdBtn.classList.toggle('hidden', isStaff);
+            if (addProdBtn) addProdBtn.classList.toggle('hidden', !isOwner && !isStock);
 
-            const ownerOnlyTabIds = [
-                'adminTabProducts',
-                'adminTabPromos',
-                'adminTabMessages',
-                'adminTabBanner',
-                'adminTabReviews',
-                'adminTabStockLogs'
-            ];
-            ownerOnlyTabIds.forEach((id) => {
-                const el = document.getElementById(id);
-                if (el) el.classList.toggle('hidden', isStaff);
+            const createInvTab = document.getElementById('adminTabCreateInvoice');
+            if (createInvTab) createInvTab.classList.toggle('hidden', !isOwner && !isStaff);
+
+            const tabBtnMap = {
+                products: 'adminTabProducts',
+                orders: 'adminTabOrders',
+                promos: 'adminTabPromos',
+                messages: 'adminTabMessages',
+                banner: 'adminTabBanner',
+                reviews: 'adminTabReviews',
+                stocklogs: 'adminTabStockLogs',
+                profitloss: 'adminTabProfitLoss'
+            };
+            const allowed = getAllowedTabsForRole(role);
+            Object.entries(tabBtnMap).forEach(([tabKey, btnId]) => {
+                const el = document.getElementById(btnId);
+                if (el) el.classList.toggle('hidden', !allowed.includes(tabKey));
             });
 
-            if (isStaff && state.activeTab === 'admin' && state.adminTab !== 'orders') {
-                switchAdminTab('orders');
+            if (!isOwner) {
+                const plSec = document.getElementById('adminSectionProfitLoss');
+                if (plSec) plSec.innerHTML = '';
+                const costSlot = document.getElementById('prodCostPriceSlot');
+                if (costSlot) costSlot.innerHTML = '';
+            }
+
+            if (state.activeTab === 'admin' && allowed.length > 0 && !allowed.includes(state.adminTab)) {
+                switchAdminTab(allowed[0]);
             }
         }
 
@@ -6607,7 +6695,7 @@
                     return;
                 }
 
-                state.adminTab = role === 'staff' ? 'orders' : (state.adminTab || 'products');
+                state.adminTab = role === 'staff' ? 'orders' : (role === 'stock' ? 'products' : (state.adminTab || 'products'));
                 errEl.classList.add('hidden');
                 closeAdminGate();
                 await syncFromSupabase();
@@ -6621,6 +6709,8 @@
         async function exitAdminMode() {
             state.adminAuthenticated = false;
             state.adminRole = null;
+            state.ownerCostPriceMap = {};
+            state.ownerOrderProfits = [];
             syncAdminHeaderButtonVisibility();
             applyAdminRoleRestrictions();
             if (supabaseClient && supabaseClient.auth) {
@@ -6634,13 +6724,16 @@
 
         function renderAdminDashboard() {
             applyAdminRoleRestrictions();
-            const defaultTab = state.adminRole === 'staff' ? 'orders' : (state.adminTab || 'products');
-            switchAdminTab(defaultTab);
+            const allowed = getAllowedTabsForRole(state.adminRole);
+            const fallbackTab = allowed[0] || 'orders';
+            const targetTab = allowed.includes(state.adminTab) ? state.adminTab : fallbackTab;
+            switchAdminTab(targetTab);
         }
 
         function switchAdminTab(tab) {
-            if (state.adminRole === 'staff' && tab !== 'orders') {
-                tab = 'orders';
+            const allowed = getAllowedTabsForRole(state.adminRole);
+            if (allowed.length > 0 && !allowed.includes(tab)) {
+                tab = allowed[0];
             }
             state.adminTab = tab;
             const map = {
@@ -6650,7 +6743,8 @@
                 messages: ['adminTabMessages', 'adminSectionMessages'],
                 banner: ['adminTabBanner', 'adminSectionBanner'],
                 reviews: ['adminTabReviews', 'adminSectionReviews'],
-                stocklogs: ['adminTabStockLogs', 'adminSectionStockLogs']
+                stocklogs: ['adminTabStockLogs', 'adminSectionStockLogs'],
+                profitloss: ['adminTabProfitLoss', 'adminSectionProfitLoss']
             };
 
             Object.keys(map).forEach((key) => {
@@ -6660,7 +6754,7 @@
                 const isActive = key === tab;
 
                 if (btn) {
-                    if (state.adminRole === 'staff' && key !== 'orders') {
+                    if (!allowed.includes(key)) {
                         btn.classList.add('hidden');
                     } else {
                         btn.className = isActive
@@ -6680,6 +6774,7 @@
             if (tab === 'banner') populateBannerForm();
             if (tab === 'reviews') renderAdminReviewsSection();
             if (tab === 'stocklogs') renderAdminStockLogsSection(true);
+            if (tab === 'profitloss' && state.adminRole === 'owner') renderAdminProfitLossSection(true);
             updateMessageBadges();
             updateAdminReviewBadge();
         }
@@ -7106,7 +7201,274 @@
             container.innerHTML = toolbarHtml + `<div class="space-y-2.5">${rowsHtml}</div>`;
         }
 
-                function renderAdminProductsList() {
+                // ==================== OWNER-ONLY PROFIT & LOSS REPORT (ORDER_PROFITS) ====================
+        function getTodayIsoDateLocal() {
+            const d = new Date();
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function getCurrentMonthIsoLocal() {
+            return getTodayIsoDateLocal().slice(0, 7);
+        }
+
+        async function loadOrderProfitsFromSupabase(showFeedback = false) {
+            if (state.adminRole !== 'owner') {
+                state.ownerOrderProfits = [];
+                return;
+            }
+            initSupabaseClient();
+            if (!supabaseClient) return;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('order_profits')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (error) {
+                    console.warn('loadOrderProfitsFromSupabase error:', error);
+                    if (showFeedback) showToast(error.message || 'មិនអាចទាញយករបាយការណ៍ចំណេញ-ខាតបានទេ');
+                    return;
+                }
+
+                state.ownerOrderProfits = Array.isArray(data) ? data : [];
+                renderAdminProfitLossSection(false);
+                if (showFeedback) showToast('បានធ្វើបច្ចុប្បន្នភាពរបាយការណ៍ចំណេញ-ខាតរួចរាល់!');
+            } catch (err) {
+                console.warn('loadOrderProfitsFromSupabase exception:', err);
+            }
+        }
+
+        function setProfitFilterMode(mode) {
+            state.profitFilterMode = mode || 'today';
+            if (mode === 'date' && !state.profitFilterDate) {
+                state.profitFilterDate = getTodayIsoDateLocal();
+            }
+            if (mode === 'month' && !state.profitFilterMonth) {
+                state.profitFilterMonth = getCurrentMonthIsoLocal();
+            }
+            renderAdminProfitLossSection(false);
+        }
+
+        function setProfitFilterDate(val) {
+            state.profitFilterDate = val || getTodayIsoDateLocal();
+            state.profitFilterMode = 'date';
+            renderAdminProfitLossSection(false);
+        }
+
+        function setProfitFilterMonth(val) {
+            state.profitFilterMonth = val || getCurrentMonthIsoLocal();
+            state.profitFilterMode = 'month';
+            renderAdminProfitLossSection(false);
+        }
+
+        function getFilteredOwnerProfits() {
+            if (state.adminRole !== 'owner') return [];
+            const mode = state.profitFilterMode || 'today';
+            const todayStr = getTodayIsoDateLocal();
+            const targetDate = state.profitFilterDate || todayStr;
+            const targetMonth = state.profitFilterMonth || getCurrentMonthIsoLocal();
+
+            return (state.ownerOrderProfits || []).filter((row) => {
+                if (!row) return false;
+                if (String(row.status || 'Active').trim().toLowerCase() !== 'active') return false;
+                const createdStr = String(row.created_at || '');
+                const localDate = createdStr ? (() => {
+                    const d = new Date(createdStr);
+                    if (Number.isNaN(d.getTime())) return createdStr.slice(0, 10);
+                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                })() : '';
+
+                if (mode === 'today') return localDate === todayStr;
+                if (mode === 'date') return localDate === targetDate;
+                if (mode === 'month') return localDate.slice(0, 7) === targetMonth;
+                return true;
+            });
+        }
+
+        function downloadProfitLossCsv() {
+            if (state.adminRole !== 'owner') return;
+            const rows = getFilteredOwnerProfits();
+            const headers = ['Date', 'Reference ID', 'Type', 'Customer', 'Revenue ($)', 'Total Cost ($)', 'Net Profit ($)'];
+            const csvRows = rows.map((r) => {
+                const rev = Number(r.revenue ?? r.total_revenue ?? r.sale_amount ?? 0);
+                const cost = Number(r.total_cost ?? r.cost ?? 0);
+                const net = r.net_profit !== undefined && r.net_profit !== null
+                    ? Number(r.net_profit)
+                    : (rev - cost);
+                const dateFormatted = r.created_at ? new Date(r.created_at).toLocaleString('km-KH') : '';
+                return [
+                    dateFormatted,
+                    r.reference_id || r.order_id || r.id || '',
+                    r.type || r.order_type || 'Order',
+                    r.customer_name || r.customer || '-',
+                    rev.toFixed(2),
+                    cost.toFixed(2),
+                    net.toFixed(2)
+                ].map(csvEscapeCell).join(',');
+            });
+            const csvContent = '\uFEFF' + [headers.map(csvEscapeCell).join(','), ...csvRows].join('\r\n');
+            const stamp = new Date().toISOString().slice(0, 10);
+            triggerFileDownload(`AuraDecor-Profit-Loss-${stamp}.csv`, csvContent, 'text/csv;charset=utf-8;');
+            showToast(`បាន Download របាយការណ៍ចំណេញ-ខាត (${rows.length} ប្រតិបត្តិការ) រួចរាល់!`);
+        }
+
+        function renderAdminProfitLossSection(fetchFromCloud = false) {
+            const container = document.getElementById('adminSectionProfitLoss');
+            if (!container) return;
+            if (state.adminRole !== 'owner') {
+                container.innerHTML = '';
+                return;
+            }
+            if (fetchFromCloud) {
+                loadOrderProfitsFromSupabase(false);
+            }
+
+            const mode = state.profitFilterMode || 'today';
+            const todayStr = getTodayIsoDateLocal();
+            const dateVal = state.profitFilterDate || todayStr;
+            const monthVal = state.profitFilterMonth || getCurrentMonthIsoLocal();
+            const rows = getFilteredOwnerProfits();
+
+            let totalRevenue = 0;
+            let totalCost = 0;
+            let netProfit = 0;
+            rows.forEach((r) => {
+                const rev = Number(r.revenue ?? r.total_revenue ?? r.sale_amount ?? 0);
+                const cost = Number(r.total_cost ?? r.cost ?? 0);
+                const net = (r.net_profit !== undefined && r.net_profit !== null) ? Number(r.net_profit) : (rev - cost);
+                totalRevenue += rev;
+                totalCost += cost;
+                netProfit += net;
+            });
+
+            const marginPct = totalRevenue > 0 ? ((netProfit / totalRevenue) * 100) : 0;
+            const isPositive = netProfit >= 0;
+
+            const filterBarHtml = `
+                <div class="rounded-3xl bg-charcoal border border-gold-500/25 p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2.5">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" onclick="setProfitFilterMode('today')"
+                                    class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${mode === 'today' ? 'bg-gold-500 text-obsidian' : 'bg-surface hover:bg-zinc-800 text-zinc-300 border border-zinc-700'}">
+                                ថ្ងៃនេះ (Today)
+                            </button>
+                            <button type="button" onclick="setProfitFilterMode('date')"
+                                    class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${mode === 'date' ? 'bg-gold-500 text-obsidian' : 'bg-surface hover:bg-zinc-800 text-zinc-300 border border-zinc-700'}">
+                                តាមថ្ងៃ (Specific Date)
+                            </button>
+                            <button type="button" onclick="setProfitFilterMode('month')"
+                                    class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${mode === 'month' ? 'bg-gold-500 text-obsidian' : 'bg-surface hover:bg-zinc-800 text-zinc-300 border border-zinc-700'}">
+                                តាមខែ (Month/Year)
+                            </button>
+                            <button type="button" onclick="setProfitFilterMode('all')"
+                                    class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${mode === 'all' ? 'bg-gold-500 text-obsidian' : 'bg-surface hover:bg-zinc-800 text-zinc-300 border border-zinc-700'}">
+                                ទាំងអស់
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            ${mode === 'date' ? `
+                                <input type="date" value="${escapeAttr(dateVal)}" onchange="setProfitFilterDate(this.value)"
+                                       class="px-3 py-2 rounded-xl bg-surface border border-gold-500/40 text-xs font-bold text-white focus:outline-none">
+                            ` : ''}
+                            ${mode === 'month' ? `
+                                <input type="month" value="${escapeAttr(monthVal)}" onchange="setProfitFilterMonth(this.value)"
+                                       class="px-3 py-2 rounded-xl bg-surface border border-gold-500/40 text-xs font-bold text-white focus:outline-none">
+                            ` : ''}
+                            <button type="button" onclick="loadOrderProfitsFromSupabase(true)"
+                                    class="px-3.5 py-2 rounded-xl bg-surface hover:bg-zinc-800 border border-gold-500/35 text-gold-300 text-xs font-extrabold flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-rotate"></i>
+                                <span>Refresh</span>
+                            </button>
+                            <button type="button" onclick="downloadProfitLossCsv()"
+                                    class="px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300 text-xs font-extrabold flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-file-excel"></i>
+                                <span>Export Excel (CSV)</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const summaryCardsHtml = `
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="p-4 rounded-2xl bg-charcoal border border-zinc-800 space-y-1">
+                        <p class="text-[11px] font-bold text-zinc-400">ចំណូលលក់សុទ្ធ (Total Revenue)</p>
+                        <p class="text-xl sm:text-2xl font-extrabold text-gold-300">$${totalRevenue.toFixed(2)}</p>
+                        <p class="text-[10px] text-zinc-500">${rows.length} ប្រតិបត្តិការ (Active)</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-charcoal border border-zinc-800 space-y-1">
+                        <p class="text-[11px] font-bold text-zinc-400">ថ្លៃដើមសរុប (Total Cost)</p>
+                        <p class="text-xl sm:text-2xl font-extrabold text-zinc-200">$${totalCost.toFixed(2)}</p>
+                        <p class="text-[10px] text-zinc-500">គណនាពីថ្លៃដើមទំនិញ</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-charcoal border ${isPositive ? 'border-emerald-500/40' : 'border-rose-500/40'} space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-[11px] font-bold text-zinc-400">ប្រាក់ចំណេញសុទ្ធ (Net Profit)</p>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isPositive ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/30' : 'bg-rose-950 text-rose-300 border border-rose-500/30'}">
+                                ${marginPct.toFixed(1)}% Margin
+                            </span>
+                        </div>
+                        <p class="text-xl sm:text-2xl font-extrabold ${isPositive ? 'text-emerald-400' : 'text-rose-400'}">
+                            ${netProfit < 0 ? '-' : ''}$${Math.abs(netProfit).toFixed(2)}
+                        </p>
+                    </div>
+                </div>
+            `;
+
+            const tableHtml = rows.length === 0
+                ? `<div class="text-center py-12 px-4 rounded-3xl bg-charcoal border border-zinc-800 text-xs text-zinc-400">មិនមានទិន្នន័យចំណេញ-ខាតសម្រាប់កាលបរិច្ឆេទនេះទេ</div>`
+                : `
+                    <div class="rounded-3xl bg-charcoal border border-zinc-800 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-surface/90 text-zinc-400 uppercase text-[10px] border-b border-zinc-800">
+                                    <tr>
+                                        <th class="px-4 py-3 font-extrabold">Date</th>
+                                        <th class="px-4 py-3 font-extrabold">Reference ID</th>
+                                        <th class="px-4 py-3 font-extrabold">Type</th>
+                                        <th class="px-4 py-3 font-extrabold">Customer</th>
+                                        <th class="px-4 py-3 font-extrabold text-right">Revenue</th>
+                                        <th class="px-4 py-3 font-extrabold text-right">Total Cost</th>
+                                        <th class="px-4 py-3 font-extrabold text-right">Net Profit</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-zinc-800/80">
+                                    ${rows.map((r) => {
+                                        const rev = Number(r.revenue ?? r.total_revenue ?? r.sale_amount ?? 0);
+                                        const cost = Number(r.total_cost ?? r.cost ?? 0);
+                                        const net = (r.net_profit !== undefined && r.net_profit !== null) ? Number(r.net_profit) : (rev - cost);
+                                        const pos = net >= 0;
+                                        const dateText = r.created_at ? new Date(r.created_at).toLocaleString('km-KH') : '';
+                                        const refId = r.reference_id || r.order_id || r.id || '';
+                                        const rowType = r.type || r.order_type || 'Order';
+                                        const cust = r.customer_name || r.customer || '-';
+                                        return `
+                                            <tr class="hover:bg-surface/50 transition">
+                                                <td class="px-4 py-3 text-zinc-300 whitespace-nowrap">${escapeHtml(dateText)}</td>
+                                                <td class="px-4 py-3 font-mono font-bold text-gold-300 whitespace-nowrap">${escapeHtml(refId)}</td>
+                                                <td class="px-4 py-3 text-zinc-300 whitespace-nowrap">${escapeHtml(rowType)}</td>
+                                                <td class="px-4 py-3 text-white font-semibold">${escapeHtml(cust)}</td>
+                                                <td class="px-4 py-3 text-right font-bold text-gold-300 whitespace-nowrap">$${rev.toFixed(2)}</td>
+                                                <td class="px-4 py-3 text-right font-semibold text-zinc-300 whitespace-nowrap">$${cost.toFixed(2)}</td>
+                                                <td class="px-4 py-3 text-right font-extrabold whitespace-nowrap ${pos ? 'text-emerald-400' : 'text-rose-400'}">
+                                                    ${net < 0 ? '-' : ''}$${Math.abs(net).toFixed(2)}
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+
+            container.innerHTML = filterBarHtml + summaryCardsHtml + tableHtml;
+        }
+
+        function renderAdminProductsList() {
             const container = document.getElementById('adminSectionProducts');
             const toolbarHtml = `
                 <div class="rounded-3xl bg-charcoal border border-gold-500/25 p-4 flex flex-wrap items-center justify-between gap-2.5">
@@ -7223,9 +7585,11 @@
                             <button type="button" onclick="duplicateProduct('${escapeAttr(p.id)}')" title="ស្ទួនទំនិញ (Duplicate)" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-300 text-xs font-bold">
                                 Duplicate
                             </button>
-                            <button type="button" onclick="deleteProduct('${escapeAttr(p.id)}')" class="px-3 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 text-rose-300 text-xs font-bold">
-                                លុប
-                            </button>
+                            ${state.adminRole === 'stock' ? '' : `
+                                <button type="button" onclick="deleteProduct('${escapeAttr(p.id)}')" class="px-3 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 text-rose-300 text-xs font-bold">
+                                    លុប
+                                </button>
+                            `}
                         </div>
                     </div>
                 `;
@@ -7574,6 +7938,28 @@
                 state.formImages = [];
                 state.formColors = [];
                 state.formSizes = [];
+            }
+
+            const costSlot = document.getElementById('prodCostPriceSlot');
+            if (costSlot) {
+                if (state.adminRole === 'owner') {
+                    const existingCost = productId && state.ownerCostPriceMap[String(productId)] !== undefined
+                        ? Number(state.ownerCostPriceMap[String(productId)])
+                        : '';
+                    costSlot.innerHTML = `
+                        <div class="p-3 rounded-2xl bg-amber-950/20 border border-gold-500/30">
+                            <label for="prodCostPriceInput" class="block text-xs font-extrabold text-gold-300 mb-1">
+                                🔒 ថ្លៃដើម (Cost Price $) — Owner Only
+                            </label>
+                            <input id="prodCostPriceInput" type="number" step="0.01" min="0"
+                                   value="${existingCost !== '' ? existingCost : ''}"
+                                   placeholder="ឧ. 12.50"
+                                   class="w-full px-3.5 py-2 rounded-xl bg-surface border border-gold-500/40 text-sm text-white focus:outline-none focus:border-gold-400">
+                        </div>
+                    `;
+                } else {
+                    costSlot.innerHTML = '';
+                }
             }
 
             renderFormImagesPreview();
