@@ -1770,7 +1770,6 @@
             MESSAGES: 'aura_decor_messages_v1',
             PROMO_CODE: 'aura_decor_promo_code_v1',
             REVIEWS: 'aura_decor_reviews_v1',
-            STOCK_LOGS: 'aura_decor_stock_logs_v1',
             SAVED_ITEMS: 'aura_decor_saved_items_v1',
             RECENTLY_VIEWED: 'aura_decor_recently_viewed_v1'
         };
@@ -2229,10 +2228,6 @@
                 state.reviews = savedReviews ? JSON.parse(savedReviews) : [];
                 if (!Array.isArray(state.reviews)) state.reviews = [];
 
-                const savedStockLogs = localStorage.getItem(STORAGE_KEYS.STOCK_LOGS);
-                state.stockLogs = savedStockLogs ? JSON.parse(savedStockLogs) : [];
-                if (!Array.isArray(state.stockLogs)) state.stockLogs = [];
-
                 const savedFavs = localStorage.getItem(STORAGE_KEYS.SAVED_ITEMS);
                 state.savedProductIds = savedFavs ? JSON.parse(savedFavs) : [];
                 if (!Array.isArray(state.savedProductIds)) state.savedProductIds = [];
@@ -2386,8 +2381,7 @@
                     description: JSON.stringify({
                         storeIcon: state.storeIcon || DEFAULT_STORE_ICON,
                         banner: state.banner || DEFAULT_BANNER,
-                        reviews: Array.isArray(state.reviews) ? state.reviews : [],
-                        stockLogs: Array.isArray(state.stockLogs) ? state.stockLogs.slice(0, 500) : []
+                        reviews: Array.isArray(state.reviews) ? state.reviews : []
                     }),
                     image_url: state.storeIcon || DEFAULT_STORE_ICON
                 };
@@ -2631,17 +2625,6 @@
                                         updateAdminReviewBadge();
                                         if (state.detailProductId) renderDetailReviewsSection(state.detailProductId);
                                         if (state.activeTab === 'admin' && state.adminTab === 'reviews') renderAdminReviewsSection();
-                                    }
-                                    if (Array.isArray(cfg.stockLogs)) {
-                                        const logMap = new Map();
-                                        [...(state.stockLogs || []), ...cfg.stockLogs].forEach((entry) => {
-                                            if (entry && entry.id) logMap.set(String(entry.id), entry);
-                                        });
-                                        state.stockLogs = Array.from(logMap.values())
-                                            .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0))
-                                            .slice(0, 500);
-                                        saveState(STORAGE_KEYS.STOCK_LOGS, state.stockLogs);
-                                        if (state.activeTab === 'admin' && state.adminTab === 'stocklogs') renderAdminStockLogsSection();
                                     }
                                 }
                             } catch (_) {}
@@ -5314,18 +5297,7 @@
                         const prevStock = Number(targetProd.stock || 0);
                         const nextStock = Math.max(0, prevStock - qty);
                         targetProd.soldCount = getProductSoldCount(targetProd) + qty;
-                        if (!supabaseClient) targetProd.stock = nextStock;
-                        recordStockLog({
-                            productId: targetProd.id,
-                            sku: targetProd.sku,
-                            productName: targetProd.name,
-                            change: -qty,
-                            previousStock: prevStock,
-                            newStock: nextStock,
-                            reason: 'Customer Order',
-                            referenceId: createdOrder.id,
-                            actor: createdOrder.customerName || 'Customer'
-                        });
+                        targetProd.stock = nextStock;
                         soldUpdated = true;
                     }
                 });
@@ -6562,7 +6534,7 @@
             if (tab === 'messages') renderAdminMessagesSection();
             if (tab === 'banner') populateBannerForm();
             if (tab === 'reviews') renderAdminReviewsSection();
-            if (tab === 'stocklogs') renderAdminStockLogsSection();
+            if (tab === 'stocklogs') renderAdminStockLogsSection(true);
             updateMessageBadges();
             updateAdminReviewBadge();
         }
@@ -6765,28 +6737,52 @@
             showToast(`បានលុបកូដ ${upper} រួចរាល់`);
         }
 
-        // ==================== ADMIN STOCK LOGS & EXCEL (CSV) EXPORT ====================
-        function recordStockLog({ productId, sku, productName, change, previousStock, newStock, reason, referenceId = '', actor = 'Admin' }) {
-            const delta = Number(change || 0);
-            if (delta === 0) return;
-            const entry = {
-                id: 'slog-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-                createdAt: new Date().toLocaleString('km-KH'),
-                timestamp: Date.now(),
-                productId: String(productId || ''),
-                sku: String(sku || ''),
-                productName: String(productName || ''),
-                change: delta,
-                previousStock: Number(previousStock || 0),
-                newStock: Number(newStock || 0),
-                reason: String(reason || ''),
-                referenceId: String(referenceId || ''),
-                actor: String(actor || 'Admin')
+        // ==================== ADMIN STOCK LOGS (DIRECT SUPABASE FETCH & EXCEL CSV EXPORT) ====================
+        function mapStockLogRow(row) {
+            const createdRaw = row.created_at || row.createdAt || '';
+            const formattedDate = createdRaw
+                ? new Date(createdRaw).toLocaleString('km-KH')
+                : '';
+            return {
+                id: String(row.id || ''),
+                createdAt: formattedDate || String(createdRaw),
+                productId: String(row.product_id ?? row.productId ?? ''),
+                sku: String(row.sku || ''),
+                productName: String(row.product_name ?? row.productName ?? ''),
+                change: Number(row.change_amount ?? row.change ?? row.delta ?? 0),
+                previousStock: Number(row.previous_stock ?? row.old_stock ?? row.previousStock ?? 0),
+                newStock: Number(row.new_stock ?? row.newStock ?? 0),
+                reason: String(row.reason || 'Stock Update'),
+                referenceId: String(row.reference_id ?? row.order_id ?? row.referenceId ?? ''),
+                actor: String(row.actor || 'System')
             };
-            state.stockLogs = [entry, ...(Array.isArray(state.stockLogs) ? state.stockLogs : [])].slice(0, 500);
-            saveState(STORAGE_KEYS.STOCK_LOGS, state.stockLogs);
-            if (state.activeTab === 'admin' && state.adminTab === 'stocklogs') {
-                renderAdminStockLogsSection();
+        }
+
+        async function loadStockLogsFromSupabase(showFeedback = false) {
+            initSupabaseClient();
+            if (!supabaseClient) {
+                if (showFeedback) showToast('មិនអាចភ្ជាប់ទៅ Supabase បានទេ');
+                return;
+            }
+            try {
+                const { data, error } = await supabaseClient
+                    .from('stock_logs')
+                    .select('*')
+                    .order('created_at', { ascending: false })
+                    .limit(500);
+
+                if (error) {
+                    console.warn('loadStockLogsFromSupabase error:', error);
+                    if (showFeedback) showToast(error.message || 'មិនអាចទាញយក Stock Logs ពី Supabase បានទេ');
+                    return;
+                }
+
+                state.stockLogs = Array.isArray(data) ? data.map(mapStockLogRow) : [];
+                renderAdminStockLogsSection(false);
+                if (showFeedback) showToast('បានធ្វើបច្ចុប្បន្នភាព Stock Logs ពី Supabase រួចរាល់!');
+            } catch (err) {
+                console.warn('loadStockLogsFromSupabase exception:', err);
+                if (showFeedback) showToast('មានបញ្ហាក្នុងការទាញយក Stock Logs');
             }
         }
 
@@ -6795,13 +6791,13 @@
             state.adminStockLogSearch = String(val || '').trim().toLowerCase();
             clearTimeout(adminStockLogSearchDebounceTimer);
             adminStockLogSearchDebounceTimer = setTimeout(() => {
-                renderAdminStockLogsSection();
+                renderAdminStockLogsSection(false);
             }, 200);
         }
 
         function setAdminStockLogTypeFilter(val) {
             state.adminStockLogTypeFilter = val || 'All';
-            renderAdminStockLogsSection();
+            renderAdminStockLogsSection(false);
         }
 
         function getFilteredAdminStockLogs() {
@@ -6860,9 +6856,13 @@
             showToast(`បាន Download ប្រវត្តិស្តុក (CSV) ចំនួន ${rowsToExport.length} ប្រតិបត្តិការរួចរាល់!`);
         }
 
-        function renderAdminStockLogsSection() {
+        function renderAdminStockLogsSection(fetchFromCloud = false) {
             const container = document.getElementById('adminSectionStockLogs');
             if (!container) return;
+
+            if (fetchFromCloud) {
+                loadStockLogsFromSupabase(false);
+            }
 
             const typeOptions = [
                 { key: 'All', label: 'ទាំងអស់ (All)' },
@@ -6881,11 +6881,18 @@
                                    placeholder="ស្វែងរកតាម SKU, ឈ្មោះទំនិញ, មូលហេតុ, ឬលេខ Order (ORD-...)..."
                                    class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-surface border border-zinc-700 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
                         </div>
-                        <button type="button" onclick="downloadStockLogsCsv()"
-                                class="px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300 text-xs font-extrabold flex items-center justify-center gap-1.5 shrink-0 transition">
-                            <i class="fa-solid fa-file-excel"></i>
-                            <span>Export Excel (CSV)</span>
-                        </button>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" onclick="loadStockLogsFromSupabase(true)"
+                                    class="px-3.5 py-2.5 rounded-xl bg-surface hover:bg-zinc-800 border border-gold-500/35 text-gold-300 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                                <i class="fa-solid fa-rotate"></i>
+                                <span>Refresh</span>
+                            </button>
+                            <button type="button" onclick="downloadStockLogsCsv()"
+                                    class="px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                                <i class="fa-solid fa-file-excel"></i>
+                                <span>Export Excel (CSV)</span>
+                            </button>
+                        </div>
                     </div>
                     <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                         ${typeOptions.map((opt) => {
@@ -6909,7 +6916,7 @@
             if (filtered.length === 0) {
                 container.innerHTML = toolbarHtml + `
                     <div class="text-center py-12 px-4 rounded-3xl bg-charcoal border border-zinc-800 text-xs text-zinc-400">
-                        មិនទាន់មានប្រវត្តិកែប្រែស្តុកនៅឡើយទេ
+                        មិនទាន់មានប្រវត្តិកែប្រែស្តុកនៅលើ Supabase ទេ
                     </div>
                 `;
                 return;
@@ -6933,7 +6940,7 @@
                                 ${log.referenceId ? `<span class="px-2 py-0.5 rounded bg-sky-950/70 border border-sky-500/30 text-sky-300 font-mono text-[10px] font-bold">${escapeHtml(log.referenceId)}</span>` : ''}
                             </div>
                             <p class="text-[11px] text-zinc-400">
-                                🕒 ${escapeHtml(log.createdAt || '')} • 👤 ${escapeHtml(log.actor || 'Admin')}
+                                🕒 ${escapeHtml(log.createdAt || '')} • 👤 ${escapeHtml(log.actor || 'System')}
                             </p>
                         </div>
                         <div class="flex items-center gap-3 shrink-0">
@@ -6954,7 +6961,7 @@
             container.innerHTML = toolbarHtml + `<div class="space-y-2.5">${rowsHtml}</div>`;
         }
 
-        function renderAdminProductsList() {
+                function renderAdminProductsList() {
             const container = document.getElementById('adminSectionProducts');
             const toolbarHtml = `
                 <div class="rounded-3xl bg-charcoal border border-gold-500/25 p-4 flex flex-wrap items-center justify-between gap-2.5">
@@ -7352,16 +7359,6 @@
             const actualChange = nextStock - prevStock;
             prod.stock = nextStock;
             if (actualChange !== 0) {
-                recordStockLog({
-                    productId: prod.id,
-                    sku: prod.sku,
-                    productName: prod.name,
-                    change: actualChange,
-                    previousStock: prevStock,
-                    newStock: nextStock,
-                    reason: 'Manual Stock Adjustment',
-                    actor: 'Admin'
-                });
             }
             saveState(STORAGE_KEYS.PRODUCTS, state.products);
             renderAdminProductsList();
@@ -7608,16 +7605,6 @@
                     prod.crossPrice = crossPrice;
                     prod.stock = stock;
                     if (stock !== prevStock) {
-                        recordStockLog({
-                            productId: prod.id,
-                            sku: prod.sku,
-                            productName: prod.name,
-                            change: stock - prevStock,
-                            previousStock: prevStock,
-                            newStock: stock,
-                            reason: 'Product Edited',
-                            actor: 'Admin'
-                        });
                     }
                     prod.soldCount = soldCount;
                     prod.category = category;
@@ -7646,16 +7633,6 @@
                 };
                 state.products.unshift(savedProduct);
                 if (stock > 0) {
-                    recordStockLog({
-                        productId: savedProduct.id,
-                        sku: savedProduct.sku,
-                        productName: savedProduct.name,
-                        change: stock,
-                        previousStock: 0,
-                        newStock: stock,
-                        reason: 'New Product Added',
-                        actor: 'Admin'
-                    });
                 }
             }
 
@@ -8132,17 +8109,6 @@
                         const nextStock = Math.max(0, prevStock - qty);
                         prod.stock = nextStock;
                         prod.soldCount = getProductSoldCount(prod) + qty;
-                        recordStockLog({
-                            productId: prod.id,
-                            sku: prod.sku,
-                            productName: prod.name,
-                            change: -qty,
-                            previousStock: prevStock,
-                            newStock: nextStock,
-                            reason: 'Admin Invoice',
-                            referenceId: createdOrder.id,
-                            actor: 'Admin'
-                        });
                         touchedProducts.push(prod);
                     }
                 }
@@ -8459,17 +8425,6 @@
                         const nextStock = prevStock + qty;
                         prod.stock = nextStock;
                         prod.soldCount = Math.max(0, getProductSoldCount(prod) - qty);
-                        recordStockLog({
-                            productId: prod.id,
-                            sku: prod.sku,
-                            productName: prod.name,
-                            change: qty,
-                            previousStock: prevStock,
-                            newStock: nextStock,
-                            reason: `Order ${newStatus} (Auto-Restock)`,
-                            referenceId: ord.id,
-                            actor: 'Admin'
-                        });
                         touchedProducts.push(prod);
                     }
                 });
@@ -8483,17 +8438,6 @@
                         const nextStock = Math.max(0, prevStock - qty);
                         prod.stock = nextStock;
                         prod.soldCount = getProductSoldCount(prod) + qty;
-                        recordStockLog({
-                            productId: prod.id,
-                            sku: prod.sku,
-                            productName: prod.name,
-                            change: -qty,
-                            previousStock: prevStock,
-                            newStock: nextStock,
-                            reason: `Order Reactivated (${newStatus})`,
-                            referenceId: ord.id,
-                            actor: 'Admin'
-                        });
                         touchedProducts.push(prod);
                     }
                 });
