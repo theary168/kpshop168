@@ -2531,7 +2531,7 @@
             });
         }
 
-        async function upsertProductCloud(product) {
+        async function upsertProductCloud(product, explicitCostPrice = undefined) {
             if (!supabaseClient || !product) return;
             try {
                 const sortIdx = state.products.findIndex((p) => String(p.id) === String(product.id));
@@ -2555,10 +2555,18 @@
                     }),
                     image_url: (product.images && product.images[0]) || ''
                 };
-                if (state.adminRole === 'owner' && state.ownerCostPriceMap[String(product.id)] !== undefined) {
-                    payload.cost_price = Number(state.ownerCostPriceMap[String(product.id)] || 0);
+                if (state.adminRole === 'owner') {
+                    if (explicitCostPrice !== undefined) {
+                        payload.cost_price = Math.max(0, Number(explicitCostPrice) || 0);
+                    } else if (state.ownerCostPriceMap[String(product.id)] !== undefined) {
+                        payload.cost_price = Math.max(0, Number(state.ownerCostPriceMap[String(product.id)]) || 0);
+                    }
                 }
-                await supabaseClient.from('products').upsert(payload, { onConflict: 'id' });
+                const { error } = await supabaseClient.from('products').upsert(payload, { onConflict: 'id' });
+                if (error) {
+                    console.warn('upsertProductCloud error:', error);
+                    showToast(error.message || 'មិនអាចរក្សាទុកទំនិញទៅ Supabase បានទេ');
+                }
             } catch (err) {
                 console.warn('upsertProductCloud error:', err);
             }
@@ -2777,14 +2785,7 @@
                     const productsChanged = JSON.stringify(finalProducts) !== JSON.stringify(state.products);
                     if (productsChanged) {
                         state.products = finalProducts;
-                        if (state.adminRole === 'owner' && savedProduct) {
-                const costInputEl = document.getElementById('prodCostPriceInput');
-                if (costInputEl) {
-                    const parsedCost = Math.max(0, parseFloat(costInputEl.value) || 0);
-                    state.ownerCostPriceMap[String(savedProduct.id)] = parsedCost;
-                }
-            }
-            saveState(STORAGE_KEYS.PRODUCTS, state.products);
+                        saveState(STORAGE_KEYS.PRODUCTS, state.products);
                         ensureSessionProductShuffle(state.products);
                         renderProductsGrid();
                         if (state.activeTab === 'admin' && state.adminTab === 'products') {
@@ -7966,6 +7967,25 @@
             renderFormVariantsList('color');
             renderFormVariantsList('size');
             document.getElementById('productFormModal').classList.remove('hidden');
+
+            if (state.adminRole === 'owner' && productId && supabaseClient) {
+                supabaseClient
+                    .from('products')
+                    .select('cost_price')
+                    .eq('id', String(productId))
+                    .maybeSingle()
+                    .then(({ data, error }) => {
+                        if (error || !data || data.cost_price === undefined || data.cost_price === null) return;
+                        const liveCost = Math.max(0, Number(data.cost_price) || 0);
+                        state.ownerCostPriceMap[String(productId)] = liveCost;
+                        const stillEditingId = document.getElementById('editProductId')?.value;
+                        const costInput = document.getElementById('prodCostPriceInput');
+                        if (costInput && String(stillEditingId) === String(productId)) {
+                            costInput.value = String(liveCost);
+                        }
+                    })
+                    .catch(() => {});
+            }
         }
 
         function addProdVariantOption(kind) {
@@ -8167,12 +8187,21 @@
                 }
             }
 
+            let ownerCostPrice = undefined;
+            if (state.adminRole === 'owner' && savedProduct) {
+                const costPriceInput = document.getElementById('prodCostPriceInput');
+                if (costPriceInput) {
+                    ownerCostPrice = Math.max(0, Number(costPriceInput.value) || 0);
+                    state.ownerCostPriceMap[String(savedProduct.id)] = ownerCostPrice;
+                }
+            }
+
             saveState(STORAGE_KEYS.PRODUCTS, state.products);
             renderProductsGrid();
             renderAdminProductsList();
             closeProductFormModal();
             if (savedProduct) {
-                await upsertProductCloud(savedProduct);
+                await upsertProductCloud(savedProduct, ownerCostPrice);
             }
             showToast('បានរក្សាទុកទំនិញរួចរាល់');
         }
