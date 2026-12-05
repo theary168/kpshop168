@@ -51,6 +51,8 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://ajrygpheedcmeswzvbsw.supabase.co" crossorigin>
+    <link rel="preconnect" href="https://cdn.tailwindcss.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Kantumruy+Pro:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script>
@@ -186,11 +188,59 @@
             scroll-behavior: smooth;
             touch-action: pan-y;
         }
+        /* CLS Prevention: Fixed Aspect Ratios, Reserved Heights & Skeleton Shimmer */
+        .cls-header-reserve {
+            min-height: 112px;
+        }
+        @media (min-width: 768px) {
+            .cls-header-reserve {
+                min-height: 69px;
+            }
+        }
+        .cls-hero-reserve {
+            min-height: 210px;
+        }
+        @media (min-width: 640px) {
+            .cls-hero-reserve {
+                min-height: 230px;
+            }
+        }
+        .cls-product-img-wrap {
+            aspect-ratio: 4 / 5;
+            width: 100%;
+            overflow: hidden;
+        }
+        @media (min-width: 640px) {
+            .cls-product-img-wrap {
+                aspect-ratio: 1 / 1;
+            }
+        }
+        .cls-aspect-square {
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            object-fit: cover;
+        }
+        #detailGalleryTrack {
+            aspect-ratio: 1 / 1;
+            width: 100%;
+        }
+        .gallery-rtl-slide {
+            aspect-ratio: 1 / 1;
+            width: 100%;
+        }
+        @keyframes clsSkeletonPulse {
+            0%, 100% { opacity: 0.45; }
+            50% { opacity: 0.85; }
+        }
+        .cls-skeleton {
+            background: linear-gradient(90deg, #1c1c24 25%, #262632 50%, #1c1c24 75%);
+            animation: clsSkeletonPulse 1.5s ease-in-out infinite;
+        }
     </style>
 </head>
 <body class="min-h-screen bg-obsidian text-zinc-100 pb-24">
     <!-- Top Header -->
-    <header class="sticky top-0 z-30 glass-panel border-b border-gold-500/20">
+    <header class="sticky top-0 z-30 glass-panel border-b border-gold-500/20 cls-header-reserve">
         <div class="max-w-6xl mx-auto px-3 sm:px-4 py-3 flex items-center justify-between gap-3">
             <!-- Brand Logo (Single click = Home, Double click = Admin Login) -->
             <button type="button"
@@ -199,6 +249,8 @@
                     title="ចុចទៅ Home • ចុច ២ ដងដើម្បីចូល Admin"
                     class="flex items-center gap-3 text-left group">
                 <img id="headerBrandLogoImg"
+                     width="44" height="44"
+                     style="aspect-ratio: 1 / 1; object-fit: cover;"
                      src="https://ajrygpheedcmeswzvbsw.supabase.co/storage/v1/object/public/aura-media/banner/1795542701563-3kl36z.jpg"
                      alt="Aura Decor Logo"
                      onerror="handleHeaderLogoError(this)"
@@ -251,8 +303,8 @@
         <!-- HOME / STOREFRONT VIEW -->
         <section id="view-home" class="space-y-5 sm:space-y-6">
             <!-- Hero Banner -->
-            <div id="heroBannerCard" class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-charcoal via-[#1E1A11] to-obsidian border border-gold-500/30 p-5 sm:p-8 shadow-2xl">
-                <img id="heroBannerBgImg" src="" alt="Banner"
+            <div id="heroBannerCard" class="cls-hero-reserve relative overflow-hidden rounded-3xl bg-gradient-to-br from-charcoal via-[#1E1A11] to-obsidian border border-gold-500/30 p-5 sm:p-8 shadow-2xl">
+                <img id="heroBannerBgImg" src="" alt="Banner" width="1200" height="630" style="object-fit: cover; width: 100%; height: 100%;"
                      class="hidden absolute inset-0 w-full h-full object-cover opacity-35 pointer-events-none">
                 <div id="heroBannerOverlay" class="hidden absolute inset-0 bg-gradient-to-r from-obsidian/90 via-obsidian/70 to-transparent pointer-events-none"></div>
 
@@ -325,7 +377,7 @@
 
             <!-- Category Pills + Sort Dropdown -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 flex-1"></div>
+                <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 flex-1 min-h-[38px]"></div>
                 <div class="flex items-center gap-2 shrink-0">
                     <label for="productSortSelect" class="text-[11px] font-bold text-zinc-400 whitespace-nowrap">
                         <i class="fa-solid fa-arrow-down-wide-short text-gold-400 mr-1"></i>តម្រៀប៖
@@ -340,7 +392,105 @@
             </div>
 
             <!-- Product Grid -->
-            <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-5"></div>
+            <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-5 min-h-[520px]">
+                <div class="rounded-2xl bg-charcoal border border-zinc-800/90 overflow-hidden flex flex-col justify-between" aria-hidden="true">
+                    <div>
+                        <div class="cls-product-img-wrap cls-skeleton"></div>
+                        <div class="p-2.5 sm:p-4 space-y-2">
+                            <div class="h-3 w-2/3 rounded bg-zinc-800 cls-skeleton"></div>
+                            <div class="h-4 w-full rounded bg-zinc-800 cls-skeleton"></div>
+                        </div>
+                    </div>
+                    <div class="px-2.5 sm:px-4 pb-3 pt-1 space-y-2">
+                        <div class="h-4 w-1/2 rounded bg-zinc-800 cls-skeleton"></div>
+                        <div class="h-7 w-full rounded-xl bg-zinc-800 cls-skeleton"></div>
+                    </div>
+                </div>                <div class="rounded-2xl bg-charcoal border border-zinc-800/90 overflow-hidden flex flex-col justify-between" aria-hidden="true">
+                    <div>
+                        <div class="cls-product-img-wrap cls-skeleton"></div>
+                        <div class="p-2.5 sm:p-4 space-y-2">
+                            <div class="h-3 w-2/3 rounded bg-zinc-800 cls-skeleton"></div>
+                            <div class="h-4 w-full rounded bg-zinc-800 cls-skeleton"></div>
+                        </div>
+                    </div>
+                    <div class="px-2.5 sm:px-4 pb-3 pt-1 space-y-2">
+                        <div class="h-4 w-1/2 rounded bg-zinc-800 cls-skeleton"></div>
+                        <div class="h-7 w-full rounded-xl bg-zinc-800 cls-skeleton"></div>
+                    </div>
+                </div>                <div class="rounded-2xl bg-charcoal border border-zinc-800/90 overflow-hidden flex flex-col justify-between" aria-hidden="true">
+                    <div>
+                        <div class="cls-product-img-wrap cls-skeleton"></div>
+                        <div class="p-2.5 sm:p-4 space-y-2">
+                            <div class="h-3 w-2/3 rounded bg-zinc-800 cls-skeleton"></div>
+                            <div class="h-4 w-full rounded bg-zinc-800 cls-skeleton"></div>
+                        </div>
+                    </div>
+                    <div class="px-2.5 sm:px-4 pb-3 pt-1 space-y-2">
+                        <div class="h-4 w-1/2 rounded bg-zinc-800 cls-skeleton"></div>
+                        <div class="h-7 w-full rounded-xl bg-zinc-800 cls-skeleton"></div>
+                    </div>
+                </div>                <div class="rounded-2xl bg-charcoal border border-zinc-800/90 overflow-hidden flex flex-col justify-between" aria-hidden="true">
+                    <div>
+                        <div class="cls-product-img-wrap cls-skeleton"></div>
+                        <div class="p-2.5 sm:p-4 space-y-2">
+                            <div class="h-3 w-2/3 rounded bg-zinc-800 cls-skeleton"></div>
+                            <div class="h-4 w-full rounded bg-zinc-800 cls-skeleton"></div>
+                        </div>
+                    </div>
+                    <div class="px-2.5 sm:px-4 pb-3 pt-1 space-y-2">
+                        <div class="h-4 w-1/2 rounded bg-zinc-800 cls-skeleton"></div>
+                        <div class="h-7 w-full rounded-xl bg-zinc-800 cls-skeleton"></div>
+                    </div>
+                </div>                <div class="rounded-2xl bg-charcoal border border-zinc-800/90 overflow-hidden flex flex-col justify-between" aria-hidden="true">
+                    <div>
+                        <div class="cls-product-img-wrap cls-skeleton"></div>
+                        <div class="p-2.5 sm:p-4 space-y-2">
+                            <div class="h-3 w-2/3 rounded bg-zinc-800 cls-skeleton"></div>
+                            <div class="h-4 w-full rounded bg-zinc-800 cls-skeleton"></div>
+                        </div>
+                    </div>
+                    <div class="px-2.5 sm:px-4 pb-3 pt-1 space-y-2">
+                        <div class="h-4 w-1/2 rounded bg-zinc-800 cls-skeleton"></div>
+                        <div class="h-7 w-full rounded-xl bg-zinc-800 cls-skeleton"></div>
+                    </div>
+                </div>                <div class="rounded-2xl bg-charcoal border border-zinc-800/90 overflow-hidden flex flex-col justify-between" aria-hidden="true">
+                    <div>
+                        <div class="cls-product-img-wrap cls-skeleton"></div>
+                        <div class="p-2.5 sm:p-4 space-y-2">
+                            <div class="h-3 w-2/3 rounded bg-zinc-800 cls-skeleton"></div>
+                            <div class="h-4 w-full rounded bg-zinc-800 cls-skeleton"></div>
+                        </div>
+                    </div>
+                    <div class="px-2.5 sm:px-4 pb-3 pt-1 space-y-2">
+                        <div class="h-4 w-1/2 rounded bg-zinc-800 cls-skeleton"></div>
+                        <div class="h-7 w-full rounded-xl bg-zinc-800 cls-skeleton"></div>
+                    </div>
+                </div>                <div class="rounded-2xl bg-charcoal border border-zinc-800/90 overflow-hidden flex flex-col justify-between" aria-hidden="true">
+                    <div>
+                        <div class="cls-product-img-wrap cls-skeleton"></div>
+                        <div class="p-2.5 sm:p-4 space-y-2">
+                            <div class="h-3 w-2/3 rounded bg-zinc-800 cls-skeleton"></div>
+                            <div class="h-4 w-full rounded bg-zinc-800 cls-skeleton"></div>
+                        </div>
+                    </div>
+                    <div class="px-2.5 sm:px-4 pb-3 pt-1 space-y-2">
+                        <div class="h-4 w-1/2 rounded bg-zinc-800 cls-skeleton"></div>
+                        <div class="h-7 w-full rounded-xl bg-zinc-800 cls-skeleton"></div>
+                    </div>
+                </div>                <div class="rounded-2xl bg-charcoal border border-zinc-800/90 overflow-hidden flex flex-col justify-between" aria-hidden="true">
+                    <div>
+                        <div class="cls-product-img-wrap cls-skeleton"></div>
+                        <div class="p-2.5 sm:p-4 space-y-2">
+                            <div class="h-3 w-2/3 rounded bg-zinc-800 cls-skeleton"></div>
+                            <div class="h-4 w-full rounded bg-zinc-800 cls-skeleton"></div>
+                        </div>
+                    </div>
+                    <div class="px-2.5 sm:px-4 pb-3 pt-1 space-y-2">
+                        <div class="h-4 w-1/2 rounded bg-zinc-800 cls-skeleton"></div>
+                        <div class="h-7 w-full rounded-xl bg-zinc-800 cls-skeleton"></div>
+                    </div>
+                </div>
+            </div>
 
             <!-- Empty Storefront State -->
             <div id="emptyProductsBox" class="hidden text-center py-16 px-4 rounded-3xl bg-charcoal border border-zinc-800">
@@ -875,7 +1025,7 @@
                                 <span>ពង្រីករូប</span>
                             </button>
                         </div>
-                        <div id="detailThumbnails" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+                        <div id="detailThumbnails" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 min-h-[60px]"></div>
 
                         <!-- Desktop (md+) Approved Customer Reviews Section -->
                         <div id="detailReviewsSectionDesktop" class="hidden md:block pt-3 border-t border-zinc-800/90 space-y-2.5">
@@ -2033,13 +2183,18 @@
 
         function initApp() {
             try {
+                let hasCachedProducts = false;
                 const savedProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
                 if (savedProducts) {
                     const parsed = JSON.parse(savedProducts);
-                    state.products = Array.isArray(parsed) && parsed.length > 0 ? parsed : [...DEFAULT_PRODUCTS];
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        state.products = parsed;
+                        hasCachedProducts = true;
+                    } else {
+                        state.products = [];
+                    }
                 } else {
-                    state.products = [...DEFAULT_PRODUCTS];
-                    saveState(STORAGE_KEYS.PRODUCTS, state.products);
+                    state.products = [];
                 }
 
                 const savedCart = localStorage.getItem(STORAGE_KEYS.CART);
@@ -2096,9 +2251,11 @@
             renderChatMessages();
             updateMessageBadges();
             updateAdminReviewBadge();
-            ensureSessionProductShuffle(state.products);
             renderCategoryPills();
-            renderProductsGrid();
+            if (state.products.length > 0) {
+                ensureSessionProductShuffle(state.products);
+                renderProductsGrid();
+            }
             renderOrderStatusTabs();
             updateCartBadges();
             updateMeOrderBadge();
@@ -2111,6 +2268,12 @@
             }
 
             syncFromSupabase().finally(() => {
+                if (state.products.length === 0) {
+                    state.products = [...DEFAULT_PRODUCTS];
+                    saveState(STORAGE_KEYS.PRODUCTS, state.products);
+                    ensureSessionProductShuffle(state.products);
+                    renderProductsGrid();
+                }
                 checkAdminRouteFromLocation();
                 checkSharedProductFromUrl();
             });
@@ -2809,8 +2972,10 @@
                     <div onclick="openProductDetail('${escapeAttr(p.id)}')"
                          class="group cursor-pointer rounded-2xl bg-charcoal hover:bg-surface border border-zinc-800/90 hover:border-gold-500/40 overflow-hidden flex flex-col justify-between transition shadow-lg">
                         <div>
-                            <div class="relative aspect-[4/5] sm:aspect-square bg-surface overflow-hidden">
+                            <div class="cls-product-img-wrap relative bg-surface overflow-hidden">
                                 <img src="${escapeAttr(mainImg)}" alt="${escapeAttr(p.name)}"
+                                     width="600" height="600" decoding="async"
+                                     style="width: 100%; height: 100%; object-fit: cover;"
                                      onerror="this.src='https://placehold.co/600x600/1c1c24/e5be52?text=Aura+Decor'"
                                      class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                                 <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full border text-[10px] font-bold ${statusBadgeCls}">
@@ -2923,6 +3088,8 @@
             trackEl.innerHTML = detailGalleryImages.map((src, idx) => `
                 <div class="gallery-rtl-slide aspect-square bg-surface flex items-center justify-center" data-slide-idx="${idx}">
                     <img src="${escapeAttr(src)}" alt="${escapeAttr(prod.name)} ${idx + 1}"
+                         width="600" height="600" decoding="async"
+                         style="width: 100%; height: 100%; aspect-ratio: 1 / 1; object-fit: cover;"
                          onclick="openZoomLightbox('${escapeAttr(src)}')"
                          onerror="this.src='https://placehold.co/600x600/1c1c24/e5be52?text=Aura+Decor'"
                          class="w-full h-full object-cover cursor-zoom-in">
