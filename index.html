@@ -674,6 +674,21 @@
                 </div>
                 <div id="meSavedItemsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
             </div>
+
+            <!-- RECENTLY VIEWED / FREQUENTLY CHECKED PRODUCTS -->
+            <div id="meRecentlyViewedSection" class="rounded-3xl bg-charcoal border border-gold-500/20 p-4 sm:p-5 space-y-3">
+                <div class="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-eye text-gold-400 text-sm"></i>
+                        <h3 class="text-sm font-extrabold text-white">ទំនិញដែលបានមើលថ្មីៗ (Recently Viewed)</h3>
+                    </div>
+                    <button type="button" id="clearRecentlyViewedBtn" onclick="clearRecentlyViewedProducts()"
+                            class="hidden text-[11px] font-bold text-zinc-400 hover:text-rose-400 transition">
+                        សម្អាត
+                    </button>
+                </div>
+                <div id="meRecentlyViewedGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3"></div>
+            </div>
         </section>
 
         <!-- ADMIN PANEL VIEW -->
@@ -1600,7 +1615,8 @@
             PROMO_CODE: 'aura_decor_promo_code_v1',
             REVIEWS: 'aura_decor_reviews_v1',
             STOCK_LOGS: 'aura_decor_stock_logs_v1',
-            SAVED_ITEMS: 'aura_decor_saved_items_v1'
+            SAVED_ITEMS: 'aura_decor_saved_items_v1',
+            RECENTLY_VIEWED: 'aura_decor_recently_viewed_v1'
         };
 
         const DEFAULT_BANNER = {
@@ -1674,6 +1690,7 @@
             stockLogs: [],
             savedProductIds: [],
             meWishlistOpen: false,
+            recentlyViewed: [],
             adminStockLogSearch: '',
             adminStockLogTypeFilter: 'All',
             banner: { ...DEFAULT_BANNER },
@@ -1691,7 +1708,7 @@
             adminTab: 'products',
             adminOrderSearch: '',
             adminOrderStatusFilter: 'All',
-            orderStatusFilter: 'All',
+            orderStatusFilter: null,
             detailProductId: null,
             detailQty: 1,
             detailSelectedColor: '',
@@ -2064,6 +2081,10 @@
                 const savedFavs = localStorage.getItem(STORAGE_KEYS.SAVED_ITEMS);
                 state.savedProductIds = savedFavs ? JSON.parse(savedFavs) : [];
                 if (!Array.isArray(state.savedProductIds)) state.savedProductIds = [];
+
+                const savedRecent = localStorage.getItem(STORAGE_KEYS.RECENTLY_VIEWED);
+                state.recentlyViewed = savedRecent ? JSON.parse(savedRecent) : [];
+                if (!Array.isArray(state.recentlyViewed)) state.recentlyViewed = [];
             } catch (err) {
                 console.error('Error loading local storage:', err);
                 state.products = [...DEFAULT_PRODUCTS];
@@ -2639,6 +2660,7 @@
                 renderCartView();
             } else if (tab === 'me') {
                 state.meWishlistOpen = false;
+                state.orderStatusFilter = null;
                 syncFromSupabase();
                 renderOrderStatusTabs();
                 renderCustomerOrdersView();
@@ -2846,6 +2868,7 @@
         function openProductDetail(productId) {
             const prod = state.products.find((p) => p.id === productId);
             if (!prod) return;
+            recordProductView(prod.id);
 
             state.detailProductId = prod.id;
             state.detailQty = 1;
@@ -4040,6 +4063,91 @@
             if (state.activeTab === 'me') {
                 renderMeSavedItemsSection();
             }
+        }
+
+        function recordProductView(productId) {
+            const pid = String(productId || '');
+            if (!pid) return;
+            if (!Array.isArray(state.recentlyViewed)) state.recentlyViewed = [];
+            const idx = state.recentlyViewed.findIndex((entry) => String(entry.id) === pid);
+            if (idx >= 0) {
+                const existing = state.recentlyViewed[idx];
+                state.recentlyViewed.splice(idx, 1);
+                state.recentlyViewed.unshift({
+                    id: pid,
+                    count: Math.max(1, Number(existing.count || 1)) + 1,
+                    lastViewedAt: Date.now()
+                });
+            } else {
+                state.recentlyViewed.unshift({
+                    id: pid,
+                    count: 1,
+                    lastViewedAt: Date.now()
+                });
+            }
+            state.recentlyViewed = state.recentlyViewed.slice(0, 12);
+            saveState(STORAGE_KEYS.RECENTLY_VIEWED, state.recentlyViewed);
+            if (state.activeTab === 'me') {
+                renderMeRecentlyViewedSection();
+            }
+        }
+
+        function clearRecentlyViewedProducts() {
+            state.recentlyViewed = [];
+            saveState(STORAGE_KEYS.RECENTLY_VIEWED, []);
+            renderMeRecentlyViewedSection();
+        }
+
+        function renderMeRecentlyViewedSection() {
+            const gridEl = document.getElementById('meRecentlyViewedGrid');
+            const clearBtn = document.getElementById('clearRecentlyViewedBtn');
+            if (!gridEl) return;
+
+            const items = (state.recentlyViewed || [])
+                .map((entry) => {
+                    const prod = state.products.find((p) => String(p.id) === String(entry.id));
+                    return prod ? { prod, count: Number(entry.count || 1) } : null;
+                })
+                .filter(Boolean);
+
+            if (clearBtn) clearBtn.classList.toggle('hidden', items.length === 0);
+
+            if (items.length === 0) {
+                gridEl.innerHTML = `
+                    <div class="col-span-2 sm:col-span-3 lg:col-span-4 text-center py-6 px-4 rounded-2xl bg-surface/50 border border-zinc-800/80 space-y-1.5">
+                        <i class="fa-regular fa-eye text-xl text-zinc-600"></i>
+                        <p class="text-xs font-bold text-zinc-400">មិនទាន់មានទំនិញដែលបានចូលមើលនៅឡើយទេ</p>
+                    </div>
+                `;
+                return;
+            }
+
+            gridEl.innerHTML = items.map(({ prod, count }) => {
+                const img = (prod.images && prod.images[0]) || 'https://placehold.co/300x300/1c1c24/e5be52?text=Aura';
+                return `
+                    <div onclick="openProductDetail('${escapeAttr(prod.id)}')"
+                         class="cursor-pointer rounded-2xl bg-surface/80 hover:bg-surface border border-zinc-800 hover:border-gold-500/40 overflow-hidden flex flex-col justify-between transition">
+                        <div class="relative aspect-square bg-charcoal overflow-hidden">
+                            <img src="${escapeAttr(img)}" alt="${escapeAttr(prod.name)}"
+                                 onerror="this.src='https://placehold.co/300x300/1c1c24/e5be52?text=Aura'"
+                                 class="w-full h-full object-cover">
+                            ${count > 1 ? `<span class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-obsidian/85 border border-gold-500/35 text-gold-300 text-[9px] font-extrabold">មើល ${count} ដង</span>` : ''}
+                        </div>
+                        <div class="p-2.5 space-y-1">
+                            <p class="text-[10px] font-bold text-zinc-400 truncate">${escapeHtml(prod.sku || '')}</p>
+                            <h4 class="text-xs font-bold text-white line-clamp-1">${escapeHtml(prod.name)}</h4>
+                            <div class="flex items-center justify-between gap-1 pt-0.5">
+                                <span class="text-xs font-extrabold text-gold-400">$${Number(prod.price || 0).toFixed(2)}</span>
+                                <button type="button" onclick="event.stopPropagation(); quickAddToCart('${escapeAttr(prod.id)}')"
+                                        title="ដាក់ចូលកន្ត្រក"
+                                        class="px-2 py-1 rounded-lg bg-gold-500/20 hover:bg-gold-500 hover:text-obsidian border border-gold-500/30 text-gold-300 text-[10px] font-extrabold transition">
+                                    <i class="fa-solid fa-cart-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
         function toggleMeWishlistSection(forceState) {
@@ -5768,7 +5876,7 @@
         }
 
         function selectOrderStatusFilter(statusKey) {
-            state.orderStatusFilter = statusKey;
+            state.orderStatusFilter = (state.orderStatusFilter === statusKey) ? null : statusKey;
             renderOrderStatusTabs();
             renderCustomerOrdersView();
         }
@@ -5936,6 +6044,7 @@
         function renderCustomerOrdersView() {
             updateVipRewardsButton();
             renderMeSavedItemsSection();
+            renderMeRecentlyViewedSection();
             const countBoxEl = document.getElementById('meOrderCountBox');
             const countEl = document.getElementById('meOrderCount');
             const listEl = document.getElementById('customerOrdersList');
@@ -5945,9 +6054,6 @@
             const uncompletedCount = myOrders.filter(
                 (ord) => !['Completed', 'Cancelled'].includes(normalizeOrderStatusKey(ord.status))
             ).length;
-            const filteredOrders = state.orderStatusFilter === 'All'
-                ? myOrders
-                : myOrders.filter((ord) => normalizeOrderStatusKey(ord.status) === state.orderStatusFilter);
 
             if (countEl) countEl.textContent = String(uncompletedCount);
             if (countBoxEl) countBoxEl.classList.toggle('hidden', uncompletedCount === 0);
@@ -5956,6 +6062,20 @@
                     ? `អតិថិជន៖ ${state.customerProfile.name} • ${state.customerProfile.phone || ''}`
                     : 'រក្សាទុកស្វ័យប្រវត្តិលើឧបករណ៍របស់លោកអ្នកសម្រាប់ការទិញលើកក្រោយៗ';
             }
+
+            if (!state.orderStatusFilter) {
+                if (listEl) {
+                    listEl.classList.add('hidden');
+                    listEl.innerHTML = '';
+                }
+                return;
+            }
+
+            if (listEl) listEl.classList.remove('hidden');
+
+            const filteredOrders = state.orderStatusFilter === 'All'
+                ? myOrders
+                : myOrders.filter((ord) => normalizeOrderStatusKey(ord.status) === state.orderStatusFilter);
 
             if (filteredOrders.length === 0) {
                 const filterLabel = state.orderStatusFilter === 'All' ? '' : `ក្នុងស្ថានភាព «${state.orderStatusFilter}» `;
