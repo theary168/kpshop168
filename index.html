@@ -48,13 +48,14 @@
 
     <!-- Load Tailwind CSS and Supabase v2 SDK -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://ajrygpheedcmeswzvbsw.supabase.co" crossorigin>
     <link rel="preconnect" href="https://cdn.tailwindcss.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Kantumruy+Pro:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
     <script>
         window.FALLBACK_SVG_ICON = 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2732%27 fill=%27%2314141A%27/%3E%3Cpath fill=%27%23E5BE52%27 d=%27M12 44l4-22 12 10 4-14 4 14 12-10 4 22H12zm0 5h40v5H12v-5z%27/%3E%3C/svg%3E';
         window.handleHeaderLogoError = function (imgEl) {
@@ -250,6 +251,7 @@
                     class="flex items-center gap-3 text-left group">
                 <img id="headerBrandLogoImg"
                      width="44" height="44"
+                     fetchpriority="high" loading="eager" decoding="async"
                      style="aspect-ratio: 1 / 1; object-fit: cover;"
                      src="https://ajrygpheedcmeswzvbsw.supabase.co/storage/v1/object/public/aura-media/banner/1795542701563-3kl36z.jpg"
                      alt="Aura Decor Logo"
@@ -304,7 +306,7 @@
         <section id="view-home" class="space-y-5 sm:space-y-6">
             <!-- Hero Banner -->
             <div id="heroBannerCard" class="cls-hero-reserve relative overflow-hidden rounded-3xl bg-gradient-to-br from-charcoal via-[#1E1A11] to-obsidian border border-gold-500/30 p-5 sm:p-8 shadow-2xl">
-                <img id="heroBannerBgImg" src="" alt="Banner" width="1200" height="630" style="object-fit: cover; width: 100%; height: 100%;"
+                <img id="heroBannerBgImg" src="" alt="Banner" width="1200" height="630" fetchpriority="high" loading="eager" decoding="async" style="object-fit: cover; width: 100%; height: 100%;"
                      class="hidden absolute inset-0 w-full h-full object-cover opacity-35 pointer-events-none">
                 <div id="heroBannerOverlay" class="hidden absolute inset-0 bg-gradient-to-r from-obsidian/90 via-obsidian/70 to-transparent pointer-events-none"></div>
 
@@ -1746,12 +1748,16 @@
         // Promo codes are stored & validated securely in Supabase (promo_codes table + RPC).
 
         let supabaseClient = null;
-        try {
-            if (window.supabase && typeof window.supabase.createClient === 'function') {
-                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        function initSupabaseClient() {
+            if (supabaseClient) return supabaseClient;
+            try {
+                if (window.supabase && typeof window.supabase.createClient === 'function') {
+                    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                }
+            } catch (err) {
+                console.warn('Supabase client init warning:', err);
             }
-        } catch (err) {
-            console.warn('Supabase client init warning:', err);
+            return supabaseClient;
         }
 
         const STORAGE_KEYS = {
@@ -2183,18 +2189,12 @@
 
         function initApp() {
             try {
-                let hasCachedProducts = false;
                 const savedProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
                 if (savedProducts) {
                     const parsed = JSON.parse(savedProducts);
-                    if (Array.isArray(parsed) && parsed.length > 0) {
-                        state.products = parsed;
-                        hasCachedProducts = true;
-                    } else {
-                        state.products = [];
-                    }
+                    state.products = (Array.isArray(parsed) && parsed.length > 0) ? parsed : [...DEFAULT_PRODUCTS];
                 } else {
-                    state.products = [];
+                    state.products = [...DEFAULT_PRODUCTS];
                 }
 
                 const savedCart = localStorage.getItem(STORAGE_KEYS.CART);
@@ -2252,31 +2252,30 @@
             updateMessageBadges();
             updateAdminReviewBadge();
             renderCategoryPills();
-            if (state.products.length > 0) {
-                ensureSessionProductShuffle(state.products);
-                renderProductsGrid();
-            }
+            ensureSessionProductShuffle(state.products);
+            renderProductsGrid();
             renderOrderStatusTabs();
             updateCartBadges();
             updateMeOrderBadge();
 
-            if (supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.onAuthStateChange === 'function') {
-                supabaseClient.auth.onAuthStateChange((_event, session) => {
-                    state.adminAuthenticated = Boolean(session && session.user);
-                    syncAdminHeaderButtonVisibility();
-                });
-            }
-
-            syncFromSupabase().finally(() => {
-                if (state.products.length === 0) {
-                    state.products = [...DEFAULT_PRODUCTS];
-                    saveState(STORAGE_KEYS.PRODUCTS, state.products);
-                    ensureSessionProductShuffle(state.products);
-                    renderProductsGrid();
+            const runBackgroundSync = () => {
+                initSupabaseClient();
+                if (supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.onAuthStateChange === 'function') {
+                    supabaseClient.auth.onAuthStateChange((_event, session) => {
+                        state.adminAuthenticated = Boolean(session && session.user);
+                        syncAdminHeaderButtonVisibility();
+                    });
                 }
-                checkAdminRouteFromLocation();
-                checkSharedProductFromUrl();
-            });
+                syncFromSupabase().finally(() => {
+                    checkAdminRouteFromLocation();
+                    checkSharedProductFromUrl();
+                });
+            };
+            if (typeof requestAnimationFrame === 'function') {
+                requestAnimationFrame(() => setTimeout(runBackgroundSync, 0));
+            } else {
+                setTimeout(runBackgroundSync, 0);
+            }
             window.addEventListener('hashchange', checkAdminRouteFromLocation);
             window.addEventListener('popstate', checkAdminRouteFromLocation);
         }
@@ -2600,15 +2599,18 @@
                             try {
                                 const cfg = JSON.parse(row.description);
                                 if (cfg && typeof cfg === 'object') {
-                                    if (cfg.storeIcon) {
+                                    if (cfg.storeIcon && cfg.storeIcon !== state.storeIcon) {
                                         state.storeIcon = cfg.storeIcon;
                                         saveState(STORAGE_KEYS.STORE_ICON, state.storeIcon);
                                         applyStoreIconToDOM();
                                     }
                                     if (cfg.banner && typeof cfg.banner === 'object') {
-                                        state.banner = { ...DEFAULT_BANNER, ...cfg.banner };
-                                        saveState(STORAGE_KEYS.BANNER, state.banner);
-                                        applyBannerToDOM();
+                                        const nextBanner = { ...DEFAULT_BANNER, ...cfg.banner };
+                                        if (JSON.stringify(nextBanner) !== JSON.stringify(state.banner)) {
+                                            state.banner = nextBanner;
+                                            saveState(STORAGE_KEYS.BANNER, state.banner);
+                                            applyBannerToDOM();
+                                        }
                                     }
 
                                     if (Array.isArray(cfg.reviews)) {
@@ -2715,15 +2717,17 @@
                         return 0;
                     });
 
-                    state.products = mappedProducts.map(({ _sortOrder, ...rest }) => rest);
-                    if (state.products.length === 0) {
-                        state.products = [...DEFAULT_PRODUCTS];
-                    }
-                    saveState(STORAGE_KEYS.PRODUCTS, state.products);
-                    ensureSessionProductShuffle(state.products);
-                    renderProductsGrid();
-                    if (state.activeTab === 'admin' && state.adminTab === 'products') {
-                        renderAdminProductsList();
+                    const nextProducts = mappedProducts.map(({ _sortOrder, ...rest }) => rest);
+                    const finalProducts = nextProducts.length > 0 ? nextProducts : [...DEFAULT_PRODUCTS];
+                    const productsChanged = JSON.stringify(finalProducts) !== JSON.stringify(state.products);
+                    if (productsChanged) {
+                        state.products = finalProducts;
+                        saveState(STORAGE_KEYS.PRODUCTS, state.products);
+                        ensureSessionProductShuffle(state.products);
+                        renderProductsGrid();
+                        if (state.activeTab === 'admin' && state.adminTab === 'products') {
+                            renderAdminProductsList();
+                        }
                     }
                 }
 
@@ -3006,6 +3010,8 @@
                             <div class="cls-product-img-wrap relative bg-surface overflow-hidden">
                                 <img src="${escapeAttr(mainImg)}" alt="${escapeAttr(p.name)}"
                                      width="600" height="600" decoding="async"
+                                     loading="${index < 4 ? 'eager' : 'lazy'}"
+                                     fetchpriority="${index < 4 ? 'high' : 'low'}"
                                      style="width: 100%; height: 100%; object-fit: cover;"
                                      onerror="this.src='https://placehold.co/600x600/1c1c24/e5be52?text=Aura+Decor'"
                                      class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
