@@ -631,6 +631,12 @@
                                 <p id="vipRewardsBtnText" class="text-xs sm:text-sm font-extrabold text-[#D4AF37] tracking-wide leading-tight">VIP Rewards</p>
                             </div>
                         </button>
+                        <button type="button" id="meWishlistToggleBtn" onclick="toggleMeWishlistSection()"
+                                class="relative px-3.5 py-2.5 rounded-2xl bg-surface hover:bg-zinc-800 border border-gold-500/25 text-zinc-200 text-xs font-extrabold flex items-center gap-2 transition active:scale-95">
+                            <i class="fa-solid fa-heart text-rose-400"></i>
+                            <span>Wishlist</span>
+                            <span id="meWishlistBtnBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 text-[10px] font-extrabold">0</span>
+                        </button>
                         <div id="meOrderCountBox" class="hidden px-4 py-2 rounded-2xl bg-surface border border-zinc-800 text-center">
                             <p class="text-[10px] text-zinc-400">ចំនួន Order</p>
                             <p id="meOrderCount" class="text-sm font-extrabold text-gold-300">0</p>
@@ -651,6 +657,23 @@
                 <div id="orderStatusTabs" class="grid grid-cols-3 sm:grid-cols-5 gap-2 pt-1"></div>
             </div>
             <div id="customerOrdersList" class="space-y-3"></div>
+
+            <!-- SAVED ITEMS / WISHLIST SECTION (Revealed only when clicking Wishlist button) -->
+            <div id="meSavedItemsSection" class="hidden rounded-3xl bg-charcoal border border-gold-500/25 p-4 sm:p-5 space-y-3">
+                <div class="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-heart text-rose-400 text-sm"></i>
+                        <h3 class="text-sm font-extrabold text-white">ទំនិញដែលបានរក្សាទុក (Wishlist)</h3>
+                        <span id="meSavedItemsCount" class="px-2 py-0.5 rounded-full bg-gold-500/15 border border-gold-500/30 text-gold-300 text-[11px] font-extrabold">0</span>
+                    </div>
+                    <button type="button" onclick="toggleMeWishlistSection(false)"
+                            title="បិទ Wishlist"
+                            class="w-7 h-7 rounded-full bg-surface hover:bg-zinc-700 text-zinc-300 text-xs flex items-center justify-center transition">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div id="meSavedItemsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
         </section>
 
         <!-- ADMIN PANEL VIEW -->
@@ -801,11 +824,25 @@
          onclick="if(event.target === this) closeProductDetailModal()"
          class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm overscroll-none flex items-end sm:items-center justify-center p-0 sm:p-5">
         <div class="bg-charcoal border border-gold-500/30 rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl">
-            <div class="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800 shrink-0">
-                <span class="text-xs font-extrabold text-gold-300 uppercase tracking-wider">Digital Menu &amp; ព័ត៌មានលម្អិត</span>
-                <button type="button" onclick="closeProductDetailModal()" class="w-8 h-8 rounded-full bg-surface hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+            <div class="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-zinc-800 shrink-0">
+                <span class="text-xs font-extrabold text-gold-300 uppercase tracking-wider truncate">Digital Menu &amp; ព័ត៌មានលម្អិត</span>
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button type="button" id="detailSaveFavoriteBtn" onclick="toggleCurrentDetailSaved()"
+                            title="រក្សាទុកទំនិញ (Save Item)"
+                            class="px-2.5 sm:px-3 h-8 rounded-full bg-surface hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-xs font-bold flex items-center gap-1.5 transition">
+                        <i id="detailSaveFavoriteIcon" class="fa-regular fa-heart"></i>
+                        <span id="detailSaveFavoriteLabel" class="hidden sm:inline">Save</span>
+                    </button>
+                    <button type="button" id="detailShareLinkBtn" onclick="shareOrCopyDetailProductLink()"
+                            title="ចម្លងលីងដើម្បីចែករំលែក (Share / Copy Link)"
+                            class="px-2.5 sm:px-3 h-8 rounded-full bg-surface hover:bg-zinc-800 border border-gold-500/35 text-gold-300 text-xs font-bold flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-share-nodes"></i>
+                        <span class="hidden sm:inline">Share</span>
+                    </button>
+                    <button type="button" onclick="closeProductDetailModal()" class="w-8 h-8 rounded-full bg-surface hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
             </div>
 
             <!-- Scrollable Content Area (Images, Title, Description, Reviews, Variants & Qty) -->
@@ -1562,7 +1599,8 @@
             MESSAGES: 'aura_decor_messages_v1',
             PROMO_CODE: 'aura_decor_promo_code_v1',
             REVIEWS: 'aura_decor_reviews_v1',
-            STOCK_LOGS: 'aura_decor_stock_logs_v1'
+            STOCK_LOGS: 'aura_decor_stock_logs_v1',
+            SAVED_ITEMS: 'aura_decor_saved_items_v1'
         };
 
         const DEFAULT_BANNER = {
@@ -1634,6 +1672,8 @@
             messages: [],
             reviews: [],
             stockLogs: [],
+            savedProductIds: [],
+            meWishlistOpen: false,
             adminStockLogSearch: '',
             adminStockLogTypeFilter: 'All',
             banner: { ...DEFAULT_BANNER },
@@ -2020,6 +2060,10 @@
                 const savedStockLogs = localStorage.getItem(STORAGE_KEYS.STOCK_LOGS);
                 state.stockLogs = savedStockLogs ? JSON.parse(savedStockLogs) : [];
                 if (!Array.isArray(state.stockLogs)) state.stockLogs = [];
+
+                const savedFavs = localStorage.getItem(STORAGE_KEYS.SAVED_ITEMS);
+                state.savedProductIds = savedFavs ? JSON.parse(savedFavs) : [];
+                if (!Array.isArray(state.savedProductIds)) state.savedProductIds = [];
             } catch (err) {
                 console.error('Error loading local storage:', err);
                 state.products = [...DEFAULT_PRODUCTS];
@@ -2594,6 +2638,7 @@
                 prefillCustomerCheckoutForm();
                 renderCartView();
             } else if (tab === 'me') {
+                state.meWishlistOpen = false;
                 syncFromSupabase();
                 renderOrderStatusTabs();
                 renderCustomerOrdersView();
@@ -2868,6 +2913,7 @@
             renderDetailThumbnails();
             renderDetailReviewsSection(prod.id);
             updateDetailFloatingChatLinks(prod);
+            updateDetailSaveButtonState(prod.id);
             lockBodyScroll();
             const scrollBody = document.getElementById('detailModalScrollBody');
             if (scrollBody) scrollBody.scrollTop = 0;
@@ -3899,6 +3945,187 @@
             } catch (_) {
                 return window.location.href;
             }
+        }
+
+        async function shareOrCopyDetailProductLink() {
+            const prod = state.products.find((p) => String(p.id) === String(state.detailProductId));
+            if (!prod) return;
+            const link = buildProductShareLink(prod);
+            const shareTitle = `${prod.name} — Aura Decor`;
+            const shareText = `មើលទំនិញនេះនៅ Aura Decor៖ ${prod.name} ($${Number(prod.price || 0).toFixed(2)})`;
+
+            let copied = false;
+            try {
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    await navigator.clipboard.writeText(link);
+                    copied = true;
+                }
+            } catch (_) {}
+
+            if (!copied) {
+                try {
+                    const ta = document.createElement('textarea');
+                    ta.value = link;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    copied = true;
+                } catch (_) {}
+            }
+
+            if (navigator.share && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '')) {
+                try {
+                    await navigator.share({ title: shareTitle, text: shareText, url: link });
+                    return;
+                } catch (_) {}
+            }
+
+            if (copied) {
+                showToast('បានចម្លងលីងទំនិញរួចរាល់! អាចផ្ញើឱ្យមិត្តភក្តិបាន 🔗');
+            } else {
+                showToast(`លីងទំនិញ៖ ${link}`);
+            }
+        }
+
+        function isProductSaved(productId) {
+            const pid = String(productId || '');
+            return Array.isArray(state.savedProductIds) && state.savedProductIds.some((id) => String(id) === pid);
+        }
+
+        function updateDetailSaveButtonState(productId) {
+            const btn = document.getElementById('detailSaveFavoriteBtn');
+            const icon = document.getElementById('detailSaveFavoriteIcon');
+            const label = document.getElementById('detailSaveFavoriteLabel');
+            if (!btn || !icon || !label) return;
+
+            const saved = isProductSaved(productId);
+            if (saved) {
+                btn.className = 'px-2.5 sm:px-3 h-8 rounded-full bg-rose-950/80 hover:bg-rose-900/80 border border-rose-500/50 text-rose-300 text-xs font-extrabold flex items-center gap-1.5 transition';
+                icon.className = 'fa-solid fa-heart text-rose-400';
+                label.textContent = 'Saved';
+            } else {
+                btn.className = 'px-2.5 sm:px-3 h-8 rounded-full bg-surface hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-xs font-bold flex items-center gap-1.5 transition';
+                icon.className = 'fa-regular fa-heart';
+                label.textContent = 'Save';
+            }
+        }
+
+        function toggleCurrentDetailSaved() {
+            if (!state.detailProductId) return;
+            toggleSavedProduct(state.detailProductId);
+        }
+
+        function toggleSavedProduct(productId) {
+            const pid = String(productId || '');
+            if (!pid) return;
+            if (!Array.isArray(state.savedProductIds)) state.savedProductIds = [];
+
+            const idx = state.savedProductIds.findIndex((id) => String(id) === pid);
+            const prod = state.products.find((p) => String(p.id) === pid);
+            if (idx >= 0) {
+                state.savedProductIds.splice(idx, 1);
+                showToast(`បានដក «${prod ? prod.name : 'ទំនិញ'}» ចេញពីបញ្ជីរក្សាទុក`);
+            } else {
+                state.savedProductIds.unshift(pid);
+                showToast(`បានរក្សាទុក «${prod ? prod.name : 'ទំនិញ'}» ចូលក្នុង Saved Items ❤️`);
+            }
+
+            saveState(STORAGE_KEYS.SAVED_ITEMS, state.savedProductIds);
+            if (state.detailProductId && String(state.detailProductId) === pid) {
+                updateDetailSaveButtonState(pid);
+            }
+            if (state.activeTab === 'me') {
+                renderMeSavedItemsSection();
+            }
+        }
+
+        function toggleMeWishlistSection(forceState) {
+            state.meWishlistOpen = typeof forceState === 'boolean' ? forceState : !state.meWishlistOpen;
+            renderMeSavedItemsSection();
+            if (state.meWishlistOpen) {
+                const sec = document.getElementById('meSavedItemsSection');
+                if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        function renderMeSavedItemsSection() {
+            const secEl = document.getElementById('meSavedItemsSection');
+            const toggleBtn = document.getElementById('meWishlistToggleBtn');
+            const btnBadge = document.getElementById('meWishlistBtnBadge');
+            const countEl = document.getElementById('meSavedItemsCount');
+            const gridEl = document.getElementById('meSavedItemsGrid');
+            if (!gridEl) return;
+
+            const savedProds = (state.savedProductIds || [])
+                .map((id) => state.products.find((p) => String(p.id) === String(id)))
+                .filter(Boolean);
+
+            if (countEl) countEl.textContent = String(savedProds.length);
+            if (btnBadge) {
+                btnBadge.textContent = String(savedProds.length);
+                btnBadge.classList.toggle('hidden', savedProds.length === 0);
+            }
+            if (secEl) {
+                secEl.classList.toggle('hidden', !state.meWishlistOpen);
+            }
+            if (toggleBtn) {
+                toggleBtn.className = state.meWishlistOpen
+                    ? 'relative px-3.5 py-2.5 rounded-2xl bg-gold-500/15 border border-gold-400 text-gold-300 text-xs font-extrabold flex items-center gap-2 transition active:scale-95'
+                    : 'relative px-3.5 py-2.5 rounded-2xl bg-surface hover:bg-zinc-800 border border-gold-500/25 text-zinc-200 text-xs font-extrabold flex items-center gap-2 transition active:scale-95';
+            }
+            if (!state.meWishlistOpen) return;
+
+            if (savedProds.length === 0) {
+                gridEl.innerHTML = `
+                    <div class="sm:col-span-2 text-center py-8 px-4 rounded-2xl bg-surface/60 border border-zinc-800 space-y-2">
+                        <i class="fa-regular fa-heart text-2xl text-zinc-600"></i>
+                        <p class="text-xs font-bold text-zinc-300">មិនទាន់មានទំនិញដែលបានរក្សាទុកនៅឡើយទេ</p>
+                        <p class="text-[11px] text-zinc-500">ចុចប៊ូតុង Save (បេះដូង) លើទំនិញណាមួយដើម្បីទុកមើលពេលក្រោយ។</p>
+                        <button type="button" onclick="switchTab('home')"
+                                class="mt-1 px-4 py-1.5 rounded-xl bg-gold-500/20 hover:bg-gold-500/30 border border-gold-500/40 text-gold-300 text-xs font-extrabold transition">
+                            ទៅមើលទំនិញ
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            gridEl.innerHTML = savedProds.map((p) => {
+                const img = (p.images && p.images[0]) || 'https://placehold.co/200x200/1c1c24/e5be52?text=Aura';
+                const statusLabel = normalizeProductStatus(p.status, p.stock);
+                const statusCls = getProductStatusBadgeClasses(statusLabel);
+                return `
+                    <div onclick="openProductDetail('${escapeAttr(p.id)}')"
+                         class="cursor-pointer p-3 rounded-2xl bg-surface/80 hover:bg-surface border border-zinc-800 hover:border-gold-500/40 flex items-center gap-3 transition">
+                        <img src="${escapeAttr(img)}" alt="${escapeAttr(p.name)}"
+                             onerror="this.src='https://placehold.co/200x200/1c1c24/e5be52?text=Aura'"
+                             class="w-16 h-16 rounded-xl object-cover bg-charcoal shrink-0">
+                        <div class="flex-1 min-w-0 space-y-1">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[10px] font-bold text-gold-300">${escapeHtml(p.sku || '')}</span>
+                                <span class="px-1.5 py-0.5 rounded-full border text-[9px] font-bold ${statusCls}">${escapeHtml(statusLabel)}</span>
+                            </div>
+                            <h4 class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}</h4>
+                            <p class="text-xs font-extrabold text-gold-400">$${Number(p.price || 0).toFixed(2)}</p>
+                        </div>
+                        <div class="flex flex-col items-end gap-1.5 shrink-0">
+                            <button type="button" onclick="event.stopPropagation(); toggleSavedProduct('${escapeAttr(p.id)}')"
+                                    title="ដកចេញពីបញ្ជីរក្សាទុក"
+                                    class="w-7 h-7 rounded-lg bg-rose-950/70 hover:bg-rose-900 border border-rose-500/30 text-rose-400 text-xs flex items-center justify-center transition">
+                                <i class="fa-solid fa-heart"></i>
+                            </button>
+                            <button type="button" onclick="event.stopPropagation(); quickAddToCart('${escapeAttr(p.id)}')"
+                                    title="ដាក់ចូលកន្ត្រក"
+                                    class="px-2.5 py-1 rounded-lg bg-gold-500 hover:bg-gold-400 text-obsidian text-[11px] font-extrabold transition">
+                                <i class="fa-solid fa-cart-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
         function buildProductInquiryMessage(prod) {
@@ -5708,6 +5935,7 @@
 
         function renderCustomerOrdersView() {
             updateVipRewardsButton();
+            renderMeSavedItemsSection();
             const countBoxEl = document.getElementById('meOrderCountBox');
             const countEl = document.getElementById('meOrderCount');
             const listEl = document.getElementById('customerOrdersList');
