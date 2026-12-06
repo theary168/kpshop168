@@ -783,18 +783,32 @@
                                 <p id="vipRewardsBtnText" class="text-xs sm:text-sm font-extrabold text-[#D4AF37] tracking-wide leading-tight">VIP Rewards</p>
                             </div>
                         </button>
-                        <button type="button" id="meWishlistToggleBtn" onclick="toggleMeWishlistSection()"
-                                class="relative px-3.5 py-2.5 rounded-2xl bg-surface hover:bg-zinc-800 border border-gold-500/25 text-zinc-200 text-xs font-extrabold flex items-center gap-2 transition active:scale-95">
-                            <i class="fa-solid fa-heart text-rose-400"></i>
-                            <span>Wishlist</span>
-                            <span id="meWishlistBtnBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 text-[10px] font-extrabold">0</span>
-                        </button>
                         <div id="meOrderCountBox" class="hidden px-4 py-2 rounded-2xl bg-surface border border-zinc-800 text-center">
                             <p class="text-[10px] text-zinc-400">ចំនួន Order</p>
                             <p id="meOrderCount" class="text-sm font-extrabold text-gold-300">0</p>
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- Top Quick-Action Bar: Wishlist & History Side-by-Side -->
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" id="meWishlistToggleBtn" onclick="switchTab('wishlist')"
+                        class="px-4 py-2.5 rounded-full bg-charcoal hover:bg-surface border border-gold-500/25 text-zinc-100 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition active:scale-95">
+                    <span>❤️ Wishlist</span>
+                </button>
+                <button type="button" id="meHistoryToggleBtn" onclick="switchTab('history')"
+                        class="px-4 py-2.5 rounded-full bg-charcoal hover:bg-surface border border-gold-500/25 text-zinc-100 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition active:scale-95">
+                    <span>🕒 History</span>
+                </button>
+            </div>
+
+            <div class="flex justify-end">
+                <button type="button" onclick="openHelpCenterModal()"
+                        style="font-size: 12px;"
+                        class="px-3.5 py-1.5 rounded-full bg-charcoal hover:bg-surface border border-gold-500/25 text-gold-300 font-bold inline-flex items-center gap-1.5 transition active:scale-95">
+                    <span>🎧 Help Center</span>
+                </button>
             </div>
 
             <div class="rounded-3xl bg-charcoal border border-gold-500/20 p-4 sm:p-5 space-y-3">
@@ -810,37 +824,46 @@
             </div>
             <div id="customerOrdersList" class="space-y-3"></div>
 
-            <!-- SAVED ITEMS / WISHLIST SECTION (Revealed only when clicking Wishlist button) -->
-            <div id="meSavedItemsSection" class="hidden rounded-3xl bg-charcoal border border-gold-500/25 p-4 sm:p-5 space-y-3">
-                <div class="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
-                    <div class="flex items-center gap-2">
-                        <i class="fa-solid fa-heart text-rose-400 text-sm"></i>
-                        <h3 class="text-sm font-extrabold text-white">ទំនិញដែលបានរក្សាទុក (Wishlist)</h3>
-                        <span id="meSavedItemsCount" class="px-2 py-0.5 rounded-full bg-gold-500/15 border border-gold-500/30 text-gold-300 text-[11px] font-extrabold">0</span>
-                    </div>
-                    <button type="button" onclick="toggleMeWishlistSection(false)"
-                            title="បិទ Wishlist"
-                            class="w-7 h-7 rounded-full bg-surface hover:bg-zinc-700 text-zinc-300 text-xs flex items-center justify-center transition">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
+            <!-- DISCOVERY PRODUCT GRID (Shuffled, prioritizing ordered categories) -->
+            <div id="meDiscoverySection" class="pt-1">
+                <div id="meDiscoveryGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4"></div>
+            </div>
+        </section>
+
+        <!-- DEDICATED WISHLIST VIEW -->
+        <section id="view-wishlist" class="hidden space-y-5">
+            <div class="rounded-3xl bg-charcoal border border-gold-500/25 p-4 sm:p-6 flex flex-wrap items-center justify-between gap-3">
+                <button type="button" onclick="switchTab('me')"
+                        class="px-3.5 py-2 rounded-xl bg-surface hover:bg-zinc-800 border border-gold-500/35 text-gold-300 text-xs font-extrabold flex items-center gap-1.5 transition">
+                    <span>← ត្រឡប់ក្រោយ</span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-heart text-rose-400 text-base"></i>
+                    <h2 class="text-base sm:text-lg font-extrabold text-white">បញ្ជីទំនិញរក្សាទុក (Wishlist)</h2>
+                    <span id="meSavedItemsCount" class="px-2.5 py-0.5 rounded-full bg-gold-500/15 border border-gold-500/30 text-gold-300 text-xs font-extrabold">0</span>
                 </div>
-                <div id="meSavedItemsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
             </div>
 
-            <!-- RECENTLY VIEWED / FREQUENTLY CHECKED PRODUCTS -->
-            <div id="meRecentlyViewedSection" class="rounded-3xl bg-charcoal border border-gold-500/20 p-4 sm:p-5 space-y-3">
-                <div class="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
-                    <div class="flex items-center gap-2">
-                        <i class="fa-solid fa-eye text-gold-400 text-sm"></i>
-                        <h3 class="text-sm font-extrabold text-white">ទំនិញដែលបានមើលថ្មីៗ (Recently Viewed)</h3>
-                    </div>
-                    <button type="button" id="clearRecentlyViewedBtn" onclick="clearRecentlyViewedProducts()"
-                            class="hidden text-[11px] font-bold text-zinc-400 hover:text-rose-400 transition">
-                        សម្អាត
-                    </button>
+            <div id="meSavedItemsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4"></div>
+        </section>
+
+        <!-- DEDICATED VIEWED HISTORY VIEW -->
+        <section id="view-history" class="hidden space-y-5">
+            <div class="rounded-3xl bg-charcoal border border-gold-500/25 p-4 sm:p-6 flex flex-wrap items-center justify-between gap-3">
+                <button type="button" onclick="switchTab('me')"
+                        class="px-3.5 py-2 rounded-xl bg-surface hover:bg-zinc-800 border border-gold-500/35 text-gold-300 text-xs font-extrabold flex items-center gap-1.5 transition">
+                    <span>← ត្រឡប់ក្រោយ</span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <h2 class="text-base sm:text-lg font-extrabold text-white">🕒 ប្រវត្តិទំនិញធ្លាប់មើល (Viewed History)</h2>
                 </div>
-                <div id="meRecentlyViewedGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3"></div>
+                <button type="button" id="clearRecentlyViewedBtn" onclick="clearRecentlyViewedProducts()"
+                        class="hidden px-3.5 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-500/35 text-rose-300 text-xs font-extrabold transition">
+                    សម្អាតប្រវត្តិ
+                </button>
             </div>
+
+            <div id="meRecentlyViewedGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4"></div>
         </section>
 
         <!-- ADMIN PANEL VIEW -->
@@ -1641,6 +1664,69 @@
                 </button>
             </div>
             <div id="writeReviewModalBody"></div>
+        </div>
+    </div>
+
+    <!-- HELP CENTER MODAL (FAQ + DIRECT CHAT) -->
+    <div id="helpCenterModal" onclick="if(event.target===this) closeHelpCenterModal()"
+         class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm overscroll-none flex items-center justify-center p-4">
+        <div class="relative bg-[#101014] border border-[#D4AF37]/45 rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-[0_0_40px_rgba(212,175,55,0.18)]">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <h3 class="text-base font-extrabold text-[#D4AF37] flex items-center gap-2">
+                    <span>🎧 Help Center</span>
+                </h3>
+                <button type="button" onclick="closeHelpCenterModal()"
+                        class="w-8 h-8 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark text-xs"></i>
+                </button>
+            </div>
+
+            <!-- Collapsible Quick FAQ -->
+            <div class="space-y-2">
+                <details class="group rounded-2xl bg-charcoal border border-zinc-800 open:border-[#D4AF37]/40 p-3 transition">
+                    <summary class="cursor-pointer list-none flex items-center justify-between gap-2 text-xs sm:text-sm font-extrabold text-white">
+                        <span>🚚 ការដឹកជញ្ជូនប្រើពេលប៉ុន្មានថ្ងៃ?</span>
+                        <i class="fa-solid fa-chevron-down text-[11px] text-[#D4AF37] group-open:rotate-180 transition-transform"></i>
+                    </summary>
+                    <p class="text-xs text-zinc-300 leading-relaxed pt-2 mt-2 border-t border-zinc-800/80">
+                        ក្នុងរាជធានីភ្នំពេញដឹកជូនក្នុងថ្ងៃតែមួយ ឬ ២៤ ម៉ោង។ តាមបណ្តាខេត្តប្រើពេល ១ ទៅ ២ ថ្ងៃ។
+                    </p>
+                </details>
+
+                <details class="group rounded-2xl bg-charcoal border border-zinc-800 open:border-[#D4AF37]/40 p-3 transition">
+                    <summary class="cursor-pointer list-none flex items-center justify-between gap-2 text-xs sm:text-sm font-extrabold text-white">
+                        <span>🔄 តើអាចប្តូរទំនិញបានទេ បើមានបញ្ហា?</span>
+                        <i class="fa-solid fa-chevron-down text-[11px] text-[#D4AF37] group-open:rotate-180 transition-transform"></i>
+                    </summary>
+                    <p class="text-xs text-zinc-300 leading-relaxed pt-2 mt-2 border-t border-zinc-800/80">
+                        ហាង Aura Decor ធានាប្តូរទំនិញថ្មីជូនភ្លាមៗ ១០០% ប្រសិនបើមានការបែកបាក់ ឬខុសម៉ូដពេលដឹកជញ្ជូន។
+                    </p>
+                </details>
+
+                <details class="group rounded-2xl bg-charcoal border border-zinc-800 open:border-[#D4AF37]/40 p-3 transition">
+                    <summary class="cursor-pointer list-none flex items-center justify-between gap-2 text-xs sm:text-sm font-extrabold text-white">
+                        <span>💳 តើអាចទូទាត់ប្រាក់តាមណាខ្លះ?</span>
+                        <i class="fa-solid fa-chevron-down text-[11px] text-[#D4AF37] group-open:rotate-180 transition-transform"></i>
+                    </summary>
+                    <p class="text-xs text-zinc-300 leading-relaxed pt-2 mt-2 border-t border-zinc-800/80">
+                        អាចទូទាត់សាច់ប្រាក់ពេលទទួលទំនិញ (COD) ឬស្កេនបង់តាម ABA / KHQR បានយ៉ាងងាយស្រួល។
+                    </p>
+                </details>
+            </div>
+
+            <!-- Direct Support Chat Buttons -->
+            <div class="pt-2 border-t border-zinc-800 grid grid-cols-2 gap-2.5">
+                <a href="https://t.me/+855962213223" target="_blank" rel="noopener noreferrer"
+                   class="py-2.5 px-3 rounded-xl bg-[#229ED9]/20 hover:bg-[#229ED9]/30 border border-[#229ED9]/50 text-sky-300 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-brands fa-telegram text-base"></i>
+                    <span>Telegram</span>
+                </a>
+                <a href="https://m.me/kponline.tech" target="_blank" rel="noopener noreferrer"
+                   class="py-2.5 px-3 rounded-xl bg-[#0084FF]/20 hover:bg-[#0084FF]/30 border border-[#0084FF]/50 text-blue-300 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-brands fa-facebook-messenger text-base"></i>
+                    <span>Messenger</span>
+                </a>
+            </div>
         </div>
     </div>
 
@@ -2889,14 +2975,15 @@
             }
 
             state.activeTab = tab;
-            ['home', 'message', 'cart', 'me', 'admin'].forEach((t) => {
+            ['home', 'message', 'cart', 'me', 'wishlist', 'history', 'admin'].forEach((t) => {
                 const section = document.getElementById(`view-${t}`);
                 if (section) {
                     section.classList.toggle('hidden', t !== tab);
                 }
                 const navBtn = document.getElementById(`nav-${t}`);
                 if (navBtn) {
-                    if (t === tab) {
+                    const isNavActive = (t === tab) || ((tab === 'wishlist' || tab === 'history') && t === 'me');
+                    if (isNavActive) {
                         navBtn.classList.remove('text-zinc-400', 'font-semibold');
                         navBtn.classList.add('text-gold-400', 'font-extrabold');
                     } else {
@@ -2917,11 +3004,19 @@
                 prefillCustomerCheckoutForm();
                 renderCartView();
             } else if (tab === 'me') {
-                state.meWishlistOpen = false;
                 state.orderStatusFilter = null;
                 syncFromSupabase();
                 renderOrderStatusTabs();
                 renderCustomerOrdersView();
+            } else if (tab === 'wishlist') {
+                renderMeSavedItemsSection();
+                window.scrollTo(0, 0);
+                return;
+            } else if (tab === 'history') {
+                renderMeRecentlyViewedSection();
+            renderMeDiscoveryGrid();
+                window.scrollTo(0, 0);
+                return;
             } else if (tab === 'admin') {
                 renderAdminDashboard();
             }
@@ -4333,7 +4428,7 @@
             if (state.detailProductId && String(state.detailProductId) === pid) {
                 updateDetailSaveButtonState(pid);
             }
-            if (state.activeTab === 'me') {
+            if (state.activeTab === 'me' || state.activeTab === 'wishlist') {
                 renderMeSavedItemsSection();
             }
         }
@@ -4360,7 +4455,7 @@
             }
             state.recentlyViewed = state.recentlyViewed.slice(0, 12);
             saveStateDeferred(STORAGE_KEYS.RECENTLY_VIEWED, state.recentlyViewed, 250);
-            if (state.activeTab === 'me') {
+            if (state.activeTab === 'me' || state.activeTab === 'history') {
                 renderMeRecentlyViewedSection();
             }
         }
@@ -4371,25 +4466,92 @@
             renderMeRecentlyViewedSection();
         }
 
+        function renderMeDiscoveryGrid() {
+            const gridEl = document.getElementById('meDiscoveryGrid');
+            if (!gridEl) return;
+
+            const orderedCategories = new Set();
+            getMyCustomerOrders().forEach((ord) => {
+                if (!ord || ['Cancelled', 'Refund'].includes(String(ord.status || ''))) return;
+                (ord.items || []).forEach((it) => {
+                    const prod = state.products.find((p) => String(p.id) === String(it.productId || it.id || ''));
+                    if (prod && prod.category) orderedCategories.add(String(prod.category));
+                });
+            });
+
+            ensureSessionProductShuffle(state.products);
+            const sortedProducts = [...(state.products || [])].sort((a, b) => {
+                const aPrioritized = orderedCategories.has(String(a.category || '')) ? 0 : 1;
+                const bPrioritized = orderedCategories.has(String(b.category || '')) ? 0 : 1;
+                if (aPrioritized !== bPrioritized) return aPrioritized - bPrioritized;
+                const rankA = state.sessionProductOrderMap[String(a.id)] ?? Number.MAX_SAFE_INTEGER;
+                const rankB = state.sessionProductOrderMap[String(b.id)] ?? Number.MAX_SAFE_INTEGER;
+                return rankA - rankB;
+            });
+
+            if (sortedProducts.length === 0) {
+                gridEl.innerHTML = '';
+                return;
+            }
+
+            gridEl.innerHTML = sortedProducts.map((p) => {
+                const mainImg = (p.images && p.images[0]) || 'https://placehold.co/400x400/1c1c24/e5be52?text=Aura+Decor';
+                const unitPrice = Number(p.price || 0);
+                const statusLabel = normalizeProductStatus(p.status, p.stock);
+                const statusBadgeCls = getProductStatusBadgeClasses(statusLabel);
+                return `
+                    <div onclick="openProductDetail('${escapeAttr(p.id)}')"
+                         class="group cursor-pointer rounded-2xl bg-charcoal hover:bg-surface border border-zinc-800/90 hover:border-gold-500/40 overflow-hidden flex flex-col justify-between transition shadow-lg">
+                        <div>
+                            <div class="cls-product-img-wrap relative bg-surface overflow-hidden">
+                                <img src="${escapeAttr(mainImg)}" alt="${escapeAttr(p.name)}"
+                                     width="400" height="400" decoding="async" loading="lazy"
+                                     style="width: 100%; height: 100%; object-fit: cover;"
+                                     onerror="this.src='https://placehold.co/400x400/1c1c24/e5be52?text=Aura+Decor'"
+                                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full border text-[10px] font-bold ${statusBadgeCls}">
+                                    ${escapeHtml(statusLabel)}
+                                </span>
+                            </div>
+                            <div class="p-2.5 sm:p-3.5 space-y-1">
+                                <p class="text-[10px] font-bold text-zinc-400 truncate">${escapeHtml(p.sku || '')} • ${escapeHtml(p.category || '')}</p>
+                                <h4 class="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug group-hover:text-gold-300 transition">${escapeHtml(p.name)}</h4>
+                            </div>
+                        </div>
+                        <div class="px-2.5 sm:px-3.5 pb-3 pt-1 flex items-center justify-between gap-2">
+                            <span class="text-sm sm:text-base font-extrabold text-gold-400">$${unitPrice.toFixed(2)}</span>
+                            <button type="button" onclick="event.stopPropagation(); quickAddToCart('${escapeAttr(p.id)}')"
+                                    class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-[11px] font-extrabold flex items-center gap-1 transition">
+                                <i class="fa-solid fa-cart-plus"></i>
+                                <span>Add</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
         function renderMeRecentlyViewedSection() {
             const gridEl = document.getElementById('meRecentlyViewedGrid');
             const clearBtn = document.getElementById('clearRecentlyViewedBtn');
-            if (!gridEl) return;
-
             const items = (state.recentlyViewed || [])
                 .map((entry) => {
                     const prod = state.products.find((p) => String(p.id) === String(entry.id));
                     return prod ? { prod, count: Number(entry.count || 1) } : null;
                 })
                 .filter(Boolean);
-
             if (clearBtn) clearBtn.classList.toggle('hidden', items.length === 0);
+            if (!gridEl || state.activeTab !== 'history') return;
 
             if (items.length === 0) {
                 gridEl.innerHTML = `
-                    <div class="col-span-2 sm:col-span-3 lg:col-span-4 text-center py-6 px-4 rounded-2xl bg-surface/50 border border-zinc-800/80 space-y-1.5">
-                        <i class="fa-regular fa-eye text-xl text-zinc-600"></i>
-                        <p class="text-xs font-bold text-zinc-400">មិនទាន់មានទំនិញដែលបានចូលមើលនៅឡើយទេ</p>
+                    <div class="col-span-2 sm:col-span-3 lg:col-span-4 text-center py-14 px-4 rounded-3xl bg-charcoal border border-zinc-800 space-y-3">
+                        <i class="fa-regular fa-eye text-4xl text-zinc-600"></i>
+                        <p class="text-sm font-bold text-zinc-300">មិនទាន់មានទំនិញដែលបានចូលមើលនៅឡើយទេ</p>
+                        <button type="button" onclick="switchTab('home')"
+                                class="mt-1 px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold transition">
+                            ទៅមើលទំនិញ
+                        </button>
                     </div>
                 `;
                 return;
@@ -4423,50 +4585,25 @@
             }).join('');
         }
 
-        function toggleMeWishlistSection(forceState) {
-            state.meWishlistOpen = typeof forceState === 'boolean' ? forceState : !state.meWishlistOpen;
-            renderMeSavedItemsSection();
-            if (state.meWishlistOpen) {
-                const sec = document.getElementById('meSavedItemsSection');
-                if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }
-        }
-
         function renderMeSavedItemsSection() {
-            const secEl = document.getElementById('meSavedItemsSection');
-            const toggleBtn = document.getElementById('meWishlistToggleBtn');
-            const btnBadge = document.getElementById('meWishlistBtnBadge');
             const countEl = document.getElementById('meSavedItemsCount');
             const gridEl = document.getElementById('meSavedItemsGrid');
-            if (!gridEl) return;
 
             const savedProds = (state.savedProductIds || [])
                 .map((id) => state.products.find((p) => String(p.id) === String(id)))
                 .filter(Boolean);
 
             if (countEl) countEl.textContent = String(savedProds.length);
-            if (btnBadge) {
-                btnBadge.textContent = String(savedProds.length);
-                btnBadge.classList.toggle('hidden', savedProds.length === 0);
-            }
-            if (secEl) {
-                secEl.classList.toggle('hidden', !state.meWishlistOpen);
-            }
-            if (toggleBtn) {
-                toggleBtn.className = state.meWishlistOpen
-                    ? 'relative px-3.5 py-2.5 rounded-2xl bg-gold-500/15 border border-gold-400 text-gold-300 text-xs font-extrabold flex items-center gap-2 transition active:scale-95'
-                    : 'relative px-3.5 py-2.5 rounded-2xl bg-surface hover:bg-zinc-800 border border-gold-500/25 text-zinc-200 text-xs font-extrabold flex items-center gap-2 transition active:scale-95';
-            }
-            if (!state.meWishlistOpen) return;
+            if (!gridEl || state.activeTab !== 'wishlist') return;
 
             if (savedProds.length === 0) {
                 gridEl.innerHTML = `
-                    <div class="sm:col-span-2 text-center py-8 px-4 rounded-2xl bg-surface/60 border border-zinc-800 space-y-2">
-                        <i class="fa-regular fa-heart text-2xl text-zinc-600"></i>
-                        <p class="text-xs font-bold text-zinc-300">មិនទាន់មានទំនិញដែលបានរក្សាទុកនៅឡើយទេ</p>
-                        <p class="text-[11px] text-zinc-500">ចុចប៊ូតុង Save (បេះដូង) លើទំនិញណាមួយដើម្បីទុកមើលពេលក្រោយ។</p>
+                    <div class="col-span-2 sm:col-span-3 lg:col-span-4 text-center py-14 px-4 rounded-3xl bg-charcoal border border-zinc-800 space-y-3">
+                        <i class="fa-regular fa-heart text-4xl text-zinc-600"></i>
+                        <p class="text-sm font-bold text-zinc-300">មិនទាន់មានទំនិញដែលបានរក្សាទុកនៅឡើយទេ</p>
+                        <p class="text-xs text-zinc-500">ចុចប៊ូតុង Save (បេះដូង) លើទំនិញណាមួយដើម្បីទុកមើលពេលក្រោយ។</p>
                         <button type="button" onclick="switchTab('home')"
-                                class="mt-1 px-4 py-1.5 rounded-xl bg-gold-500/20 hover:bg-gold-500/30 border border-gold-500/40 text-gold-300 text-xs font-extrabold transition">
+                                class="mt-1 px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold transition">
                             ទៅមើលទំនិញ
                         </button>
                     </div>
@@ -4475,33 +4612,39 @@
             }
 
             gridEl.innerHTML = savedProds.map((p) => {
-                const img = (p.images && p.images[0]) || 'https://placehold.co/200x200/1c1c24/e5be52?text=Aura';
+                const img = (p.images && p.images[0]) || 'https://placehold.co/400x400/1c1c24/e5be52?text=Aura';
                 const statusLabel = normalizeProductStatus(p.status, p.stock);
                 const statusCls = getProductStatusBadgeClasses(statusLabel);
                 return `
                     <div onclick="openProductDetail('${escapeAttr(p.id)}')"
-                         class="cursor-pointer p-3 rounded-2xl bg-surface/80 hover:bg-surface border border-zinc-800 hover:border-gold-500/40 flex items-center gap-3 transition">
-                        <img src="${escapeAttr(img)}" alt="${escapeAttr(p.name)}"
-                             onerror="this.src='https://placehold.co/200x200/1c1c24/e5be52?text=Aura'"
-                             class="w-16 h-16 rounded-xl object-cover bg-charcoal shrink-0">
-                        <div class="flex-1 min-w-0 space-y-1">
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="text-[10px] font-bold text-gold-300">${escapeHtml(p.sku || '')}</span>
-                                <span class="px-1.5 py-0.5 rounded-full border text-[9px] font-bold ${statusCls}">${escapeHtml(statusLabel)}</span>
+                         class="group cursor-pointer rounded-2xl bg-charcoal hover:bg-surface border border-zinc-800/90 hover:border-gold-500/40 overflow-hidden flex flex-col justify-between transition shadow-lg">
+                        <div>
+                            <div class="cls-product-img-wrap relative bg-surface overflow-hidden">
+                                <img src="${escapeAttr(img)}" alt="${escapeAttr(p.name)}"
+                                     width="400" height="400" decoding="async" loading="lazy"
+                                     style="width: 100%; height: 100%; object-fit: cover;"
+                                     onerror="this.src='https://placehold.co/400x400/1c1c24/e5be52?text=Aura'"
+                                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full border text-[10px] font-bold ${statusCls}">
+                                    ${escapeHtml(statusLabel)}
+                                </span>
+                                <button type="button" onclick="event.stopPropagation(); toggleSavedProduct('${escapeAttr(p.id)}')"
+                                        title="ដកចេញពីបញ្ជីរក្សាទុក"
+                                        class="absolute top-2 right-2 w-8 h-8 rounded-full bg-obsidian/80 hover:bg-rose-900 border border-rose-500/40 text-rose-400 text-xs flex items-center justify-center transition">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
                             </div>
-                            <h4 class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}</h4>
-                            <p class="text-xs font-extrabold text-gold-400">$${Number(p.price || 0).toFixed(2)}</p>
+                            <div class="p-2.5 sm:p-3.5 space-y-1">
+                                <p class="text-[10px] font-bold text-zinc-400 truncate">${escapeHtml(p.sku || '')} • ${escapeHtml(p.category || '')}</p>
+                                <h4 class="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug group-hover:text-gold-300 transition">${escapeHtml(p.name)}</h4>
+                            </div>
                         </div>
-                        <div class="flex flex-col items-end gap-1.5 shrink-0">
-                            <button type="button" onclick="event.stopPropagation(); toggleSavedProduct('${escapeAttr(p.id)}')"
-                                    title="ដកចេញពីបញ្ជីរក្សាទុក"
-                                    class="w-7 h-7 rounded-lg bg-rose-950/70 hover:bg-rose-900 border border-rose-500/30 text-rose-400 text-xs flex items-center justify-center transition">
-                                <i class="fa-solid fa-heart"></i>
-                            </button>
+                        <div class="px-2.5 sm:px-3.5 pb-3 pt-1 flex items-center justify-between gap-2">
+                            <span class="text-sm sm:text-base font-extrabold text-gold-400">$${Number(p.price || 0).toFixed(2)}</span>
                             <button type="button" onclick="event.stopPropagation(); quickAddToCart('${escapeAttr(p.id)}')"
-                                    title="ដាក់ចូលកន្ត្រក"
-                                    class="px-2.5 py-1 rounded-lg bg-gold-500 hover:bg-gold-400 text-obsidian text-[11px] font-extrabold transition">
+                                    class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-[11px] font-extrabold flex items-center gap-1 transition">
                                 <i class="fa-solid fa-cart-plus"></i>
+                                <span>Add</span>
                             </button>
                         </div>
                     </div>
@@ -6349,6 +6492,16 @@
             const codeEl = document.getElementById('vipGiftCodeDisplay');
             if (codeEl) codeEl.textContent = code;
             document.getElementById('vipGiftModal')?.classList.remove('hidden');
+        }
+
+        function openHelpCenterModal() {
+            lockBodyScroll();
+            document.getElementById('helpCenterModal')?.classList.remove('hidden');
+        }
+
+        function closeHelpCenterModal() {
+            document.getElementById('helpCenterModal')?.classList.add('hidden');
+            unlockBodyScroll();
         }
 
         function closeVipGiftModal() {
