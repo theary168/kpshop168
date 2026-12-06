@@ -2590,7 +2590,103 @@
             }
         }
 
+        async function compressImageToWebp(file, maxBytes = 150 * 1024, maxDimension = 1080) {
+            return new Promise((resolve) => {
+                if (!file || !String(file.type || '').startsWith('image/')) {
+                    resolve(null);
+                    return;
+                }
+                const objUrl = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = async () => {
+                    try {
+                        let w = img.naturalWidth || img.width || 800;
+                        let h = img.naturalHeight || img.height || 800;
+                        if (Math.max(w, h) > maxDimension) {
+                            const scale = maxDimension / Math.max(w, h);
+                            w = Math.max(1, Math.round(w * scale));
+                            h = Math.max(1, Math.round(h * scale));
+                        }
+
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        let bestBlob = null;
+
+                        for (let dimPass = 0; dimPass < 3; dimPass++) {
+                            canvas.width = w;
+                            canvas.height = h;
+                            ctx.clearRect(0, 0, w, h);
+                            ctx.drawImage(img, 0, 0, w, h);
+
+                            const qualities = [0.82, 0.70, 0.58, 0.45, 0.35];
+                            for (const q of qualities) {
+                                const blob = await new Promise((res) => canvas.toBlob(res, 'image/webp', q));
+                                if (blob) {
+                                    bestBlob = blob;
+                                    if (blob.size <= maxBytes) {
+                                        break;
+                                    }
+                                }
+                            }
+                            if (bestBlob && bestBlob.size <= maxBytes) break;
+                            w = Math.max(320, Math.round(w * 0.72));
+                            h = Math.max(320, Math.round(h * 0.72));
+                        }
+
+                        URL.revokeObjectURL(objUrl);
+                        if (!bestBlob) {
+                            resolve(null);
+                            return;
+                        }
+                        const dataUrl = await new Promise((res) => {
+                            const fr = new FileReader();
+                            fr.onload = (e) => res(e.target?.result || '');
+                            fr.readAsDataURL(bestBlob);
+                        });
+                        resolve({ blob: bestBlob, dataUrl });
+                    } catch (_) {
+                        URL.revokeObjectURL(objUrl);
+                        resolve(null);
+                    }
+                };
+                img.onerror = () => {
+                    URL.revokeObjectURL(objUrl);
+                    resolve(null);
+                };
+                img.src = objUrl;
+            });
+        }
+
         async function uploadImageToSupabase(file, folder = 'products') {
+            if (!file || !String(file.type || '').startsWith('image/')) return '';
+            initSupabaseClient();
+
+            if (folder === 'reviews') {
+                const compressed = await compressImageToWebp(file, 150 * 1024, 1080);
+                if (!compressed || !compressed.blob) return '';
+                const fallbackDataUrl = compressed.dataUrl || '';
+                if (!supabaseClient) return fallbackDataUrl;
+
+                try {
+                    const rand = Math.random().toString(36).slice(2, 8);
+                    const filePath = `reviews/rev_${Date.now()}_${rand}.webp`;
+                    const { error } = await supabaseClient.storage
+                        .from(SUPABASE_BUCKET)
+                        .upload(filePath, compressed.blob, {
+                            contentType: 'image/webp',
+                            cacheControl: '3600',
+                            upsert: true
+                        });
+                    if (error) return fallbackDataUrl;
+                    const { data: pub } = supabaseClient.storage
+                        .from(SUPABASE_BUCKET)
+                        .getPublicUrl(filePath);
+                    return (pub && pub.publicUrl) || fallbackDataUrl;
+                } catch (_) {
+                    return fallbackDataUrl;
+                }
+            }
+
             return new Promise((resolve) => {
                 const reader = new FileReader();
                 reader.onload = async (ev) => {
