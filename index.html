@@ -2878,6 +2878,9 @@
                         saveState(STORAGE_KEYS.PRODUCTS, state.products);
                         ensureSessionProductShuffle(state.products);
                         renderProductsGrid();
+                        if (state.activeTab === 'me') {
+                            renderMeDiscoveryGrid();
+                        }
                         if (state.activeTab === 'admin' && state.adminTab === 'products') {
                             renderAdminProductsList();
                         }
@@ -3005,16 +3008,16 @@
                 renderCartView();
             } else if (tab === 'me') {
                 state.orderStatusFilter = null;
-                syncFromSupabase();
                 renderOrderStatusTabs();
                 renderCustomerOrdersView();
+                renderMeDiscoveryGrid();
+                syncFromSupabase();
             } else if (tab === 'wishlist') {
                 renderMeSavedItemsSection();
                 window.scrollTo(0, 0);
                 return;
             } else if (tab === 'history') {
                 renderMeRecentlyViewedSection();
-            renderMeDiscoveryGrid();
                 window.scrollTo(0, 0);
                 return;
             } else if (tab === 'admin') {
@@ -4490,7 +4493,22 @@
             });
 
             if (sortedProducts.length === 0) {
-                gridEl.innerHTML = '';
+                const skeletonCard = `
+                    <div class="rounded-2xl bg-charcoal border border-zinc-800/90 overflow-hidden flex flex-col justify-between" aria-hidden="true">
+                        <div>
+                            <div class="cls-product-img-wrap cls-skeleton"></div>
+                            <div class="p-2.5 sm:p-3.5 space-y-2">
+                                <div class="h-3 w-2/3 rounded bg-zinc-800 cls-skeleton"></div>
+                                <div class="h-4 w-full rounded bg-zinc-800 cls-skeleton"></div>
+                            </div>
+                        </div>
+                        <div class="px-2.5 sm:px-3.5 pb-3 pt-1 flex items-center justify-between gap-2">
+                            <div class="h-4 w-1/3 rounded bg-zinc-800 cls-skeleton"></div>
+                            <div class="h-7 w-14 rounded-xl bg-zinc-800 cls-skeleton"></div>
+                        </div>
+                    </div>
+                `;
+                gridEl.innerHTML = skeletonCard.repeat(4);
                 return;
             }
 
