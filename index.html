@@ -4594,6 +4594,7 @@
                     selectedSize: chosenSize,
                     price: Number(prod.price || 0),
                     image: (prod.images && prod.images[0]) || 'https://placehold.co/200x200/1c1c24/e5be52?text=Aura',
+                    image_url: (prod.images && prod.images[0]) || 'https://placehold.co/200x200/1c1c24/e5be52?text=Aura',
                     qty: qty
                 });
             }
@@ -5291,10 +5292,14 @@
                             name: it.name,
                             sku: it.sku,
                             price: Number(it.price || 0),
-                            image: it.image_url || 'https://placehold.co/200x200/1c1c24/e5be52?text=Aura',
+                            image: it.image_url || it.image || 'https://placehold.co/200x200/1c1c24/e5be52?text=Aura',
+                            image_url: it.image_url || it.image || 'https://placehold.co/200x200/1c1c24/e5be52?text=Aura',
                             qty: Number(it.qty || 1)
                         }))
-                        : state.cart.map((item) => ({ ...item }));
+                        : state.cart.map((item) => ({
+                            ...item,
+                            image_url: item.image_url || item.image || ''
+                        }));
 
                     const subtotal = enrichedItems.reduce((s, it) => s + Number(it.price) * Number(it.qty), 0);
                     const totalQty = enrichedItems.reduce((s, it) => s + Number(it.qty || 1), 0);
@@ -5354,7 +5359,10 @@
                         paymentMethod,
                         adminNote: '',
                         status: 'To Ship',
-                        items: state.cart.map((item) => ({ ...item })),
+                        items: state.cart.map((item) => ({
+                            ...item,
+                            image_url: item.image_url || item.image || ''
+                        })),
                         subtotal,
                         bundleDiscount,
                         promoCode,
@@ -6335,6 +6343,19 @@
             showToast(`បានបញ្ចូលកូដ ${code} (បញ្ចុះ 10%) ទៅក្នុងកន្ត្រករួចរាល់!`);
         }
 
+        function openOrderHistoryItemDetail(productId, productName) {
+            const pid = String(productId || '').trim();
+            const pname = String(productName || '').trim().toLowerCase();
+            const matched = state.products.find((p) => pid && String(p.id) === pid)
+                || state.products.find((p) => pname && String(p.name || '').trim().toLowerCase() === pname);
+
+            if (matched) {
+                openProductDetail(matched.id);
+            } else {
+                showToast('ទំនិញនេះមិនមានលក់ទៀតទេ (Item is no longer available)');
+            }
+        }
+
         function renderCustomerOrdersView() {
             updateVipRewardsButton();
             renderMeSavedItemsSection();
@@ -6384,11 +6405,46 @@
             }
 
             listEl.innerHTML = filteredOrders.map((ord) => {
-                const itemsSummary = (ord.items || []).map((i) => {
+                const itemRowsHtml = (ord.items || []).map((i) => {
+                    const itemId = String(i.productId || i.id || '');
+                    const itemName = String(i.name || '');
+                    const matchedProd = state.products.find((p) => itemId && String(p.id) === itemId)
+                        || state.products.find((p) => String(p.name || '').trim().toLowerCase() === itemName.trim().toLowerCase());
+                    const itemImg = i.image_url || i.image || (matchedProd && matchedProd.images && matchedProd.images[0]) || '';
                     const varStr = formatVariantDisplay(i.selectedColor, i.selectedSize);
-                    const varSuffix = varStr ? ` (${varStr})` : '';
-                    return `${i.name}${varSuffix} x${i.qty}`;
-                }).join(', ');
+                    const qtyNum = Math.max(1, Number(i.qty || 1));
+
+                    const thumbHtml = itemImg
+                        ? `<img src="${escapeAttr(itemImg)}" alt="${escapeAttr(itemName)}"
+                                loading="lazy" decoding="async"
+                                onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex';"
+                                style="width: 44px; height: 44px; object-fit: cover; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);"
+                                class="shrink-0 bg-surface">
+                           <div style="display: none; width: 44px; height: 44px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);"
+                                class="shrink-0 bg-surface items-center justify-center text-zinc-500">
+                               <i class="fa-solid fa-box-open text-sm"></i>
+                           </div>`
+                        : `<div style="width: 44px; height: 44px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);"
+                                class="shrink-0 bg-surface flex items-center justify-center text-zinc-500">
+                               <i class="fa-solid fa-box-open text-sm"></i>
+                           </div>`;
+
+                    return `
+                        <button type="button"
+                                onclick="openOrderHistoryItemDetail('${escapeAttr(itemId)}', '${escapeAttr(itemName)}')"
+                                style="cursor: pointer;"
+                                class="w-full p-2 rounded-xl bg-surface/60 hover:bg-surface border border-zinc-800/80 hover:border-gold-500/35 flex items-center justify-between gap-3 text-left transition group">
+                            <div class="flex items-center gap-3 min-w-0 flex-1">
+                                ${thumbHtml}
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-xs font-bold text-zinc-100 group-hover:text-gold-300 truncate transition">${escapeHtml(itemName)}</p>
+                                    ${varStr ? `<p class="text-[10px] text-gold-300/80 truncate">${escapeHtml(varStr)}</p>` : ''}
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-lg bg-gold-500/15 border border-gold-500/30 text-gold-300 text-[11px] font-extrabold shrink-0">x${qtyNum}</span>
+                        </button>
+                    `;
+                }).join('');
                 const statusKey = normalizeOrderStatusKey(ord.status);
                 const statusColor = statusKey === 'Completed'
                     ? 'text-emerald-400 bg-emerald-950/70 border-emerald-500/30'
@@ -6412,7 +6468,7 @@
                             </div>
                             <span class="px-3 py-1 rounded-full text-[11px] font-extrabold border ${statusColor}">${escapeHtml(ord.status)}</span>
                         </div>
-                        <p class="text-xs text-zinc-300"><strong class="text-zinc-400">ទំនិញ៖</strong> ${escapeHtml(itemsSummary)}</p>
+                        <div class="space-y-1.5">${itemRowsHtml}</div>
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800/80 text-xs">
                             <span class="text-zinc-400">ទូទាត់៖ <strong class="text-zinc-200">${escapeHtml(ord.paymentMethod)}</strong> • <span class="text-emerald-400 font-bold">ដឹកហ្វ្រី</span></span>
                             <div class="flex items-center gap-2 sm:gap-3">
@@ -8649,7 +8705,10 @@
                     paymentMethod,
                     adminNote,
                     status,
-                    items: adminInvoiceDraftItems.map((it) => ({ ...it })),
+                    items: adminInvoiceDraftItems.map((it) => ({
+                        ...it,
+                        image_url: it.image_url || it.image || ''
+                    })),
                     subtotal,
                     bundleDiscount,
                     promoCode: extraDiscount > 0 ? 'ADMIN-DISC' : '',
