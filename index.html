@@ -5407,12 +5407,32 @@
                 state.orders = [createdOrder, ...state.orders.filter((o) => String(o.id) !== String(createdOrder.id))];
                 saveState(STORAGE_KEYS.ORDERS, state.orders);
 
+                const usedPromoCode = String(createdOrder.promoCode || '').trim().toUpperCase();
+                const isVipCodeOnSubmit = Boolean(usedPromoCode) && (
+                    Boolean(state.validatedPromoRule?.isVipReward) ||
+                    usedPromoCode === String(state.activeVipCode || '').toUpperCase() ||
+                    /^\d{2}-\d{2}-\d{2}$/.test(usedPromoCode)
+                );
+                let vipBaselineDeductedLocally = false;
+                if (isVipCodeOnSubmit) {
+                    try {
+                        if (state.activeVipCode === usedPromoCode) {
+                            state.activeVipCode = '';
+                            localStorage.removeItem(VIP_ACTIVE_CODE_KEY);
+                        }
+                        const prevBase = Math.max(0, parseInt(localStorage.getItem(VIP_REDEEMED_ITEMS_KEY) || '0', 10) || 0);
+                        localStorage.setItem(VIP_REDEEMED_ITEMS_KEY, String(prevBase + VIP_TARGET_ITEMS));
+                        vipBaselineDeductedLocally = true;
+                    } catch (_) {}
+                }
+
                 state.cart = [];
                 saveState(STORAGE_KEYS.CART, state.cart);
                 clearAppliedPromoCode();
                 updateCartBadges();
                 renderOrderStatusTabs();
                 updateMeOrderBadge();
+                updateVipRewardsButton();
 
                 // Open receipt and switch view immediately so customer doesn't wait
                 openReceiptModal(createdOrder);
@@ -5421,27 +5441,26 @@
 
                 // Run background sync and Telegram notification without blocking UI
                 (async () => {
-                    if (createdOrder.promoCode && supabaseClient) {
-                        const usedCode = String(createdOrder.promoCode).trim().toUpperCase();
+                    if (usedPromoCode && supabaseClient) {
                         const orderQty = (createdOrder.items || []).reduce((s, it) => s + Math.max(1, Number(it.qty || 1)), 0);
-                        let isVipCode = usedCode === String(state.activeVipCode || '').toUpperCase() || /^\d{2}-\d{2}-\d{2}$/.test(usedCode);
+                        let isVipFromRpc = false;
                         try {
                             const { data: redData } = await supabaseClient.rpc('redeem_promo_code', {
-                                p_code: usedCode,
+                                p_code: usedPromoCode,
                                 p_item_count: orderQty
                             });
                             if (redData && redData.is_vip_reward) {
-                                isVipCode = true;
+                                isVipFromRpc = true;
                             }
                         } catch (_) {}
-                        if (isVipCode) {
+                        if (isVipFromRpc && !vipBaselineDeductedLocally) {
                             try {
-                                if (state.activeVipCode === usedCode) {
+                                if (state.activeVipCode === usedPromoCode) {
                                     state.activeVipCode = '';
                                     localStorage.removeItem(VIP_ACTIVE_CODE_KEY);
                                 }
-                                const resetBaseline = getCustomerOrderedItemsCount() + getVipReviewBonusSteps();
-                                localStorage.setItem(VIP_REDEEMED_ITEMS_KEY, String(resetBaseline));
+                                const prevBase = Math.max(0, parseInt(localStorage.getItem(VIP_REDEEMED_ITEMS_KEY) || '0', 10) || 0);
+                                localStorage.setItem(VIP_REDEEMED_ITEMS_KEY, String(prevBase + VIP_TARGET_ITEMS));
                                 updateVipRewardsButton();
                             } catch (_) {}
                         }
