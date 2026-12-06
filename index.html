@@ -1626,10 +1626,14 @@
         <div class="bg-charcoal border border-gold-500/30 rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4 my-auto shadow-2xl">
             <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
                 <div>
-                    <h3 class="text-base font-extrabold text-gold-300 flex items-center gap-1.5">
-                        <i class="fa-solid fa-star text-gold-400"></i>
-                        <span>Write Review (វាយតម្លៃទំនិញ)</span>
-                    </h3>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 class="text-base font-extrabold text-gold-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-star text-gold-400"></i>
+                            <span>Write Review (វាយតម្លៃទំនិញ)</span>
+                        </h3>
+                        <span style="font-size: 11px; padding: 2px 8px; border-radius: 999px;"
+                              class="bg-gold-500/15 border border-gold-400/35 text-gold-300 font-bold whitespace-nowrap">✨ Write to save point</span>
+                    </div>
                     <p id="writeReviewModalProductTitle" class="text-xs text-zinc-400 mt-0.5"></p>
                 </div>
                 <button type="button" onclick="closeWriteReviewModal()" class="w-8 h-8 rounded-full bg-surface hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
@@ -3785,6 +3789,7 @@
 
             closeWriteReviewModal();
             updateAdminReviewBadge();
+            updateVipRewardsButton();
             renderCustomerOrdersView();
             if (state.detailProductId && String(state.detailProductId) === String(productId)) {
                 renderDetailReviewsSection(productId);
@@ -3834,10 +3839,14 @@
                                 <span class="font-bold text-zinc-200">${escapeHtml(prodTitle)}</span>
                                 ${prodSku ? `<span class="text-[10px] font-bold text-gold-300 ml-1">[${escapeHtml(prodSku)}]</span>` : ''}
                             </div>
-                            <button type="button" onclick="openWriteReviewModal('${escapeAttr(ord.id)}', '${escapeAttr(pid)}')"
-                                    class="px-3 py-1 rounded-lg bg-gold-500/15 hover:bg-gold-500/25 border border-gold-400/40 text-gold-300 text-[11px] font-extrabold shrink-0 transition">
-                                <i class="fa-solid fa-pen-to-square mr-1"></i>Write Review
-                            </button>
+                            <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+                                <span style="font-size: 11px; padding: 2px 8px; border-radius: 999px;"
+                                      class="bg-gold-500/15 border border-gold-400/35 text-gold-300 font-bold whitespace-nowrap">✨ Write to save point</span>
+                                <button type="button" onclick="openWriteReviewModal('${escapeAttr(ord.id)}', '${escapeAttr(pid)}')"
+                                        class="px-3 py-1 rounded-lg bg-gold-500/15 hover:bg-gold-500/25 border border-gold-400/40 text-gold-300 text-[11px] font-extrabold shrink-0 transition">
+                                    <i class="fa-solid fa-pen-to-square mr-1"></i>Write Review
+                                </button>
+                            </div>
                         </div>
                     `);
                 }
@@ -5431,8 +5440,8 @@
                                     state.activeVipCode = '';
                                     localStorage.removeItem(VIP_ACTIVE_CODE_KEY);
                                 }
-                                const prevBase = Math.max(0, parseInt(localStorage.getItem(VIP_REDEEMED_ITEMS_KEY) || '0', 10) || 0);
-                                localStorage.setItem(VIP_REDEEMED_ITEMS_KEY, String(prevBase + VIP_TARGET_ITEMS));
+                                const resetBaseline = getCustomerOrderedItemsCount() + getVipReviewBonusSteps();
+                                localStorage.setItem(VIP_REDEEMED_ITEMS_KEY, String(resetBaseline));
                                 updateVipRewardsButton();
                             } catch (_) {}
                         }
@@ -6230,7 +6239,8 @@
 
             const { data, error } = await supabaseClient.rpc('claim_vip_reward', {
                 p_order_ids: getMyOrderIds(),
-                p_redeemed_baseline: redeemedBaseline
+                p_redeemed_baseline: redeemedBaseline,
+                p_review_bonus_steps: getVipReviewBonusSteps()
             });
 
             if (error || !data || !data.ok || !data.code) {
@@ -6255,13 +6265,36 @@
             }, 0);
         }
 
+        function getCustomerReviewedPurchasedItemsCount() {
+            const purchasedIds = getPurchasedProductIdsForCustomer();
+            if (purchasedIds.size === 0) return 0;
+            const myIds = new Set(getMyOrderIds());
+            const uniqueReviewed = new Set();
+
+            (state.reviews || []).forEach((rv) => {
+                if (!rv || rv.isSample) return;
+                const pid = String(rv.productId || '');
+                if (!pid || !purchasedIds.has(pid)) return;
+                const belongsToCustomer = Boolean(rv.isOwnCustomerReview) || (Boolean(rv.deviceOrderId) && myIds.has(String(rv.deviceOrderId)));
+                if (belongsToCustomer) {
+                    uniqueReviewed.add(pid);
+                }
+            });
+            return uniqueReviewed.size;
+        }
+
+        function getVipReviewBonusSteps() {
+            return Math.floor(getCustomerReviewedPurchasedItemsCount() / 5);
+        }
+
         function getVipRewardProgress() {
             let redeemedBaseline = 0;
             try {
                 redeemedBaseline = Math.max(0, parseInt(localStorage.getItem(VIP_REDEEMED_ITEMS_KEY) || '0', 10) || 0);
             } catch (_) {}
             const totalOrdered = getCustomerOrderedItemsCount();
-            const earned = Math.max(0, totalOrdered - redeemedBaseline);
+            const reviewBonusSteps = getVipReviewBonusSteps();
+            const earned = Math.max(0, totalOrdered + reviewBonusSteps - redeemedBaseline);
             const ratio = Math.min(1, earned / VIP_TARGET_ITEMS);
             return {
                 earned,
