@@ -6456,12 +6456,18 @@
                 return;
             }
 
+            const myOrderIdsSet = new Set(getMyOrderIds());
             listEl.innerHTML = filteredOrders.map((ord) => {
+                const statusKey = normalizeOrderStatusKey(ord.status);
+                const isCompletedOrder = statusKey === 'Completed';
+                const isOwnOrder = myOrderIdsSet.has(String(ord.id));
+
                 const itemRowsHtml = (ord.items || []).map((i) => {
                     const itemId = String(i.productId || i.id || '');
                     const itemName = String(i.name || '');
                     const matchedProd = state.products.find((p) => itemId && String(p.id) === itemId)
                         || state.products.find((p) => String(p.name || '').trim().toLowerCase() === itemName.trim().toLowerCase());
+                    const reviewProdId = itemId || (matchedProd ? String(matchedProd.id) : '');
                     const itemImg = i.image_url || i.image || (matchedProd && matchedProd.images && matchedProd.images[0]) || '';
                     const varStr = formatVariantDisplay(i.selectedColor, i.selectedSize);
                     const qtyNum = Math.max(1, Number(i.qty || 1));
@@ -6481,23 +6487,45 @@
                                <i class="fa-solid fa-box-open text-sm"></i>
                            </div>`;
 
+                    let reviewActionHtml = '';
+                    if (isCompletedOrder && isOwnOrder && reviewProdId) {
+                        const existingRev = getExistingCustomerReviewForProduct(reviewProdId);
+                        if (existingRev) {
+                            reviewActionHtml = `
+                                <span class="px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-500/40 text-emerald-400 text-[11px] font-extrabold whitespace-nowrap shrink-0">
+                                    ✓ បាន Review (${Number(existingRev.rating || 5)}★)
+                                </span>
+                            `;
+                        } else {
+                            reviewActionHtml = `
+                                <button type="button"
+                                        onclick="event.stopPropagation(); openWriteReviewModal('${escapeAttr(ord.id)}', '${escapeAttr(reviewProdId)}')"
+                                        class="px-2.5 py-1 rounded-full bg-gold-500/20 hover:bg-gold-500/35 border border-gold-400/50 text-gold-300 text-[11px] font-extrabold whitespace-nowrap shrink-0 transition">
+                                    ⭐ Review +Point
+                                </button>
+                            `;
+                        }
+                    }
+
                     return `
-                        <button type="button"
-                                onclick="openOrderHistoryItemDetail('${escapeAttr(itemId)}', '${escapeAttr(itemName)}')"
-                                style="cursor: pointer;"
-                                class="w-full p-2 rounded-xl bg-surface/60 hover:bg-surface border border-zinc-800/80 hover:border-gold-500/35 flex items-center justify-between gap-3 text-left transition group">
-                            <div class="flex items-center gap-3 min-w-0 flex-1">
+                        <div class="w-full p-2 rounded-xl bg-surface/60 hover:bg-surface/90 border border-zinc-800/80 hover:border-gold-500/35 flex items-center justify-between gap-2.5 transition">
+                            <button type="button"
+                                    onclick="openOrderHistoryItemDetail('${escapeAttr(itemId)}', '${escapeAttr(itemName)}')"
+                                    style="cursor: pointer;"
+                                    class="flex items-center gap-3 min-w-0 flex-1 text-left group">
                                 ${thumbHtml}
                                 <div class="min-w-0 flex-1">
                                     <p class="text-xs font-bold text-zinc-100 group-hover:text-gold-300 truncate transition">${escapeHtml(itemName)}</p>
                                     ${varStr ? `<p class="text-[10px] text-gold-300/80 truncate">${escapeHtml(varStr)}</p>` : ''}
                                 </div>
+                            </button>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="px-2 py-0.5 rounded-lg bg-gold-500/15 border border-gold-500/30 text-gold-300 text-[11px] font-extrabold shrink-0">x${qtyNum}</span>
+                                ${reviewActionHtml}
                             </div>
-                            <span class="px-2 py-0.5 rounded-lg bg-gold-500/15 border border-gold-500/30 text-gold-300 text-[11px] font-extrabold shrink-0">x${qtyNum}</span>
-                        </button>
+                        </div>
                     `;
                 }).join('');
-                const statusKey = normalizeOrderStatusKey(ord.status);
                 const statusColor = statusKey === 'Completed'
                     ? 'text-emerald-400 bg-emerald-950/70 border-emerald-500/30'
                     : statusKey === 'Cancelled'
@@ -6552,7 +6580,6 @@
                                 <p class="whitespace-pre-line leading-relaxed">${escapeHtml(noteText)}</p>
                             </div>
                         ` : ''}
-                        ${renderCompletedOrderReviewBlocks(ord)}
                     </div>
                 `;
             }).join('');
