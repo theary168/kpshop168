@@ -3782,7 +3782,6 @@
             state.reviews = state.reviews || [];
             state.reviews.unshift(newReview);
             saveState(STORAGE_KEYS.REVIEWS, state.reviews);
-            await persistStoreBrandingCloud();
 
             const key = `${String(orderId)}::${String(productId)}`;
             if (state.orderReviewDrafts) delete state.orderReviewDrafts[key];
@@ -3797,7 +3796,8 @@
             if (state.activeTab === 'admin' && state.adminTab === 'reviews') {
                 renderAdminReviewsSection();
             }
-            showToast('Review របស់អ្នកត្រូវបានផ្ញើរួចរាល់!');
+            showToast('✨ អរគុណសម្រាប់ការ Review! ពិន្ទុ VIP បានកើន!');
+            await persistStoreBrandingCloud();
         }
 
         function renderCompletedOrderReviewBlocks(ord) {
@@ -6312,13 +6312,13 @@
                 redeemedBaseline = Math.max(0, parseInt(localStorage.getItem(VIP_REDEEMED_ITEMS_KEY) || '0', 10) || 0);
             } catch (_) {}
             const totalOrdered = getCustomerOrderedItemsCount();
-            const reviewBonusSteps = getVipReviewBonusSteps();
-            const earned = Math.max(0, totalOrdered + reviewBonusSteps - redeemedBaseline);
-            const ratio = Math.min(1, earned / VIP_TARGET_ITEMS);
+            const reviewedItemsCount = getCustomerReviewedPurchasedItemsCount();
+            const exactProgressPoints = Number(((totalOrdered + (reviewedItemsCount * 0.2)) - redeemedBaseline).toFixed(4));
+            const ratio = Math.max(0, Math.min(1, exactProgressPoints / VIP_TARGET_ITEMS));
             return {
-                earned,
+                earned: Math.max(0, exactProgressPoints),
                 ratio,
-                isFull: earned >= VIP_TARGET_ITEMS
+                isFull: Math.floor(exactProgressPoints) >= VIP_TARGET_ITEMS
             };
         }
 
