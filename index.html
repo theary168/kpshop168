@@ -1945,6 +1945,7 @@
             orders: [],
             messages: [],
             reviews: [],
+            cloudProductReviews: [],
             stockLogs: [],
             savedProductIds: [],
             meWishlistOpen: false,
@@ -2879,6 +2880,7 @@
                                             localById.set(String(cr.id), {
                                                 ...prev,
                                                 ...cr,
+                                                isLegacy: true,
                                                 isOwnCustomerReview: belongsToThisDevice
                                             });
                                         });
@@ -2982,6 +2984,8 @@
                         }
                     }
                 }
+
+                await loadProductReviewsFromSupabase();
 
                 if (state.adminAuthenticated && (state.adminRole === 'owner' || state.adminRole === 'staff')) {
                     const { data: allOrderRows, error: allOrdErr } = await supabaseClient
@@ -3769,7 +3773,7 @@
             const myIds = new Set(getMyOrderIds());
             if (myIds.size === 0) return null;
 
-            return (state.reviews || []).find((rv) => {
+            return getMergedAllReviews().find((rv) => {
                 if (!rv || rv.isSample || String(rv.productId) !== String(productId)) return false;
                 return Boolean(rv.deviceOrderId) && myIds.has(String(rv.deviceOrderId));
             }) || null;
@@ -3934,6 +3938,7 @@
 
         async function submitCompletedOrderReview(e, orderId, productId) {
             e.preventDefault();
+            initSupabaseClient();
             const myIds = new Set(getMyOrderIds());
             const ord = getMyCustomerOrders().find((o) => String(o.id) === String(orderId));
             const hasOrderedItemInOrder = Boolean(ord && Array.isArray(ord.items) && ord.items.some((i) => String(i.productId) === String(productId)));
@@ -3945,36 +3950,49 @@
                 showToast('អ្នកបាន Submit Review សម្រាប់មុខទំនិញនេះរួចហើយ!');
                 return;
             }
+            if (!supabaseClient) {
+                showToast('មិនអាចភ្ជាប់ទៅ Supabase ដើម្បីផ្ញើ Review បានទេ!');
+                return;
+            }
 
             const draft = getOrderReviewDraft(orderId, productId);
-            const prod = state.products.find((p) => String(p.id) === String(productId));
-            const ordItem = (ord?.items || []).find((i) => String(i.productId) === String(productId));
-
             const isAnon = Boolean(draft.isAnonymous);
             const rawName = String(draft.reviewerName || '').trim();
             const displayAuthor = isAnon ? 'Anonymous' : (rawName || 'Anonymous');
 
-            const newReview = {
-                id: 'rev-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-                productId: String(productId),
-                productName: (prod && prod.name) || (ordItem && ordItem.name) || 'ទំនិញ',
-                productSku: (prod && prod.sku) || (ordItem && ordItem.sku) || '',
+            const insertPayload = {
+                product_id: String(productId),
+                order_id: String(orderId),
+                customer_name: displayAuthor,
                 rating: Number(draft.rating || 5),
-                author: rawName || 'Anonymous',
-                displayAuthor,
-                isAnonymous: isAnon,
-                customerPhone: String((ord && ord.customerPhone) || state.customerProfile?.phone || '').trim(),
-                deviceOrderId: String(orderId || (getMyOrderIds() || [])[0] || ''),
-                isOwnCustomerReview: true,
-                isSample: false,
                 comment: String(draft.comment || '').trim(),
-                image: draft.image || '',
-                approved: false,
-                createdAt: new Date().toLocaleDateString('km-KH')
+                image_url: draft.image || '',
+                verified: true,
+                approved: false
             };
 
+            const { data: insertedRow, error } = await supabaseClient
+                .from('product_reviews')
+                .insert(insertPayload)
+                .select('*')
+                .single();
+
+            if (error || !insertedRow) {
+                console.warn('submitCompletedOrderReview insert error:', error);
+                showToast((error && error.message) || 'មិនអាចផ្ញើ Review ទៅប្រព័ន្ធបានទេ សូមព្យាយាមម្តងទៀត!');
+                return;
+            }
+
+            const mappedReview = {
+                ...mapProductReviewRow(insertedRow),
+                isOwnCustomerReview: true,
+                isSample: false
+            };
+
+            state.cloudProductReviews = state.cloudProductReviews || [];
+            state.cloudProductReviews.unshift(mappedReview);
             state.reviews = state.reviews || [];
-            state.reviews.unshift(newReview);
+            state.reviews.unshift(mappedReview);
             saveState(STORAGE_KEYS.REVIEWS, state.reviews);
 
             const key = `${String(orderId)}::${String(productId)}`;
@@ -3988,10 +4006,9 @@
                 renderDetailReviewsSection(productId);
             }
             if (state.activeTab === 'admin' && state.adminTab === 'reviews') {
-                renderAdminReviewsSection();
+                renderAdminReviewsSection(false);
             }
             showToast('✨ អរគុណសម្រាប់ការ Review! ពិន្ទុ VIP បានកើន!');
-            await persistStoreBrandingCloud();
         }
 
         function renderCompletedOrderReviewBlocks(ord) {
@@ -4054,6 +4071,128 @@
             `;
         }
 
+        function mapProductReviewRow(row) {
+            const prod = state.products.find((p) => String(p.id) === String(row.product_id || ''));
+            const createdRaw = row.created_at || '';
+            const createdAt = createdRaw ? new Date(createdRaw).toLocaleDateString('km-KH') : '';
+            const author = String(row.customer_name || 'Anonymous').trim() || 'Anonymous';
+            return {
+                id: String(row.id || ''),
+                productId: String(row.product_id || ''),
+                productName: (prod && prod.name) || 'ទំនិញ',
+                productSku: (prod && prod.sku) || '',
+                rating: Number(row.rating || 5),
+                author,
+                displayAuthor: author,
+                isAnonymous: author.toLowerCase() === 'anonymous',
+                deviceOrderId: row.order_id ? String(row.order_id) : '',
+                isSample: !row.order_id,
+                showVerifiedBadge: Boolean(row.verified),
+                comment: String(row.comment || ''),
+                image: String(row.image_url || ''),
+                approved: Boolean(row.approved),
+                created_at: createdRaw || new Date().toISOString(),
+                createdAt,
+                isLegacy: false
+            };
+        }
+
+        async function loadProductReviewsFromSupabase() {
+            initSupabaseClient();
+            if (!supabaseClient) return;
+            try {
+                let query = supabaseClient
+                    .from('product_reviews')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (state.adminRole !== 'owner') {
+                    query = query.eq('approved', true);
+                }
+
+                const { data, error } = await query;
+                if (error || !Array.isArray(data)) return;
+
+                const myIdsSet = new Set(getMyOrderIds());
+                state.cloudProductReviews = data.map((row) => {
+                    const mapped = mapProductReviewRow(row);
+                    if (mapped.deviceOrderId && myIdsSet.has(mapped.deviceOrderId)) {
+                        mapped.isOwnCustomerReview = true;
+                        mapped.isSample = false;
+                    }
+                    return mapped;
+                });
+
+                updateAdminReviewBadge();
+                if (state.detailProductId) {
+                    renderDetailReviewsSection(state.detailProductId);
+                }
+                if (state.activeTab === 'admin' && state.adminTab === 'reviews') {
+                    renderAdminReviewsSection(false);
+                }
+            } catch (err) {
+                console.warn('loadProductReviewsFromSupabase error:', err);
+            }
+        }
+
+        function getReviewSortTimestamp(rv) {
+            if (!rv) return 0;
+            const raw = rv.created_at || rv.date || '';
+            if (raw) {
+                const t = new Date(raw).getTime();
+                if (!Number.isNaN(t) && t > 0) return t;
+            }
+            const idMatch = String(rv.id || '').match(/(\d{12,14})/);
+            if (idMatch) return Number(idMatch[1]) || 0;
+            return 0;
+        }
+
+        function getMergedAllReviews() {
+            const byId = new Map();
+            const seenContentKeys = new Set();
+
+            const addReviewUnique = (rv) => {
+                if (!rv) return;
+                const rid = String(rv.id || '');
+                const pid = String(rv.productId || rv.product_id || '');
+                const nameKey = String(rv.displayAuthor || rv.customer_name || rv.author || 'Anonymous').trim().toLowerCase();
+                const commentKey = String(rv.comment || '').trim().toLowerCase();
+                const contentKey = `${pid}::${nameKey}::${commentKey}`;
+
+                if (rid && byId.has(rid)) return;
+                if (commentKey && seenContentKeys.has(contentKey)) return;
+
+                if (rid) byId.set(rid, rv);
+                if (commentKey) seenContentKeys.add(contentKey);
+            };
+
+            (state.cloudProductReviews || []).forEach((rv) => addReviewUnique(rv));
+            (state.reviews || []).forEach((rv) => {
+                if (rv) addReviewUnique({ ...rv, isLegacy: rv.isLegacy !== false });
+            });
+            (state.products || []).forEach((prod) => {
+                if (!prod || !Array.isArray(prod.reviews)) return;
+                prod.reviews.forEach((pr, idx) => {
+                    if (!pr) return;
+                    const rid = String(pr.id || `legacy-${prod.id}-${idx}`);
+                    addReviewUnique({
+                        ...pr,
+                        id: rid,
+                        productId: String(pr.productId || prod.id),
+                        productName: prod.name || '',
+                        productSku: prod.sku || '',
+                        displayAuthor: pr.displayAuthor || pr.customer_name || pr.author || 'Anonymous',
+                        image: pr.image || pr.image_url || '',
+                        created_at: pr.created_at || pr.date || '',
+                        approved: pr.approved !== false,
+                        isLegacy: true
+                    });
+                });
+            });
+
+            return Array.from(byId.values()).sort((a, b) => getReviewSortTimestamp(b) - getReviewSortTimestamp(a));
+        }
+
         function renderDetailReviewsSection(productId) {
             const listDesktop = document.getElementById('detailApprovedReviewsListDesktop');
             const listMobile = document.getElementById('detailApprovedReviewsListMobile');
@@ -4064,9 +4203,9 @@
             state.detailReviewsExpandedProductId = state.detailReviewsExpandedProductId || null;
             const showAll = String(state.detailReviewsExpandedProductId) === String(productId);
 
-            const approvedReviews = (state.reviews || []).filter(
-                (rv) => rv && String(rv.productId) === String(productId) && rv.approved === true
-            );
+            const approvedReviews = getMergedAllReviews()
+                .filter((rv) => rv && String(rv.productId) === String(productId) && rv.approved === true)
+                .sort((a, b) => getReviewSortTimestamp(b) - getReviewSortTimestamp(a));
 
             const summaryText = approvedReviews.length === 0
                 ? '0 Reviews'
@@ -4126,7 +4265,7 @@
         }
 
         function updateAdminReviewBadge() {
-            const pendingCount = (state.reviews || []).filter((r) => r && r.approved !== true).length;
+            const pendingCount = getMergedAllReviews().filter((r) => r && r.approved !== true).length;
             const badge = document.getElementById('adminTabReviewBadge');
             if (badge) {
                 badge.textContent = String(pendingCount);
@@ -4134,9 +4273,16 @@
             }
         }
 
-        function renderAdminReviewsSection() {
+        function renderAdminReviewsSection(fetchFromCloud = false) {
             const container = document.getElementById('adminSectionReviews');
             if (!container) return;
+            if (state.adminRole !== 'owner') {
+                container.innerHTML = '';
+                return;
+            }
+            if (fetchFromCloud) {
+                loadProductReviewsFromSupabase();
+            }
 
             const productOptions = state.products.map((p) =>
                 `<option value="${escapeAttr(p.id)}">${escapeHtml(p.sku ? `[${p.sku}] ${p.name}` : p.name)}</option>`
@@ -4205,7 +4351,7 @@
                 </div>
             `;
 
-            const reviews = Array.isArray(state.reviews) ? state.reviews : [];
+            const reviews = getMergedAllReviews();
             const listHtml = reviews.length === 0
                 ? `<div class="text-center py-10 rounded-3xl bg-charcoal border border-zinc-800 text-xs text-zinc-400">មិនទាន់មាន Review នៅឡើយទេ</div>`
                 : `<div class="space-y-2.5">` + reviews.map((rv) => {
@@ -4286,27 +4432,31 @@
             const comment = String(document.getElementById('adminSampleReviewComment')?.value || '').trim();
             const image = String(document.getElementById('adminSampleReviewImageUrl')?.value || '').trim();
 
-            const sampleRv = {
-                id: 'rev-sample-' + Date.now(),
-                productId: String(prod.id),
-                productName: prod.name,
-                productSku: prod.sku || '',
-                rating,
-                author: displayAuthor,
-                displayAuthor,
-                isAnonymous: displayAuthor.toLowerCase() === 'anonymous',
-                isSample: true,
-                showVerifiedBadge,
-                comment,
-                image,
-                approved,
-                createdAt: new Date().toLocaleDateString('km-KH')
-            };
+            initSupabaseClient();
+            if (!supabaseClient || state.adminRole !== 'owner') return;
 
-            state.reviews = state.reviews || [];
-            state.reviews.unshift(sampleRv);
-            saveState(STORAGE_KEYS.REVIEWS, state.reviews);
-            await persistStoreBrandingCloud();
+            const { data: insertedRow, error } = await supabaseClient
+                .from('product_reviews')
+                .insert({
+                    product_id: String(prod.id),
+                    order_id: null,
+                    customer_name: displayAuthor,
+                    rating,
+                    comment,
+                    image_url: image,
+                    verified: showVerifiedBadge,
+                    approved
+                })
+                .select('*')
+                .single();
+
+            if (error || !insertedRow) {
+                showToast((error && error.message) || 'មិនអាចបង្កើត Sample Review បានទេ');
+                return;
+            }
+
+            state.cloudProductReviews = state.cloudProductReviews || [];
+            state.cloudProductReviews.unshift(mapProductReviewRow(insertedRow));
 
             document.getElementById('adminSampleReviewAuthor').value = '';
             document.getElementById('adminSampleReviewComment').value = '';
@@ -4315,31 +4465,63 @@
             if (verBox) verBox.checked = true;
 
             updateAdminReviewBadge();
-            renderAdminReviewsSection();
+            renderAdminReviewsSection(false);
             if (state.detailProductId) renderDetailReviewsSection(state.detailProductId);
             showToast('បានបង្កើត Sample Review រួចរាល់');
         }
 
         async function setReviewApproval(reviewId, isApproved) {
-            const rv = (state.reviews || []).find((r) => String(r.id) === String(reviewId));
-            if (!rv) return;
-            rv.approved = Boolean(isApproved);
-            saveState(STORAGE_KEYS.REVIEWS, state.reviews);
-            await persistStoreBrandingCloud();
+            if (state.adminRole !== 'owner') return;
+            const cloudRv = (state.cloudProductReviews || []).find((r) => String(r.id) === String(reviewId));
+            if (cloudRv && supabaseClient) {
+                const { error } = await supabaseClient
+                    .from('product_reviews')
+                    .update({ approved: Boolean(isApproved) })
+                    .eq('id', reviewId);
+                if (error) {
+                    showToast(error.message || 'មិនអាចកែស្ថានភាព Review បានទេ');
+                    return;
+                }
+                cloudRv.approved = Boolean(isApproved);
+            } else {
+                const legacyRv = (state.reviews || []).find((r) => String(r.id) === String(reviewId));
+                if (!legacyRv) return;
+                legacyRv.approved = Boolean(isApproved);
+                saveState(STORAGE_KEYS.REVIEWS, state.reviews);
+                await persistStoreBrandingCloud();
+            }
             updateAdminReviewBadge();
-            renderAdminReviewsSection();
+            renderAdminReviewsSection(false);
             if (state.detailProductId) renderDetailReviewsSection(state.detailProductId);
-            showToast(rv.approved ? 'បាន Approve Review ដើម្បីបង្ហាញលើទំនិញ!' : 'បានដាក់ Review ជា Not Approve!');
+            showToast(Boolean(isApproved) ? 'បាន Approve Review ដើម្បីបង្ហាញលើទំនិញ!' : 'បានដាក់ Review ជា Not Approve!');
         }
 
         async function deleteAdminReview(reviewId) {
+            if (state.adminRole !== 'owner') return;
             const ok = await openConfirmModal('លុប Review', 'តើលោកអ្នកពិតជាចង់លុប Review នេះមែនទេ?');
             if (!ok) return;
-            state.reviews = (state.reviews || []).filter((r) => String(r.id) !== String(reviewId));
-            saveState(STORAGE_KEYS.REVIEWS, state.reviews);
-            await persistStoreBrandingCloud();
+
+            const isCloud = (state.cloudProductReviews || []).some((r) => String(r.id) === String(reviewId));
+            if (isCloud && supabaseClient) {
+                const { error } = await supabaseClient
+                    .from('product_reviews')
+                    .delete()
+                    .eq('id', reviewId);
+                if (error) {
+                    showToast(error.message || 'មិនអាចលុប Review បានទេ');
+                    return;
+                }
+                state.cloudProductReviews = (state.cloudProductReviews || []).filter((r) => String(r.id) !== String(reviewId));
+            }
+            const hadLegacy = (state.reviews || []).some((r) => String(r.id) === String(reviewId));
+            if (hadLegacy) {
+                state.reviews = (state.reviews || []).filter((r) => String(r.id) !== String(reviewId));
+                saveState(STORAGE_KEYS.REVIEWS, state.reviews);
+                if (!isCloud) await persistStoreBrandingCloud();
+            }
+
             updateAdminReviewBadge();
-            renderAdminReviewsSection();
+            renderAdminReviewsSection(false);
             if (state.detailProductId) renderDetailReviewsSection(state.detailProductId);
             showToast('បានលុប Review រួចរាល់');
         }
@@ -7175,7 +7357,7 @@
             if (tab === 'promos') renderAdminPromosSection();
             if (tab === 'messages') renderAdminMessagesSection();
             if (tab === 'banner') populateBannerForm();
-            if (tab === 'reviews') renderAdminReviewsSection();
+            if (tab === 'reviews') renderAdminReviewsSection(true);
             if (tab === 'stocklogs') renderAdminStockLogsSection(true);
             if (tab === 'profitloss' && state.adminRole === 'owner') renderAdminProfitLossSection(true);
             updateMessageBadges();
