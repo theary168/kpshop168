@@ -6669,7 +6669,7 @@
             { key: 'To Ship', label: 'To Ship', icon: 'fa-box-open' },
             { key: 'To Receive', label: 'To Receive', icon: 'fa-truck-fast' },
             { key: 'Completed', label: 'Completed', icon: 'fa-circle-check' },
-            { key: 'Review', label: '⭐ Review', icon: 'fa-star' },
+            { key: 'Review', label: 'Review', icon: 'fa-star' },
             { key: 'Cancelled', label: 'Cancelled', icon: 'fa-circle-xmark' }
         ];
 
@@ -6744,8 +6744,9 @@
             container.innerHTML = ORDER_STATUS_TABS.map((tab) => {
                 const isSelected = state.orderStatusFilter === tab.key;
                 const count = tab.key === 'Review' ? unreviewedCount : (counts[tab.key] || 0);
-                const isLiveOrderTab = !['Completed', 'Cancelled'].includes(tab.key);
+                const isLiveOrderTab = !['Completed', 'Cancelled', 'Review'].includes(tab.key);
                 const showBadge = isLiveOrderTab && count > 0;
+                const showReviewDot = tab.key === 'Review' && unreviewedCount > 0;
                 return `
                     <button type="button" onclick="selectOrderStatusFilter('${tab.key}')"
                             class="relative flex flex-col items-center justify-center py-2.5 px-1.5 rounded-2xl border transition ${
@@ -6753,6 +6754,7 @@
                                     ? 'bg-gold-500/15 border-gold-400 text-gold-300 shadow-sm'
                                     : 'bg-surface/80 hover:bg-surface border-zinc-800 text-zinc-300'
                             }">
+                        ${showReviewDot ? `<span style="width: 9px; height: 9px; border-radius: 50%; background: #ef4444;" class="absolute top-2 right-2.5 block"></span>` : ''}
                         ${showBadge ? `<span class="absolute top-1.5 right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center">${count}</span>` : ''}
                         <i class="fa-solid ${tab.icon} text-base mb-1 ${isSelected ? 'text-gold-400' : 'text-zinc-400'}"></i>
                         <span class="text-[11px] font-bold leading-tight text-center">${tab.label}</span>
