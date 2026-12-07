@@ -5847,7 +5847,7 @@
                         p_customer_name: name,
                         p_customer_phone: phone,
                         p_items: rpcItems,
-                        p_status: 'To Ship'
+                        p_status: 'Pending'
                     });
 
                     if (error) {
@@ -5887,7 +5887,7 @@
                         customerAddress: address,
                         paymentMethod,
                         adminNote: '',
-                        status: serverRow.status || 'To Ship',
+                        status: serverRow.status || 'Pending',
                         items: enrichedItems,
                         subtotal,
                         bundleDiscount,
@@ -5928,7 +5928,7 @@
                         customerAddress: address,
                         paymentMethod,
                         adminNote: '',
-                        status: 'To Ship',
+                        status: 'Pending',
                         items: state.cart.map((item) => ({
                             ...item,
                             image_url: item.image_url || item.image || ''
@@ -6713,13 +6713,26 @@
         }
 
         const ORDER_STATUS_TABS = [
-            { key: 'To Pay', label: 'To Pay', icon: 'fa-wallet' },
-            { key: 'To Ship', label: 'To Ship', icon: 'fa-box-open' },
-            { key: 'To Receive', label: 'To Receive', icon: 'fa-truck-fast' },
-            { key: 'Completed', label: 'Completed', icon: 'fa-circle-check' },
-            { key: 'Review', label: 'Review', icon: 'fa-star' },
-            { key: 'Cancelled', label: 'Cancelled', icon: 'fa-circle-xmark' }
+            { key: 'Pending', label: 'រង់ចាំបញ្ជាក់', icon: 'fa-wallet' },
+            { key: 'To Ship', label: 'កំពុងរៀបចំ', icon: 'fa-box-open' },
+            { key: 'To Receive', label: 'កំពុងដឹកជញ្ជូន', icon: 'fa-truck-fast' },
+            { key: 'Completed', label: 'បានទទួលរួច', icon: 'fa-circle-check' },
+            { key: 'Review', label: 'វាយតម្លៃ', icon: 'fa-star' },
+            { key: 'Cancelled', label: 'បានលុបចោល', icon: 'fa-circle-xmark' }
         ];
+
+        function getOrderStatusLabel(statusVal) {
+            const raw = String(statusVal || '').trim().toLowerCase();
+            if (raw === 'refund') return 'Refund (សងប្រាក់វិញ)';
+            if (raw === 'review' || raw === 'វាយតម្លៃ') return 'វាយតម្លៃ';
+            const key = normalizeOrderStatusKey(statusVal);
+            if (key === 'Pending') return 'រង់ចាំបញ្ជាក់';
+            if (key === 'To Ship') return 'កំពុងរៀបចំ';
+            if (key === 'To Receive') return 'កំពុងដឹកជញ្ជូន';
+            if (key === 'Completed') return 'បានទទួលរួច';
+            if (key === 'Cancelled') return 'បានលុបចោល';
+            return String(statusVal || 'រង់ចាំបញ្ជាក់');
+        }
 
         function getUnreviewedCompletedOrderItems() {
             const myIds = new Set(getMyOrderIds());
@@ -6755,11 +6768,12 @@
 
         function normalizeOrderStatusKey(statusVal) {
             const raw = String(statusVal || '').trim().toLowerCase();
-            if (raw === 'to pay' || raw === 'pending') return 'To Pay';
-            if (raw === 'to receive' || raw === 'shipping') return 'To Receive';
-            if (raw === 'completed' || raw === 'delivered') return 'Completed';
-            if (raw === 'cancelled' || raw === 'cancel' || raw === 'refund') return 'Cancelled';
-            return 'To Ship';
+            if (raw === 'pending' || raw === 'to pay' || raw === 'រង់ចាំបញ្ជាក់') return 'Pending';
+            if (raw === 'to ship' || raw === 'កំពុងរៀបចំ') return 'To Ship';
+            if (raw === 'to receive' || raw === 'shipping' || raw === 'កំពុងដឹកជញ្ជូន') return 'To Receive';
+            if (raw === 'completed' || raw === 'delivered' || raw === 'បានទទួលរួច') return 'Completed';
+            if (raw === 'cancelled' || raw === 'cancel' || raw === 'refund' || raw === 'បានលុបចោល') return 'Cancelled';
+            return 'Pending';
         }
 
         function renderOrderStatusTabs() {
@@ -6776,7 +6790,7 @@
             }
 
             const counts = {
-                'To Pay': 0,
+                'Pending': 0,
                 'To Ship': 0,
                 'To Receive': 0,
                 'Completed': 0,
@@ -7225,9 +7239,14 @@
                                 <span class="text-xs font-extrabold text-white">${escapeHtml(ord.id)}</span>
                                 <span class="text-[11px] text-zinc-400 ml-2">${escapeHtml(ord.createdAt)}</span>
                             </div>
-                            <span class="px-3 py-1 rounded-full text-[11px] font-extrabold border ${statusColor}">${escapeHtml(ord.status)}</span>
+                            <span class="px-3 py-1 rounded-full text-[11px] font-extrabold border ${statusColor}">${escapeHtml(getOrderStatusLabel(ord.status))}</span>
                         </div>
                         <div class="space-y-1.5">${itemRowsHtml}</div>
+                        ${statusKey === 'To Receive' ? `
+                            <div class="px-3 py-2 rounded-xl bg-sky-950/40 border border-sky-500/30 text-[11px] font-semibold text-sky-200 leading-relaxed">
+                                🚚 ឥវ៉ាន់ត្រូវបានបញ្ជូនចេញហើយ — សូមរង់ចាំទទួលទូរស័ព្ទពីអ្នកដឹកជញ្ជូន
+                            </div>
+                        ` : ''}
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800/80 text-xs">
                             <span class="text-zinc-400">ទូទាត់៖ <strong class="text-zinc-200">${escapeHtml(ord.paymentMethod)}</strong> • <span class="text-emerald-400 font-bold">ដឹកហ្វ្រី</span></span>
                             <div class="flex items-center gap-2 sm:gap-3">
@@ -9520,7 +9539,7 @@
             const container = document.getElementById('adminSectionOrders');
             if (!container) return;
 
-            const statusFilters = ['All', 'To Pay', 'To Ship', 'To Receive', 'Completed', 'Cancelled'];
+            const statusFilters = ['All', 'Pending', 'To Ship', 'To Receive', 'Completed', 'Cancelled'];
             const filterBarHtml = `
                 <div class="rounded-3xl bg-charcoal border border-zinc-800 p-4 space-y-3">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -9555,7 +9574,7 @@
                                                 ? 'bg-gold-500 text-obsidian'
                                                 : 'bg-surface hover:bg-zinc-800 text-zinc-300 border border-zinc-700'
                                         }">
-                                    ${st}
+                                    ${st === 'All' ? 'ទាំងអស់ (All)' : escapeHtml(getOrderStatusLabel(st))}
                                 </button>
                             `;
                         }).join('')}
@@ -9602,7 +9621,7 @@
                 }).join('');
 
                 const custCount = getCustomerOrdersCount(ord.customerPhone, ord.customerName);
-                const statusOptions = ['To Pay', 'To Ship', 'To Receive', 'Completed', 'Cancelled', 'Refund'];
+                const statusOptions = ['Pending', 'To Ship', 'To Receive', 'Completed', 'Cancelled', 'Refund'];
                 const currentKey = String(ord.status || '').trim().toLowerCase() === 'refund'
                     ? 'Refund'
                     : normalizeOrderStatusKey(ord.status);
@@ -9622,7 +9641,7 @@
                                 </button>
                                 <select onchange="updateOrderStatus('${escapeAttr(ord.id)}', this.value)"
                                         class="px-3 py-1.5 rounded-xl bg-surface border border-gold-500/30 text-xs font-bold text-gold-300">
-                                    ${statusOptions.map((st) => `<option value="${st}" ${currentKey === st ? 'selected' : ''}>${st}</option>`).join('')}
+                                    ${statusOptions.map((st) => `<option value="${st}" ${currentKey === st ? 'selected' : ''}>${escapeHtml(getOrderStatusLabel(st))}</option>`).join('')}
                                 </select>
                                 <button type="button" onclick="deleteAdminOrder('${escapeAttr(ord.id)}')"
                                         title="លុបវិក្កយបត្រ"
@@ -9847,9 +9866,9 @@
             }
 
             if (!wasRestocked && willBeRestocked && touchedProducts.length > 0) {
-                showToast(`បានប្តូរស្ថានភាព ${orderId} ទៅជា ${newStatus} និងបូកទំនិញចូលស្តុកវិញរួចរាល់!`);
+                showToast(`បានប្តូរស្ថានភាព ${orderId} ទៅជា ${getOrderStatusLabel(newStatus)} និងបូកទំនិញចូលស្តុកវិញរួចរាល់!`);
             } else {
-                showToast(`បានប្តូរស្ថានភាព ${orderId} ទៅជា ${newStatus}`);
+                showToast(`បានប្តូរស្ថានភាព ${orderId} ទៅជា ${getOrderStatusLabel(newStatus)}`);
             }
         }
 
