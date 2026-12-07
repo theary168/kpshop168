@@ -3089,7 +3089,6 @@
                 }
 
                 await loadProductReviewsFromSupabase();
-                await syncChatMessagesFromCloud(false);
 
                 if (state.adminAuthenticated && (state.adminRole === 'owner' || state.adminRole === 'staff')) {
                     const { data: allOrderRows, error: allOrdErr } = await supabaseClient
@@ -3203,7 +3202,6 @@
             if (tab === 'message') {
                 renderChatMessages();
                 updateMessageBadges();
-                syncChatMessagesFromCloud(true);
             } else if (tab === 'cart') {
                 if (typeof fbq === 'function' && Array.isArray(state.cart) && state.cart.length > 0) {
                     const { total } = calculateCartTotals();
@@ -5595,96 +5593,31 @@
             return Array.from(convMap.values()).sort((a, b) => b.lastTimestamp - a.lastTimestamp);
         }
 
-        let messagesRealtimeChannel = null;
-
-        function mapSupabaseMessageRow(r) {
-            const roleVal = (r.sender === 'admin' || r.role === 'admin') ? 'admin' : 'customer';
-            const rawSender = String(r.sender || '').trim();
-            const resolvedName = String(
-                r.customer_name ||
-                ((rawSender && rawSender !== 'customer' && rawSender !== 'admin') ? rawSender : '') ||
-                (r.session_id ? `ភ្ញៀវ ${r.session_id}` : 'ភ្ញៀវវេបសាយ')
-            );
-            return {
-                id: String(r.id || ''),
-                sessionId: String(r.session_id || ''),
-                sender: resolvedName,
-                phone: String(r.customer_phone || r.phone || ''),
-                role: roleVal,
-                text: String(r.message ?? r.text ?? ''),
-                image: String(r.image_url || r.image || ''),
-                quoteText: String(r.quote_text || r.quoteText || ''),
-                time: String(r.time_label || r.time || (r.created_at ? new Date(r.created_at).toLocaleTimeString('km-KH', { hour: '2-digit', minute: '2-digit' }) : '')),
-                adminRead: Boolean(r.is_read ?? r.admin_read ?? (roleVal === 'admin')),
-                timestamp: r.created_at ? new Date(r.created_at).getTime() : Date.now()
-            };
-        }
-
-        function initMessagesRealtimeSubscription() {
+        async function syncChatMessagesFromCloud() {
             initSupabaseClient();
-            if (!supabaseClient || messagesRealtimeChannel || typeof supabaseClient.channel !== 'function') return;
-            try {
-                messagesRealtimeChannel = supabaseClient
-                    .channel('aura-chat-messages-realtime')
-                    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, (payload) => {
-                        if (!payload || !payload.new) return;
-                        const mappedMsg = mapSupabaseMessageRow(payload.new);
-                        const exists = state.messages.some((m) =>
-                            (mappedMsg.id && String(m.id) === String(mappedMsg.id)) ||
-                            (m.sessionId === mappedMsg.sessionId &&
-                             m.role === mappedMsg.role &&
-                             m.text === mappedMsg.text &&
-                             Math.abs((m.timestamp || 0) - (mappedMsg.timestamp || 0)) < 5000)
-                        );
-                        if (!exists) {
-                            state.messages.push(mappedMsg);
-                            if (state.messages.length > 200) {
-                                state.messages = state.messages.slice(-200);
-                            }
-                            lastSyncedMessagesHash = JSON.stringify(state.messages);
-                            saveState(STORAGE_KEYS.MESSAGES, state.messages);
-                            updateMessageBadges();
-                            if (state.activeTab === 'message') {
-                                renderChatMessages();
-                            }
-                            if (state.activeTab === 'admin' && state.adminTab === 'messages') {
-                                renderAdminMessagesSection();
-                            }
-                        }
-                    })
-                    .subscribe((status) => {
-                        if (status === 'CHANNEL_ERROR') {
-                            console.warn('Supabase Realtime messages channel error; active-window fallback remains active.');
-                        }
-                    });
-            } catch (err) {
-                console.warn('Realtime messages subscribe warning:', err);
-            }
-        }
-
-        async function syncChatMessagesFromCloud(showErrors = false) {
-            initSupabaseClient();
-            if (!supabaseClient) {
-                console.error('Supabase client unavailable for messages sync');
-                if (showErrors) showToast('មិនអាចភ្ជាប់ទៅ Supabase ដើម្បីទាញយកសារបានទេ');
-                return;
-            }
-            initMessagesRealtimeSubscription();
+            if (!supabaseClient) return;
             try {
                 const { data, error } = await supabaseClient
-                    .from('chat_messages')
+                    .from('messages')
                     .select('*')
                     .order('created_at', { ascending: true })
-                    .limit(200);
+                    .limit(500);
 
-                if (error) {
-                    console.error('Supabase chat_messages select error:', error);
-                    if (showErrors) showToast(`មិនអាចទាញយកសារពី Supabase បានទេ (${error.message || 'Error'})`);
-                    return;
-                }
-                if (!Array.isArray(data)) return;
+                if (error || !Array.isArray(data)) return;
 
-                const mapped = data.map(mapSupabaseMessageRow);
+                const mapped = data.map((r) => ({
+                    id: String(r.id || ''),
+                    sessionId: String(r.session_id || r.sessionId || ''),
+                    sender: String(r.sender || 'ភ្ញៀវវេបសាយ'),
+                    phone: String(r.phone || ''),
+                    role: r.role === 'admin' ? 'admin' : 'customer',
+                    text: String(r.text || ''),
+                    image: String(r.image_url || r.image || ''),
+                    quoteText: String(r.quote_text || r.quoteText || ''),
+                    time: String(r.time_label || r.time || (r.created_at ? new Date(r.created_at).toLocaleTimeString('km-KH', { hour: '2-digit', minute: '2-digit' }) : '')),
+                    adminRead: Boolean(r.admin_read ?? r.adminRead),
+                    timestamp: r.created_at ? new Date(r.created_at).getTime() : Date.now()
+                }));
 
                 const nextHash = JSON.stringify(mapped);
                 if (nextHash !== lastSyncedMessagesHash) {
@@ -5699,60 +5632,34 @@
                         renderAdminMessagesSection();
                     }
                 }
-            } catch (err) {
-                console.error('Supabase messages sync exception:', err);
-                if (showErrors) showToast('មានបញ្ហាក្នុងការទាញយកសារពី Supabase');
-            }
+            } catch (_) {}
         }
 
         function startChatAutoSyncLoop() {
-            initMessagesRealtimeSubscription();
             if (chatAutoSyncTimer) return;
             chatAutoSyncTimer = setInterval(() => {
-                if (document.hidden || document.visibilityState === 'hidden') return;
                 const isCustomerChatOpen = state.activeTab === 'message';
                 const isAdminMsgsOpen = state.activeTab === 'admin' && state.adminTab === 'messages';
                 if (!isCustomerChatOpen && !isAdminMsgsOpen) return;
 
-                syncChatMessagesFromCloud(false);
-            }, 4000);
+                syncChatMessagesFromCloud();
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEYS.MESSAGES);
+                    if (raw && raw !== lastSyncedMessagesHash) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed)) {
+                            lastSyncedMessagesHash = raw;
+                            state.messages = parsed;
+                            updateMessageBadges();
+                            if (isCustomerChatOpen) renderChatMessages();
+                            if (isAdminMsgsOpen) renderAdminMessagesSection();
+                        }
+                    }
+                } catch (_) {}
+            }, 3000);
         }
         if (typeof window !== 'undefined') {
             window.addEventListener('DOMContentLoaded', startChatAutoSyncLoop);
-        }
-
-        async function insertMessageToSupabase(msgData) {
-            initSupabaseClient();
-            if (!supabaseClient) {
-                console.error('Supabase client unavailable for chat_messages insert');
-                showToast('មិនអាចភ្ជាប់ទៅ Supabase ដើម្បីផ្ញើសារបានទេ');
-                return { ok: false, error: new Error('Supabase client unavailable') };
-            }
-
-            const payload = msgData.role === 'admin'
-                ? {
-                    session_id: msgData.sessionId,
-                    sender: 'admin',
-                    message: msgData.quoteText ? `↩ "${msgData.quoteText}"
-${msgData.text}` : msgData.text,
-                    is_read: true
-                }
-                : {
-                    session_id: msgData.sessionId,
-                    sender: 'customer',
-                    message: msgData.text || (msgData.image ? `🖼️ ${msgData.image}` : ''),
-                    customer_name: msgData.sender,
-                    customer_phone: msgData.phone,
-                    is_read: false
-                };
-
-            const { error } = await supabaseClient.from('chat_messages').insert(payload);
-            if (error) {
-                console.error('Supabase chat_messages insert error:', error);
-                showToast(`មិនអាចរក្សាទុកសារទៅ Supabase បានទេ (${error.message || 'Database error'})`);
-                return { ok: false, error };
-            }
-            return { ok: true };
         }
 
         async function sendWebsiteMessage(e) {
@@ -5797,9 +5704,19 @@ ${msgData.text}` : msgData.text,
             msgInput.value = '';
             clearChatImageSelection();
 
-            const insertRes = await insertMessageToSupabase(entry);
-            if (insertRes.ok) {
-                await syncChatMessagesFromCloud(false);
+            initSupabaseClient();
+            if (supabaseClient) {
+                supabaseClient.from('messages').insert({
+                    id: entry.id,
+                    session_id: sessionId,
+                    sender,
+                    phone,
+                    role: 'customer',
+                    text,
+                    image_url: finalImageUrl || '',
+                    time_label: timeStr,
+                    admin_read: false
+                }).then(() => {}).catch(() => {});
             }
 
             const tgLines = [
@@ -5923,17 +5840,11 @@ ${msgData.text}` : msgData.text,
             if (updatedRead) {
                 saveState(STORAGE_KEYS.MESSAGES, state.messages);
                 lastSyncedMessagesHash = JSON.stringify(state.messages);
-                initSupabaseClient();
-                if (supabaseClient) {
-                    const targetSession = state.messages.find((m) => getMessageCustomerKey(m) === convKey)?.sessionId || convKey;
-                    supabaseClient.from('chat_messages')
-                        .update({ is_read: true })
-                        .eq('session_id', targetSession)
-                        .eq('is_read', false)
-                        .then(({ error }) => {
-                            if (error) console.warn('Supabase mark is_read error:', error);
-                        })
-                        .catch((err) => console.warn('Supabase mark is_read exception:', err));
+                if (supabaseClient && idsToMarkRead.length > 0) {
+                    supabaseClient.from('messages')
+                        .update({ admin_read: true })
+                        .in('id', idsToMarkRead)
+                        .then(() => {}).catch(() => {});
                 }
             }
 
@@ -6176,27 +6087,25 @@ ${msgData.text}` : msgData.text,
             lastSyncedMessagesHash = JSON.stringify(state.messages);
             inputEl.value = '';
 
+            initSupabaseClient();
+            if (supabaseClient) {
+                supabaseClient.from('messages').insert({
+                    id: adminEntry.id,
+                    session_id: adminEntry.sessionId,
+                    sender: adminEntry.sender,
+                    phone: adminEntry.phone,
+                    role: 'admin',
+                    text: replyText,
+                    quote_text: quoteText,
+                    time_label: timeStr,
+                    admin_read: true
+                }).then(() => {}).catch(() => {});
+            }
+
             renderChatMessages();
             renderAdminMessagesSection();
             updateMessageBadges();
-
-            const targetSessionId = activeConv.sessionId || convKey;
-            const insertRes = await insertMessageToSupabase({
-                ...adminEntry,
-                sessionId: targetSessionId
-            });
-            if (insertRes.ok) {
-                if (supabaseClient && targetSessionId) {
-                    const { error: readErr } = await supabaseClient
-                        .from('chat_messages')
-                        .update({ is_read: true })
-                        .eq('session_id', targetSessionId)
-                        .eq('is_read', false);
-                    if (readErr) console.warn('Supabase reply mark is_read error:', readErr);
-                }
-                await syncChatMessagesFromCloud(false);
-                showToast('បានផ្ញើសារតបទៅភ្ញៀវរួចរាល់');
-            }
+            showToast('បានផ្ញើសារតបទៅភ្ញៀវរួចរាល់');
         }
 
         async function sendOrderToTelegramBot(order) {
@@ -8058,10 +7967,7 @@ ${msgData.text}` : msgData.text,
             if (tab === 'products') renderAdminProductsList();
             if (tab === 'orders') renderAdminOrdersList();
             if (tab === 'promos') renderAdminPromosSection();
-            if (tab === 'messages') {
-                renderAdminMessagesSection();
-                syncChatMessagesFromCloud(true);
-            }
+            if (tab === 'messages') renderAdminMessagesSection();
             if (tab === 'banner') populateBannerForm();
             if (tab === 'reviews') renderAdminReviewsSection(true);
             if (tab === 'stocklogs') renderAdminStockLogsSection(true);
@@ -10380,51 +10286,6 @@ ${msgData.text}` : msgData.text,
             if (yrEl) yrEl.textContent = String(new Date().getFullYear());
             initApp();
         });
-    </script>
-    <script>
-        (function () {
-            async function syncChatMessagesFromSupabase() {
-                if (typeof syncChatMessagesFromCloud === 'function') {
-                    return syncChatMessagesFromCloud(false);
-                }
-                const client = (typeof supabaseClient !== 'undefined' && supabaseClient)
-                    ? supabaseClient
-                    : (window.supabase && typeof window.supabase.from === 'function' ? window.supabase : null);
-                if (!client) return;
-                try {
-                    const { data, error } = await client
-                        .from('chat_messages')
-                        .select('*')
-                        .order('created_at', { ascending: true })
-                        .limit(200);
-                    if (error || !Array.isArray(data) || typeof state === 'undefined') return;
-                    state.messages = data.map((r) => ({
-                        id: String(r.id || ''),
-                        sessionId: String(r.session_id || ''),
-                        sender: String(r.customer_name || (r.sender && r.sender !== 'customer' && r.sender !== 'admin' ? r.sender : '') || 'ភ្ញៀវវេបសាយ'),
-                        phone: String(r.customer_phone || ''),
-                        role: r.sender === 'admin' ? 'admin' : 'customer',
-                        text: String(r.message || ''),
-                        image: '',
-                        quoteText: '',
-                        time: r.created_at ? new Date(r.created_at).toLocaleTimeString('km-KH', { hour: '2-digit', minute: '2-digit' }) : '',
-                        adminRead: Boolean(r.is_read ?? (r.sender === 'admin')),
-                        timestamp: r.created_at ? new Date(r.created_at).getTime() : Date.now()
-                    }));
-                    if (typeof updateMessageBadges === 'function') updateMessageBadges();
-                    if (state.activeTab === 'message' && typeof renderChatMessages === 'function') renderChatMessages();
-                    if (state.activeTab === 'admin' && state.adminTab === 'messages' && typeof renderAdminMessagesSection === 'function') renderAdminMessagesSection();
-                } catch (err) {
-                    console.warn('syncChatMessagesFromSupabase error:', err);
-                }
-            }
-
-            window.syncChatMessagesFromSupabase = syncChatMessagesFromSupabase;
-
-            window.addEventListener('load', () => {
-                setTimeout(() => { syncChatMessagesFromSupabase(); }, 600);
-            });
-        })();
     </script>
 </body>
 </html>
