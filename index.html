@@ -246,6 +246,23 @@
       gtag('js', new Date());
       gtag('config', 'G-SES3BK28WC');
     </script>
+    <!-- Meta Pixel Code -->
+    <script>
+      !function(f,b,e,v,n,t,s)
+      {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+      n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+      if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+      n.queue=[];t=b.createElement(e);t.async=!0;
+      t.src=v;s=b.getElementsByTagName(e)[0];
+      s.parentNode.insertBefore(t,s)}(window, document,'script',
+      'https://connect.facebook.net/en_US/fbevents.js');
+      fbq('init', '1375512851230263');
+      fbq('track', 'PageView');
+    </script>
+    <noscript><img height="1" width="1" style="display:none"
+      src="https://www.facebook.com/tr?id=1375512851230263&ev=PageView&noscript=1"
+    /></noscript>
+    <!-- End Meta Pixel Code -->
 </head>
 <body class="min-h-screen bg-obsidian text-zinc-100 pb-24">
     <!-- Top Header -->
@@ -3180,6 +3197,13 @@
                 renderChatMessages();
                 updateMessageBadges();
             } else if (tab === 'cart') {
+                if (typeof fbq === 'function' && Array.isArray(state.cart) && state.cart.length > 0) {
+                    const { total } = calculateCartTotals();
+                    fbq('track', 'InitiateCheckout', {
+                        value: Number(total || 0),
+                        currency: 'USD'
+                    });
+                }
                 syncFromSupabase().then(() => {
                     prefillCustomerCheckoutForm();
                     renderCartView();
@@ -5138,6 +5162,15 @@
 
             saveStateDeferred(STORAGE_KEYS.CART, state.cart, 200);
             updateCartBadges();
+            if (typeof fbq === 'function') {
+                fbq('track', 'AddToCart', {
+                    content_name: prod.name,
+                    content_ids: [String(prod.id)],
+                    content_type: 'product',
+                    value: Number(prod.price || 0) * Math.max(1, Number(qty || 1)),
+                    currency: 'USD'
+                });
+            }
             if (!silent) {
                 const variantSuffix = formatVariantDisplay(chosenColor, chosenSize);
                 showToast(`បានដាក់ «${prod.name}${variantSuffix ? ` (${variantSuffix})` : ''}» ចូលកន្ត្រក (${qty})`);
@@ -5966,6 +5999,14 @@
                 openReceiptModal(createdOrder);
                 switchTab('me');
                 showToast('ការបញ្ជាទិញជោគជ័យ!');
+                if (typeof fbq === 'function') {
+                    const itemCount = (createdOrder.items || []).reduce((s, it) => s + Math.max(1, Number(it.qty || 1)), 0);
+                    fbq('track', 'Purchase', {
+                        value: Number(createdOrder.total || 0),
+                        currency: 'USD',
+                        num_items: itemCount
+                    });
+                }
 
                 // Run background sync and Telegram notification without blocking UI
                 (async () => {
