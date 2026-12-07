@@ -2062,6 +2062,8 @@
             cart: [],
             orders: [],
             messages: [],
+            activeAdminChatKey: null,
+            activeAdminQuoteMsg: null,
             reviews: [],
             cloudProductReviews: [],
             stockLogs: [],
@@ -5449,6 +5451,191 @@
             if (fileInput) fileInput.value = '';
         }
 
+        const CHAT_SESSION_ID_KEY = 'aura_decor_chat_session_id_v1';
+        let chatAutoSyncTimer = null;
+        let lastSyncedMessagesHash = '';
+
+        function getOrCreateChatSessionId() {
+            try {
+                let sid = localStorage.getItem(CHAT_SESSION_ID_KEY);
+                if (!sid) {
+                    sid = '#' + Math.random().toString(36).slice(2, 6).toUpperCase();
+                    localStorage.setItem(CHAT_SESSION_ID_KEY, sid);
+                }
+                return sid;
+            } catch (_) {
+                return '#WEB1';
+            }
+        }
+
+        function getMessageCustomerKey(m) {
+            if (!m) return 'guest';
+            const phone = String(m.phone || '').trim();
+            if (phone) return `phone:${phone}`;
+            const sid = String(m.sessionId || '').trim();
+            if (sid) return `sid:${sid}`;
+            const sender = String(m.sender || '').trim();
+            return `name:${sender || 'ភ្ញៀវវេបសាយ'}`;
+        }
+
+        function getMessengerConversations() {
+            if (!Array.isArray(state.messages) || state.messages.length === 0) return [];
+            const convMap = new Map();
+
+            state.messages.forEach((m, idx) => {
+                if (!m) return;
+                const key = getMessageCustomerKey(m);
+                const sid = m.sessionId || '';
+                const rawName = String(m.sender || '').trim();
+                const displayName = rawName && rawName !== 'ភ្ញៀវវេបសាយ'
+                    ? rawName
+                    : (sid ? `ភ្ញៀវ ${sid}` : 'ភ្ញៀវវេបសាយ');
+
+                if (!convMap.has(key)) {
+                    convMap.set(key, {
+                        key,
+                        sessionId: sid,
+                        displayName,
+                        phone: String(m.phone || '').trim(),
+                        messages: [],
+                        unreadCount: 0,
+                        lastMessage: null,
+                        lastTimestamp: 0
+                    });
+                }
+
+                const conv = convMap.get(key);
+                if (rawName && rawName !== 'ភ្ញៀវវេបសាយ') conv.displayName = rawName;
+                if (m.phone) conv.phone = String(m.phone).trim();
+                if (sid && !conv.sessionId) conv.sessionId = sid;
+
+                const ts = Number(m.timestamp || 0) || idx + 1;
+                const isAdmin = m.role === 'admin';
+
+                if (isAdmin) {
+                    conv.messages.push({
+                        id: String(m.id || `adm-${idx}`),
+                        role: 'admin',
+                        text: String(m.text || ''),
+                        image: String(m.image || ''),
+                        quoteText: String(m.quoteText || ''),
+                        time: String(m.time || ''),
+                        timestamp: ts
+                    });
+                    conv.unreadCount = 0;
+                    conv.lastMessage = { text: m.text || 'Admin បានតប', image: m.image || '', time: m.time || '', role: 'admin' };
+                    conv.lastTimestamp = Math.max(conv.lastTimestamp, ts);
+                } else {
+                    const custMsg = {
+                        id: String(m.id || `cust-${idx}`),
+                        role: 'customer',
+                        text: String(m.text || ''),
+                        image: String(m.image || ''),
+                        time: String(m.time || ''),
+                        adminRead: Boolean(m.adminRead),
+                        timestamp: ts
+                    };
+                    conv.messages.push(custMsg);
+                    if (m.reply && String(m.reply).trim() !== '') {
+                        conv.messages.push({
+                            id: `${custMsg.id}-reply`,
+                            role: 'admin',
+                            text: String(m.reply),
+                            image: '',
+                            quoteText: '',
+                            time: String(m.replyTime || m.time || ''),
+                            timestamp: ts + 1
+                        });
+                        conv.unreadCount = 0;
+                        conv.lastMessage = { text: m.reply, image: '', time: m.replyTime || m.time || '', role: 'admin' };
+                        conv.lastTimestamp = Math.max(conv.lastTimestamp, ts + 1);
+                    } else {
+                        if (!m.adminRead) {
+                            conv.unreadCount += 1;
+                        }
+                        conv.lastMessage = {
+                            text: m.text || (m.image ? '🖼️ បានផ្ញើរូបភាព' : ''),
+                            image: m.image || '',
+                            time: m.time || '',
+                            role: 'customer'
+                        };
+                        conv.lastTimestamp = Math.max(conv.lastTimestamp, ts);
+                    }
+                }
+            });
+
+            return Array.from(convMap.values()).sort((a, b) => b.lastTimestamp - a.lastTimestamp);
+        }
+
+        async function syncChatMessagesFromCloud() {
+            initSupabaseClient();
+            if (!supabaseClient) return;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('messages')
+                    .select('*')
+                    .order('created_at', { ascending: true })
+                    .limit(500);
+
+                if (error || !Array.isArray(data)) return;
+
+                const mapped = data.map((r) => ({
+                    id: String(r.id || ''),
+                    sessionId: String(r.session_id || r.sessionId || ''),
+                    sender: String(r.sender || 'ភ្ញៀវវេបសាយ'),
+                    phone: String(r.phone || ''),
+                    role: r.role === 'admin' ? 'admin' : 'customer',
+                    text: String(r.text || ''),
+                    image: String(r.image_url || r.image || ''),
+                    quoteText: String(r.quote_text || r.quoteText || ''),
+                    time: String(r.time_label || r.time || (r.created_at ? new Date(r.created_at).toLocaleTimeString('km-KH', { hour: '2-digit', minute: '2-digit' }) : '')),
+                    adminRead: Boolean(r.admin_read ?? r.adminRead),
+                    timestamp: r.created_at ? new Date(r.created_at).getTime() : Date.now()
+                }));
+
+                const nextHash = JSON.stringify(mapped);
+                if (nextHash !== lastSyncedMessagesHash) {
+                    lastSyncedMessagesHash = nextHash;
+                    state.messages = mapped;
+                    saveState(STORAGE_KEYS.MESSAGES, state.messages);
+                    updateMessageBadges();
+                    if (state.activeTab === 'message') {
+                        renderChatMessages();
+                    }
+                    if (state.activeTab === 'admin' && state.adminTab === 'messages') {
+                        renderAdminMessagesSection();
+                    }
+                }
+            } catch (_) {}
+        }
+
+        function startChatAutoSyncLoop() {
+            if (chatAutoSyncTimer) return;
+            chatAutoSyncTimer = setInterval(() => {
+                const isCustomerChatOpen = state.activeTab === 'message';
+                const isAdminMsgsOpen = state.activeTab === 'admin' && state.adminTab === 'messages';
+                if (!isCustomerChatOpen && !isAdminMsgsOpen) return;
+
+                syncChatMessagesFromCloud();
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEYS.MESSAGES);
+                    if (raw && raw !== lastSyncedMessagesHash) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed)) {
+                            lastSyncedMessagesHash = raw;
+                            state.messages = parsed;
+                            updateMessageBadges();
+                            if (isCustomerChatOpen) renderChatMessages();
+                            if (isAdminMsgsOpen) renderAdminMessagesSection();
+                        }
+                    }
+                } catch (_) {}
+            }, 3000);
+        }
+        if (typeof window !== 'undefined') {
+            window.addEventListener('DOMContentLoaded', startChatAutoSyncLoop);
+        }
+
         async function sendWebsiteMessage(e) {
             e.preventDefault();
             const msgInput = document.getElementById('chatMessageInput');
@@ -5464,27 +5651,47 @@
                 finalImageUrl = await uploadImageToSupabase(fileToSend, 'chat');
             }
 
-            const sender = state.customerProfile.name || 'ភ្ញៀវវេបសាយ';
+            const sessionId = getOrCreateChatSessionId();
+            const sender = state.customerProfile.name || `ភ្ញៀវ ${sessionId}`;
             const phone = state.customerProfile.phone || '';
             const timeStr = new Date().toLocaleTimeString('km-KH', { hour: '2-digit', minute: '2-digit' });
+            const nowTs = Date.now();
 
             const entry = {
-                id: 'msg-' + Date.now(),
+                id: 'msg-' + nowTs,
+                sessionId,
                 sender,
                 phone,
+                role: 'customer',
                 text,
                 image: finalImageUrl || '',
                 time: timeStr,
-                reply: '',
-                replyTime: ''
+                adminRead: false,
+                timestamp: nowTs
             };
 
             state.messages.push(entry);
             saveState(STORAGE_KEYS.MESSAGES, state.messages);
+            lastSyncedMessagesHash = JSON.stringify(state.messages);
             renderChatMessages();
             updateMessageBadges();
             msgInput.value = '';
             clearChatImageSelection();
+
+            initSupabaseClient();
+            if (supabaseClient) {
+                supabaseClient.from('messages').insert({
+                    id: entry.id,
+                    session_id: sessionId,
+                    sender,
+                    phone,
+                    role: 'customer',
+                    text,
+                    image_url: finalImageUrl || '',
+                    time_label: timeStr,
+                    admin_read: false
+                }).then(() => {}).catch(() => {});
+            }
 
             const tgLines = [
                 `💬 សារថ្មីពីវេបសាយ AURA DECOR`,
@@ -5515,79 +5722,42 @@
         }
 
         function updateMessageBadges() {
-            const groups = getCustomerMessageGroups();
-            const unansweredCount = groups.filter((g) => !g.reply).length;
+            const convs = getMessengerConversations();
+            const unreadConvCount = convs.filter((c) => c.unreadCount > 0).length;
             const adminBadge = document.getElementById('adminMsgBadge');
             const adminTabBadge = document.getElementById('adminTabMsgBadge');
             if (adminBadge) {
-                adminBadge.textContent = String(unansweredCount);
-                adminBadge.classList.toggle('hidden', unansweredCount === 0);
+                adminBadge.textContent = String(unreadConvCount);
+                adminBadge.classList.toggle('hidden', unreadConvCount === 0);
             }
             if (adminTabBadge) {
-                adminTabBadge.textContent = String(unansweredCount);
-                adminTabBadge.classList.toggle('hidden', unansweredCount === 0);
+                adminTabBadge.textContent = String(unreadConvCount);
+                adminTabBadge.classList.toggle('hidden', unreadConvCount === 0);
             }
 
-            const repliedCount = groups.filter((g) => Boolean(g.reply)).length;
+            const mySessionId = getOrCreateChatSessionId();
+            const myPhone = String(state.customerProfile?.phone || '').trim();
+            const myConv = convs.find((c) => (myPhone && c.phone === myPhone) || c.sessionId === mySessionId);
+            const hasAdminReply = Boolean(myConv && myConv.lastMessage && myConv.lastMessage.role === 'admin');
             const navMsgBadge = document.getElementById('navMsgReplyBadge');
             if (navMsgBadge) {
-                navMsgBadge.textContent = String(repliedCount);
-                navMsgBadge.classList.toggle('hidden', repliedCount === 0 || state.activeTab === 'message');
+                navMsgBadge.textContent = '1';
+                navMsgBadge.classList.toggle('hidden', !hasAdminReply || state.activeTab === 'message');
             }
-        }
-
-        function getCustomerMessageGroups() {
-            if (!Array.isArray(state.messages) || state.messages.length === 0) return [];
-            const groups = [];
-            let current = null;
-
-            state.messages.forEach((m) => {
-                const isAdminOnlyRow = m.role === 'admin' && !m.isCustomerGroup;
-                if (isAdminOnlyRow) {
-                    if (current && m.text) {
-                        current.reply = m.text;
-                        current.replyTime = m.time || current.replyTime || '';
-                    }
-                    return;
-                }
-
-                if (!current || (current.reply && current.reply.trim() !== '')) {
-                    current = {
-                        id: m.id,
-                        sender: m.sender || 'ភ្ញៀវវេបសាយ',
-                        phone: m.phone || '',
-                        startTime: m.time || '',
-                        endTime: m.time || '',
-                        items: [],
-                        reply: m.reply || '',
-                        replyTime: m.replyTime || ''
-                    };
-                    groups.push(current);
-                } else {
-                    current.endTime = m.time || current.endTime;
-                    if (m.reply && !current.reply) {
-                        current.reply = m.reply;
-                        current.replyTime = m.replyTime || '';
-                    }
-                }
-
-                current.items.push({
-                    id: m.id,
-                    text: m.text || '',
-                    image: m.image || '',
-                    time: m.time || ''
-                });
-            });
-
-            return groups;
         }
 
         function renderChatMessages() {
             const threadEl = document.getElementById('liveChatThread');
             if (!threadEl) return;
 
-            const groups = getCustomerMessageGroups();
-            if (groups.length === 0) {
+            const mySessionId = getOrCreateChatSessionId();
+            const myPhone = String(state.customerProfile?.phone || '').trim();
+            const convs = getMessengerConversations();
+            const myConv = convs.find((c) => (myPhone && c.phone === myPhone) || c.sessionId === mySessionId)
+                || (convs.length === 1 && !convs[0].sessionId ? convs[0] : null);
+
+            const msgs = myConv ? myConv.messages : [];
+            if (msgs.length === 0) {
                 threadEl.innerHTML = `
                     <div class="p-4 rounded-2xl bg-charcoal/80 border border-zinc-800/80 text-sm text-zinc-300 leading-relaxed">
                         សួស្តី! លោកអ្នកអាចផ្ញើសារសួរអំពីទំនិញ ហុងស៊ុយ ឬការដឹកជញ្ជូនហ្វ្រី ២៥ ខេត្ត-ក្រុងនៅទីនេះបាន។ Admin នឹងតបសារជូនលើវេបសាយវិញ។
@@ -5596,153 +5766,320 @@
                 return;
             }
 
-            threadEl.innerHTML = groups.map((g) => {
-                const timeLabel = g.startTime === g.endTime || !g.endTime
-                    ? escapeHtml(g.startTime)
-                    : `${escapeHtml(g.startTime)} - ${escapeHtml(g.endTime)}`;
-
-                const bubblesHtml = g.items.map((item) => `
-                    <div class="px-3.5 py-2.5 rounded-xl bg-surface/95 border border-zinc-700/70 space-y-2">
-                        ${item.text ? `<p class="text-sm sm:text-[15px] text-zinc-100 whitespace-pre-line leading-relaxed">${escapeHtml(item.text)}</p>` : ''}
-                        ${item.image ? `
-                            <img src="${escapeAttr(item.image)}" alt="រូបភាពពីភ្ញៀវ"
-                                 onclick="openZoomLightbox('${escapeAttr(item.image)}')"
-                                 class="max-w-[260px] max-h-60 rounded-xl object-cover border border-zinc-700 cursor-zoom-in">
-                        ` : ''}
-                        <div class="text-right text-[11px] text-zinc-400">${escapeHtml(item.time || '')}</div>
-                    </div>
-                `).join('');
-
-                return `
-                    <div class="p-3.5 sm:p-4 rounded-2xl bg-charcoal border border-gold-500/20 space-y-2.5">
-                        <div class="flex items-center justify-between gap-2 text-xs text-zinc-400">
-                            <span class="font-bold text-gold-300">${escapeHtml(g.sender)} ${g.phone ? `(${escapeHtml(g.phone)})` : ''}</span>
-                            <span>${timeLabel}</span>
-                        </div>
-                        <div class="space-y-1.5">
-                            ${bubblesHtml}
-                        </div>
-                        ${g.reply ? `
-                            <div class="mt-2.5 pt-2.5 border-t border-zinc-800/90 bg-gold-500/10 border border-gold-400/30 rounded-xl p-3 space-y-1.5">
-                                <div class="flex items-center justify-between gap-2 text-xs">
-                                    <span class="font-extrabold text-gold-300"><i class="fa-solid fa-reply mr-1"></i> Shop Aura Decor </span>
-                                    <span class="text-zinc-400">${escapeHtml(g.replyTime || '')}</span>
-                                </div>
-                                <p class="text-sm sm:text-[15px] text-gold-100 whitespace-pre-line leading-relaxed">${escapeHtml(g.reply)}</p>
+            threadEl.innerHTML = msgs.map((m) => {
+                const isAdmin = m.role === 'admin';
+                if (isAdmin) {
+                    return `
+                        <div class="flex justify-start">
+                            <div class="max-w-[82%] p-3 rounded-2xl rounded-tl-sm bg-gold-500/15 border border-gold-400/35 space-y-1">
+                                <p class="text-[10px] font-extrabold text-gold-300">Aura Decor Admin</p>
+                                ${m.quoteText ? `<p class="text-[11px] text-zinc-400 italic border-l-2 border-gold-400/50 pl-2">${escapeHtml(m.quoteText)}</p>` : ''}
+                                ${m.text ? `<p class="text-xs sm:text-sm text-gold-100 whitespace-pre-line leading-relaxed">${escapeHtml(m.text)}</p>` : ''}
+                                <p class="text-[10px] text-zinc-400 text-right">${escapeHtml(m.time || '')}</p>
                             </div>
-                        ` : `
-                            <p class="text-xs text-zinc-400 italic">កំពុងរង់ចាំ Admin ឆ្លើយតបសរុប...</p>
-                        `}
+                        </div>
+                    `;
+                }
+                return `
+                    <div class="flex justify-end">
+                        <div class="max-w-[82%] p-3 rounded-2xl rounded-tr-sm bg-charcoal border border-zinc-700/80 space-y-1.5">
+                            ${m.text ? `<p class="text-xs sm:text-sm text-zinc-100 whitespace-pre-line leading-relaxed">${escapeHtml(m.text)}</p>` : ''}
+                            ${m.image ? `
+                                <img src="${escapeAttr(m.image)}" alt="រូបភាពពីភ្ញៀវ"
+                                     onclick="openZoomLightbox('${escapeAttr(m.image)}')"
+                                     class="max-w-[220px] max-h-52 rounded-xl object-cover border border-zinc-700 cursor-zoom-in">
+                            ` : ''}
+                            <p class="text-[10px] text-zinc-500 text-right">${escapeHtml(m.time || '')}</p>
+                        </div>
                     </div>
                 `;
             }).join('');
             threadEl.scrollTop = threadEl.scrollHeight;
         }
 
+        function selectAdminConversation(convKey) {
+            state.activeAdminChatKey = convKey;
+            state.activeAdminQuoteMsg = null;
+
+            let updatedRead = false;
+            const idsToMarkRead = [];
+            state.messages.forEach((m) => {
+                if (getMessageCustomerKey(m) === convKey && m.role !== 'admin' && !m.adminRead) {
+                    m.adminRead = true;
+                    updatedRead = true;
+                    if (m.id) idsToMarkRead.push(String(m.id));
+                }
+            });
+
+            if (updatedRead) {
+                saveState(STORAGE_KEYS.MESSAGES, state.messages);
+                lastSyncedMessagesHash = JSON.stringify(state.messages);
+                if (supabaseClient && idsToMarkRead.length > 0) {
+                    supabaseClient.from('messages')
+                        .update({ admin_read: true })
+                        .in('id', idsToMarkRead)
+                        .then(() => {}).catch(() => {});
+                }
+            }
+
+            updateMessageBadges();
+            renderAdminMessagesSection();
+        }
+
+        function closeAdminConversationMobile() {
+            state.activeAdminChatKey = null;
+            state.activeAdminQuoteMsg = null;
+            renderAdminMessagesSection();
+        }
+
+        function setAdminQuoteReply(msgId) {
+            const convs = getMessengerConversations();
+            const activeConv = convs.find((c) => c.key === state.activeAdminChatKey);
+            if (!activeConv) return;
+            const targetMsg = activeConv.messages.find((m) => String(m.id) === String(msgId));
+            if (!targetMsg) return;
+            state.activeAdminQuoteMsg = {
+                id: targetMsg.id,
+                text: targetMsg.text || (targetMsg.image ? '🖼️ រូបភាព' : '')
+            };
+            renderAdminMessagesSection();
+            document.getElementById('adminMessengerReplyInput')?.focus();
+        }
+
+        function clearAdminQuoteReply() {
+            state.activeAdminQuoteMsg = null;
+            renderAdminMessagesSection();
+        }
+
         function renderAdminMessagesSection() {
             const container = document.getElementById('adminSectionMessages');
             if (!container) return;
 
-            const groups = getCustomerMessageGroups();
-            if (groups.length === 0) {
+            const convs = getMessengerConversations();
+            if (convs.length === 0) {
                 container.innerHTML = `
-                    <div class="text-center py-10 px-4 rounded-3xl bg-charcoal border border-zinc-800 text-xs text-zinc-400">
+                    <div class="text-center py-12 px-4 rounded-3xl bg-charcoal border border-zinc-800 text-xs text-zinc-400">
                         មិនទាន់មានសារពីភ្ញៀវលើវេបសាយនៅឡើយទេ
                     </div>
                 `;
                 return;
             }
 
-            const ordered = [...groups].reverse();
-            container.innerHTML = ordered.map((g) => {
-                const timeLabel = g.startTime === g.endTime || !g.endTime
-                    ? escapeHtml(g.startTime)
-                    : `${escapeHtml(g.startTime)} - ${escapeHtml(g.endTime)}`;
+            const activeConv = state.activeAdminChatKey
+                ? convs.find((c) => c.key === state.activeAdminChatKey) || null
+                : null;
 
-                const customerMessagesHtml = g.items.map((item, idx) => `
-                    <div class="p-2.5 rounded-xl bg-charcoal/90 border border-zinc-800 space-y-1.5">
-                        <div class="flex items-center justify-between text-[10px] text-zinc-400">
-                            <span class="font-bold text-zinc-300">សារទី ${idx + 1}</span>
-                            <span>${escapeHtml(item.time || '')}</span>
-                        </div>
-                        ${item.text ? `<p class="text-xs text-zinc-100 whitespace-pre-line leading-relaxed">${escapeHtml(item.text)}</p>` : ''}
-                        ${item.image ? `
-                            <img src="${escapeAttr(item.image)}" alt="រូបភាពពីភ្ញៀវ"
-                                 onclick="openZoomLightbox('${escapeAttr(item.image)}')"
-                                 class="max-w-[220px] max-h-52 rounded-xl object-cover border border-zinc-700 cursor-zoom-in">
-                        ` : ''}
-                    </div>
-                `).join('');
+            const prevInputVal = document.getElementById('adminMessengerReplyInput')?.value || '';
+            const wasInputFocused = document.activeElement && document.activeElement.id === 'adminMessengerReplyInput';
 
+            const listVisibilityCls = activeConv ? 'hidden md:flex' : 'flex';
+            const threadVisibilityCls = activeConv ? 'flex' : 'hidden md:flex';
+
+            const customerListHtml = convs.map((c) => {
+                const isSelected = activeConv && activeConv.key === c.key;
+                const isUnread = c.unreadCount > 0;
+                const snippet = c.lastMessage
+                    ? `${c.lastMessage.role === 'admin' ? 'អ្នក: ' : ''}${c.lastMessage.text || '🖼️ រូបភាព'}`
+                    : '';
                 return `
-                    <div class="p-4 sm:p-5 rounded-3xl bg-charcoal border border-zinc-800 space-y-3">
-                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-2">
-                            <div class="flex items-center gap-2">
-                                <span class="text-xs font-extrabold text-gold-300">${escapeHtml(g.sender)}</span>
-                                ${g.phone ? `<span class="text-[11px] text-zinc-400">(${escapeHtml(g.phone)})</span>` : ''}
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-surface text-zinc-300 border border-zinc-700">${g.items.length} សារជាប់គ្នា</span>
-                                ${g.reply
-                                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-500/30">បានតប</span>`
-                                    : `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-950 text-rose-300 border border-rose-500/30">រង់ចាំតប</span>`}
-                            </div>
-                            <span class="text-[11px] text-zinc-400">${timeLabel}</span>
+                    <button type="button" onclick="selectAdminConversation('${escapeAttr(c.key)}')"
+                            class="w-full p-3 rounded-2xl flex items-center gap-3 text-left transition border ${
+                                isSelected
+                                    ? 'bg-gold-500/15 border-gold-400/50'
+                                    : isUnread
+                                        ? 'bg-surface border-gold-500/30 hover:bg-zinc-800'
+                                        : 'bg-charcoal/80 hover:bg-surface border-zinc-800/80'
+                            }">
+                        <div class="w-10 h-10 rounded-full bg-gold-500/15 border border-gold-500/30 text-gold-300 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-user text-sm"></i>
                         </div>
-
-                        <div class="p-3 rounded-2xl bg-surface/70 space-y-2">
-                            ${customerMessagesHtml}
-                        </div>
-
-                        <form onsubmit="submitAdminReply(event, '${escapeAttr(g.id)}')" class="space-y-2">
-                            <textarea id="adminReplyInput-${escapeAttr(g.id)}" rows="2" required
-                                      placeholder="ចុច Reply ដើម្បីតបសរុបខាងក្រោមសារភ្ញៀវទាំងអស់នេះ..."
-                                      class="w-full px-3.5 py-2 rounded-xl bg-surface border border-zinc-700 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">${escapeHtml(g.reply || '')}</textarea>
+                        <div class="flex-1 min-w-0">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-[10px] text-zinc-500">
-                                    ${g.replyTime ? `បានតបសរុបម៉ោង៖ ${escapeHtml(g.replyTime)}` : 'តបសរុបមួយដងនៅខាងក្រោមសារភ្ញៀវ'}
+                                <span class="text-xs truncate ${isUnread ? 'font-extrabold text-white' : 'font-bold text-zinc-200'}">
+                                    ${escapeHtml(c.displayName)}
                                 </span>
-                                <button type="submit"
-                                        onclick="focusAdminReplyBox('${escapeAttr(g.id)}')"
-                                        class="px-4 py-2 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold transition">
-                                    <i class="fa-solid fa-reply mr-1"></i> Reply តបសរុប
-                                </button>
+                                <span class="text-[10px] text-zinc-400 shrink-0">${escapeHtml(c.lastMessage?.time || '')}</span>
                             </div>
-                        </form>
-                    </div>
+                            <div class="flex items-center justify-between gap-2 mt-0.5">
+                                <p class="text-[11px] truncate ${isUnread ? 'font-bold text-zinc-100' : 'text-zinc-400'}">
+                                    ${escapeHtml(snippet)}
+                                </p>
+                                ${isUnread ? `
+                                    <span class="min-w-[18px] h-[18px] px-1.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shrink-0">
+                                        ${c.unreadCount}
+                                    </span>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </button>
                 `;
             }).join('');
+
+            const threadHtml = !activeConv
+                ? `
+                    <div class="flex-1 flex flex-col items-center justify-center text-center p-8 text-zinc-400 space-y-2">
+                        <i class="fa-brands fa-facebook-messenger text-3xl text-gold-400/60"></i>
+                        <p class="text-xs font-bold">ជ្រើសរើសភ្ញៀវពីបញ្ជីខាងឆ្វេងដើម្បីមើលសារ និងតបវិញ</p>
+                    </div>
+                `
+                : `
+                    <div class="px-4 py-3 border-b border-zinc-800 flex items-center justify-between gap-2 shrink-0">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <button type="button" onclick="closeAdminConversationMobile()"
+                                    class="md:hidden px-2.5 py-1.5 rounded-xl bg-surface hover:bg-zinc-800 border border-zinc-700 text-gold-300 text-xs font-bold shrink-0">
+                                ← បញ្ជីភ្ញៀវ
+                            </button>
+                            <div class="w-9 h-9 rounded-full bg-gold-500/15 border border-gold-500/30 text-gold-300 flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-user text-xs"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-xs sm:text-sm font-extrabold text-white truncate">${escapeHtml(activeConv.displayName)}</p>
+                                ${activeConv.phone ? `<p class="text-[10px] text-zinc-400">${escapeHtml(activeConv.phone)}</p>` : ''}
+                            </div>
+                        </div>
+                        <span class="text-[10px] text-emerald-400 font-bold shrink-0">● Live Sync</span>
+                    </div>
+
+                    <div id="adminActiveThreadScroll" class="flex-1 overflow-y-auto p-4 space-y-2.5 min-h-[280px] max-h-[52vh]">
+                        ${activeConv.messages.map((m) => {
+                            const isAdmin = m.role === 'admin';
+                            if (isAdmin) {
+                                return `
+                                    <div class="flex justify-end">
+                                        <div class="max-w-[82%] p-3 rounded-2xl rounded-tr-sm bg-gold-500/20 border border-gold-400/40 space-y-1">
+                                            ${m.quoteText ? `<p class="text-[11px] text-gold-200/80 italic border-l-2 border-gold-400 pl-2">${escapeHtml(m.quoteText)}</p>` : ''}
+                                            <p class="text-xs sm:text-sm text-gold-100 whitespace-pre-line">${escapeHtml(m.text)}</p>
+                                            <p class="text-[10px] text-zinc-400 text-right">${escapeHtml(m.time || '')}</p>
+                                        </div>
+                                    </div>
+                                `;
+                            }
+                            return `
+                                <div class="flex justify-start group">
+                                    <div class="max-w-[82%] space-y-1">
+                                        <div class="p-3 rounded-2xl rounded-tl-sm bg-surface border border-zinc-700/80 space-y-1.5">
+                                            ${m.text ? `<p class="text-xs sm:text-sm text-zinc-100 whitespace-pre-line">${escapeHtml(m.text)}</p>` : ''}
+                                            ${m.image ? `
+                                                <img src="${escapeAttr(m.image)}" alt="រូបភាពពីភ្ញៀវ"
+                                                     onclick="openZoomLightbox('${escapeAttr(m.image)}')"
+                                                     class="max-w-[200px] max-h-48 rounded-xl object-cover border border-zinc-700 cursor-zoom-in">
+                                            ` : ''}
+                                            <div class="flex items-center justify-between gap-3 pt-0.5">
+                                                <button type="button" onclick="setAdminQuoteReply('${escapeAttr(m.id)}')"
+                                                        class="text-[10px] font-bold text-zinc-400 hover:text-gold-300 transition">
+                                                    ↩ Reply
+                                                </button>
+                                                <span class="text-[10px] text-zinc-500">${escapeHtml(m.time || '')}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+
+                    <form onsubmit="submitAdminMessengerReply(event)" class="p-3 border-t border-zinc-800 space-y-2 shrink-0 bg-charcoal">
+                        ${state.activeAdminQuoteMsg ? `
+                            <div class="px-3 py-1.5 rounded-xl bg-surface border border-gold-500/30 flex items-center justify-between gap-2 text-[11px]">
+                                <span class="text-zinc-300 truncate">↩ ឆ្លើយតបទៅ៖ <strong class="text-gold-300">${escapeHtml(state.activeAdminQuoteMsg.text)}</strong></span>
+                                <button type="button" onclick="clearAdminQuoteReply()" class="text-zinc-400 hover:text-rose-400 font-bold">✕</button>
+                            </div>
+                        ` : ''}
+                        <div class="flex items-center gap-2">
+                            <input id="adminMessengerReplyInput" type="text" required
+                                   placeholder="សរសេរសារតបទៅ ${escapeAttr(activeConv.displayName)}..."
+                                   class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-surface border border-zinc-700 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                            <button type="submit"
+                                    class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold shrink-0 transition">
+                                <i class="fa-solid fa-paper-plane mr-1"></i> ផ្ញើ
+                            </button>
+                        </div>
+                    </form>
+                `;
+
+            container.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 min-h-[440px]">
+                    <div class="${listVisibilityCls} flex-col rounded-3xl bg-charcoal border border-zinc-800 p-3 space-y-2 max-h-[68vh] overflow-y-auto">
+                        <div class="px-2 py-1.5 border-b border-zinc-800 flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-gold-300">បញ្ជីភ្ញៀវឆាត (${convs.length})</span>
+                            <span class="text-[10px] text-zinc-400">ថ្មីបំផុតខាងលើ</span>
+                        </div>
+                        <div class="space-y-1.5">
+                            ${customerListHtml}
+                        </div>
+                    </div>
+
+                    <div class="${threadVisibilityCls} md:col-span-2 flex-col rounded-3xl bg-charcoal border border-zinc-800 overflow-hidden max-h-[68vh]">
+                        ${threadHtml}
+                    </div>
+                </div>
+            `;
+
+            const scrollBox = document.getElementById('adminActiveThreadScroll');
+            if (scrollBox) scrollBox.scrollTop = scrollBox.scrollHeight;
+
+            const replyInput = document.getElementById('adminMessengerReplyInput');
+            if (replyInput && prevInputVal) {
+                replyInput.value = prevInputVal;
+                if (wasInputFocused) replyInput.focus();
+            }
         }
 
-        function focusAdminReplyBox(groupId) {
-            const box = document.getElementById(`adminReplyInput-${groupId}`);
-            if (box) box.focus();
-        }
-
-        function submitAdminReply(e, groupId) {
+        async function submitAdminMessengerReply(e) {
             e.preventDefault();
-            const inputEl = document.getElementById(`adminReplyInput-${groupId}`);
-            if (!inputEl) return;
+            const convKey = state.activeAdminChatKey;
+            const inputEl = document.getElementById('adminMessengerReplyInput');
+            if (!convKey || !inputEl) return;
+
             const replyText = inputEl.value.trim();
             if (!replyText) return;
 
-            const groups = getCustomerMessageGroups();
-            const targetGroup = groups.find((g) => String(g.id) === String(groupId));
-            if (!targetGroup) return;
+            const convs = getMessengerConversations();
+            const activeConv = convs.find((c) => c.key === convKey);
+            if (!activeConv) return;
 
-            const replyTimeStr = new Date().toLocaleTimeString('km-KH', { hour: '2-digit', minute: '2-digit' });
-            const groupMsgIds = new Set(targetGroup.items.map((it) => String(it.id)));
+            const nowTs = Date.now();
+            const timeStr = new Date().toLocaleTimeString('km-KH', { hour: '2-digit', minute: '2-digit' });
+            const quoteText = state.activeAdminQuoteMsg ? state.activeAdminQuoteMsg.text : '';
 
-            state.messages.forEach((m) => {
-                if (groupMsgIds.has(String(m.id))) {
-                    m.reply = replyText;
-                    m.replyTime = replyTimeStr;
-                }
-            });
+            const adminEntry = {
+                id: 'adm-' + nowTs,
+                sessionId: activeConv.sessionId || '',
+                sender: activeConv.displayName,
+                phone: activeConv.phone || '',
+                role: 'admin',
+                text: replyText,
+                quoteText,
+                time: timeStr,
+                adminRead: true,
+                timestamp: nowTs
+            };
 
+            state.messages.push(adminEntry);
+            state.activeAdminQuoteMsg = null;
             saveState(STORAGE_KEYS.MESSAGES, state.messages);
+            lastSyncedMessagesHash = JSON.stringify(state.messages);
+            inputEl.value = '';
+
+            initSupabaseClient();
+            if (supabaseClient) {
+                supabaseClient.from('messages').insert({
+                    id: adminEntry.id,
+                    session_id: adminEntry.sessionId,
+                    sender: adminEntry.sender,
+                    phone: adminEntry.phone,
+                    role: 'admin',
+                    text: replyText,
+                    quote_text: quoteText,
+                    time_label: timeStr,
+                    admin_read: true
+                }).then(() => {}).catch(() => {});
+            }
+
             renderChatMessages();
             renderAdminMessagesSection();
             updateMessageBadges();
-            showToast('បានផ្ញើសារតបសរុបនៅខាងក្រោមសារភ្ញៀវរួចរាល់');
+            showToast('បានផ្ញើសារតបទៅភ្ញៀវរួចរាល់');
         }
 
         async function sendOrderToTelegramBot(order) {
