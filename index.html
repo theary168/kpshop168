@@ -861,7 +861,7 @@
                         <i class="fa-solid fa-chevron-right text-[10px]"></i>
                     </button>
                 </div>
-                <div id="orderStatusTabs" class="grid grid-cols-3 sm:grid-cols-5 gap-2 pt-1"></div>
+                <div id="orderStatusTabs" class="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-1"></div>
             </div>
             <div id="customerOrdersList" class="space-y-3"></div>
 
@@ -1686,9 +1686,11 @@
     </div>
 
     <!-- WRITE REVIEW MODAL (OPENED ONLY FROM ME ORDER HISTORY) -->
-    <div id="writeReviewModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-charcoal border border-gold-500/30 rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4 my-auto shadow-2xl">
-            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+    <div id="writeReviewModal"
+         onclick="if(event.target === this) closeWriteReviewModal()"
+         class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm overscroll-none flex items-center justify-center p-4">
+        <div class="bg-charcoal border border-gold-500/30 rounded-3xl max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden p-5 sm:p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3 shrink-0">
                 <div>
                     <div class="flex items-center gap-2 flex-wrap">
                         <h3 class="text-base font-extrabold text-gold-300 flex items-center gap-1.5">
@@ -1704,7 +1706,7 @@
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-            <div id="writeReviewModalBody"></div>
+            <div id="writeReviewModalBody" class="modal-scroll-area flex-1 min-h-0 overflow-y-auto pr-1" style="overscroll-behavior: contain; -webkit-overflow-scrolling: touch;"></div>
         </div>
     </div>
 
@@ -3926,11 +3928,15 @@
             }
 
             renderWriteReviewModalBody();
+            lockBodyScroll();
+            const modalBody = document.getElementById('writeReviewModalBody');
+            if (modalBody) modalBody.scrollTop = 0;
             document.getElementById('writeReviewModal')?.classList.remove('hidden');
         }
 
         function closeWriteReviewModal() {
             document.getElementById('writeReviewModal')?.classList.add('hidden');
+            unlockBodyScroll();
             state.activeWriteReviewTarget = null;
         }
 
@@ -3981,9 +3987,12 @@
                               class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-zinc-700 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">${escapeHtml(draft.comment || '')}</textarea>
 
                     <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <label class="px-3 py-2 rounded-xl bg-surface hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-gold-300 cursor-pointer transition">
-                            <i class="fa-solid fa-camera mr-1"></i> Upload Image
-                            <input type="file" accept="image/*" onchange="handleOrderReviewImageUpload(event, '${escapeAttr(orderId)}', '${escapeAttr(productId)}')" class="hidden">
+                        <label class="relative inline-flex items-center overflow-hidden px-3.5 py-2.5 rounded-xl bg-surface hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-gold-300 cursor-pointer transition">
+                            <i class="fa-solid fa-camera mr-1.5"></i>
+                            <span>Upload Image</span>
+                            <input type="file" accept="image/*"
+                                   onchange="handleOrderReviewImageUpload(event, '${escapeAttr(orderId)}', '${escapeAttr(productId)}')"
+                                   style="position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer;">
                         </label>
                         ${draft.image ? `
                             <div class="flex items-center gap-2">
@@ -4072,6 +4081,7 @@
             closeWriteReviewModal();
             updateAdminReviewBadge();
             updateVipRewardsButton();
+            renderOrderStatusTabs();
             renderCustomerOrdersView();
             if (state.detailProductId && String(state.detailProductId) === String(productId)) {
                 renderDetailReviewsSection(productId);
@@ -6659,8 +6669,41 @@
             { key: 'To Ship', label: 'To Ship', icon: 'fa-box-open' },
             { key: 'To Receive', label: 'To Receive', icon: 'fa-truck-fast' },
             { key: 'Completed', label: 'Completed', icon: 'fa-circle-check' },
+            { key: 'Review', label: '⭐ Review', icon: 'fa-star' },
             { key: 'Cancelled', label: 'Cancelled', icon: 'fa-circle-xmark' }
         ];
+
+        function getUnreviewedCompletedOrderItems() {
+            const myIds = new Set(getMyOrderIds());
+            const completedOrders = getMyCustomerOrders().filter(
+                (ord) => ord && myIds.has(String(ord.id)) && normalizeOrderStatusKey(ord.status) === 'Completed'
+            );
+            const seenProdIds = new Set();
+            const pendingList = [];
+
+            completedOrders.forEach((ord) => {
+                (ord.items || []).forEach((it) => {
+                    const itemId = String(it.productId || it.id || '');
+                    const itemName = String(it.name || '');
+                    const matchedProd = state.products.find((p) => itemId && String(p.id) === itemId)
+                        || state.products.find((p) => String(p.name || '').trim().toLowerCase() === itemName.trim().toLowerCase());
+                    const reviewProdId = itemId || (matchedProd ? String(matchedProd.id) : '');
+                    if (!reviewProdId || seenProdIds.has(reviewProdId)) return;
+                    seenProdIds.add(reviewProdId);
+                    if (!getExistingCustomerReviewForProduct(reviewProdId)) {
+                        const itemImg = it.image_url || it.image || (matchedProd && matchedProd.images && matchedProd.images[0]) || '';
+                        pendingList.push({
+                            orderId: String(ord.id),
+                            productId: reviewProdId,
+                            name: (matchedProd && matchedProd.name) || itemName || 'ទំនិញ',
+                            sku: (matchedProd && matchedProd.sku) || it.sku || '',
+                            image: itemImg
+                        });
+                    }
+                });
+            });
+            return pendingList;
+        }
 
         function normalizeOrderStatusKey(statusVal) {
             const raw = String(statusVal || '').trim().toLowerCase();
@@ -6696,9 +6739,11 @@
                 counts[k] = (counts[k] || 0) + 1;
             });
 
+            const unreviewedCount = getUnreviewedCompletedOrderItems().length;
+
             container.innerHTML = ORDER_STATUS_TABS.map((tab) => {
                 const isSelected = state.orderStatusFilter === tab.key;
-                const count = counts[tab.key] || 0;
+                const count = tab.key === 'Review' ? unreviewedCount : (counts[tab.key] || 0);
                 const isLiveOrderTab = !['Completed', 'Cancelled'].includes(tab.key);
                 const showBadge = isLiveOrderTab && count > 0;
                 return `
@@ -6970,6 +7015,59 @@
             }
 
             if (listEl) listEl.classList.remove('hidden');
+
+            if (state.orderStatusFilter === 'Review') {
+                const pendingItems = getUnreviewedCompletedOrderItems();
+                if (pendingItems.length === 0) {
+                    listEl.innerHTML = `
+                        <div class="text-center py-10 px-4 rounded-3xl bg-charcoal border border-emerald-500/30 space-y-2">
+                            <p class="text-sm font-extrabold text-emerald-400">🎉 លោកអ្នកបានវាយតម្លៃទំនិញទាំងអស់រួចរាល់ហើយ!</p>
+                        </div>
+                    `;
+                } else {
+                    listEl.innerHTML = `
+                        <div class="p-4 rounded-3xl bg-charcoal border border-gold-500/25 space-y-2.5">
+                            ${pendingItems.map((it) => {
+                                const thumbHtml = it.image
+                                    ? `<img src="${escapeAttr(it.image)}" alt="${escapeAttr(it.name)}"
+                                            loading="lazy" decoding="async"
+                                            onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex';"
+                                            style="width: 44px; height: 44px; object-fit: cover; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);"
+                                            class="shrink-0 bg-surface">
+                                       <div style="display: none; width: 44px; height: 44px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);"
+                                            class="shrink-0 bg-surface items-center justify-center text-zinc-500">
+                                           <i class="fa-solid fa-box-open text-sm"></i>
+                                       </div>`
+                                    : `<div style="width: 44px; height: 44px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);"
+                                            class="shrink-0 bg-surface flex items-center justify-center text-zinc-500">
+                                           <i class="fa-solid fa-box-open text-sm"></i>
+                                       </div>`;
+
+                                return `
+                                    <div class="w-full p-2.5 rounded-xl bg-surface/60 border border-zinc-800/80 flex items-center justify-between gap-2.5">
+                                        <button type="button"
+                                                onclick="openOrderHistoryItemDetail('${escapeAttr(it.productId)}', '${escapeAttr(it.name)}')"
+                                                style="cursor: pointer;"
+                                                class="flex items-center gap-3 min-w-0 flex-1 text-left group">
+                                            ${thumbHtml}
+                                            <div class="min-w-0 flex-1">
+                                                <p class="text-xs font-bold text-zinc-100 group-hover:text-gold-300 truncate transition">${escapeHtml(it.name)}</p>
+                                                <p class="text-[10px] text-zinc-400 truncate">${escapeHtml(it.orderId)}${it.sku ? ` • ${escapeHtml(it.sku)}` : ''}</p>
+                                            </div>
+                                        </button>
+                                        <button type="button"
+                                                onclick="event.stopPropagation(); openWriteReviewModal('${escapeAttr(it.orderId)}', '${escapeAttr(it.productId)}')"
+                                                class="px-3 py-1.5 rounded-full bg-gold-500/20 hover:bg-gold-500/35 border border-gold-400/50 text-gold-300 text-[11px] font-extrabold whitespace-nowrap shrink-0 transition">
+                                            ⭐ Review +Point
+                                        </button>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                }
+                return;
+            }
 
             const filteredOrders = state.orderStatusFilter === 'All'
                 ? myOrders
