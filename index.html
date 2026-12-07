@@ -1086,36 +1086,43 @@
         </section>
     </main>
 
-    <!-- PRODUCT DETAIL / DIGITAL MENU MODAL -->
+    <!-- PRODUCT DETAIL / DIGITAL MENU FULL-PAGE VIEW -->
     <div id="productDetailModal"
          onclick="if(event.target === this) closeProductDetailModal()"
-         class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm overscroll-none flex items-end sm:items-center justify-center p-0 sm:p-5">
-        <div class="bg-charcoal border border-gold-500/30 rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl">
-            <div class="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-zinc-800 shrink-0">
-                <span class="text-xs font-extrabold text-gold-300 uppercase tracking-wider truncate">Digital Menu &amp; ព័ត៌មានលម្អិត</span>
-                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+         class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm overscroll-none flex items-center justify-center p-0 md:p-5">
+        <div id="productDetailContainer" class="bg-charcoal w-screen md:w-full h-[100dvh] max-h-[100dvh] rounded-none border-0 md:border md:border-gold-500/30 md:rounded-3xl md:max-w-[960px] md:h-[92vh] md:max-h-[92vh] flex flex-col overflow-hidden shadow-2xl relative">
+            <div class="sticky top-0 z-20 flex items-center justify-between gap-2 px-3 sm:px-5 py-3 bg-charcoal/95 backdrop-blur-md border-b border-zinc-800 shrink-0">
+                <button type="button" onclick="closeProductDetailModal()"
+                        class="px-3 h-9 rounded-full bg-surface hover:bg-zinc-800 border border-zinc-700 text-zinc-100 text-xs font-extrabold flex items-center gap-1.5 shrink-0 transition active:scale-95">
+                    <span>← ត្រឡប់ក្រោយ</span>
+                </button>
+                <span id="detailStickyHeaderTitle" class="flex-1 min-w-0 text-center text-xs sm:text-sm font-extrabold text-gold-300 truncate px-1">Digital Menu &amp; ព័ត៌មានលម្អិត</span>
+                <div class="flex items-center gap-1.5 shrink-0">
                     <button type="button" id="detailSaveFavoriteBtn" onclick="toggleCurrentDetailSaved()"
                             title="រក្សាទុកទំនិញ (Save Item)"
-                            class="px-2.5 sm:px-3 h-8 rounded-full bg-surface hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-xs font-bold flex items-center gap-1.5 transition">
+                            class="w-9 sm:w-auto sm:px-2.5 h-9 rounded-full bg-surface hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-xs font-bold flex items-center justify-center gap-1.5 transition">
                         <i id="detailSaveFavoriteIcon" class="fa-regular fa-heart"></i>
                         <span id="detailSaveFavoriteLabel" class="hidden sm:inline">Save</span>
                     </button>
                     <button type="button" id="detailShareLinkBtn" onclick="shareOrCopyDetailProductLink()"
                             title="ចម្លងលីងដើម្បីចែករំលែក (Share / Copy Link)"
-                            class="px-2.5 sm:px-3 h-8 rounded-full bg-surface hover:bg-zinc-800 border border-gold-500/35 text-gold-300 text-xs font-bold flex items-center gap-1.5 transition">
-                        <i class="fa-solid fa-share-nodes"></i>
+                            class="px-2.5 sm:px-3 h-9 rounded-full bg-surface hover:bg-zinc-800 border border-gold-500/35 text-gold-300 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                        <span>🔗</span>
                         <span class="hidden sm:inline">Share</span>
                     </button>
-                    <button type="button" onclick="closeProductDetailModal()" class="w-8 h-8 rounded-full bg-surface hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
-                        <i class="fa-solid fa-xmark"></i>
+                    <button type="button" onclick="openCartFromProductDetail()"
+                            title="បើកកន្ត្រកទំនិញ"
+                            class="relative w-9 h-9 rounded-full bg-surface hover:bg-zinc-800 border border-gold-500/35 text-gold-300 flex items-center justify-center transition">
+                        <i class="fa-solid fa-bag-shopping text-sm"></i>
+                        <span id="detailHeaderCartBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-gold-500 text-obsidian text-[10px] font-extrabold flex items-center justify-center">0</span>
                     </button>
                 </div>
             </div>
 
-            <!-- Scrollable Content Area (Images, Title, Description, Reviews, Variants & Qty) -->
-            <div id="detailModalScrollBody" class="modal-scroll-area flex-1 min-h-0 overflow-y-auto p-4 sm:p-5">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    <div class="space-y-2.5">
+            <!-- Scrollable Content Area (Images, Title, Description, Variants & Qty, Full-Width Reviews) -->
+            <div id="detailModalScrollBody" class="modal-scroll-area flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 md:p-7 space-y-6" style="overscroll-behavior: contain; -webkit-overflow-scrolling: touch;">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 items-start">
+                    <div class="space-y-3">
                         <div class="relative rounded-2xl overflow-hidden bg-surface border border-zinc-800">
                             <div id="detailGalleryTrack"
                                  onscroll="handleDetailGalleryScroll()"
@@ -1127,24 +1134,12 @@
                                 <span>ពង្រីករូប</span>
                             </button>
                         </div>
-                        <div id="detailThumbnails" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 min-h-[60px]"></div>
-
-                        <!-- Desktop (md+) Approved Customer Reviews Section -->
-                        <div id="detailReviewsSectionDesktop" class="hidden md:block pt-3 border-t border-zinc-800/90 space-y-2.5">
-                            <div class="flex items-center justify-between gap-2">
-                                <h4 class="text-xs font-extrabold text-gold-300 flex items-center gap-1.5">
-                                    <i class="fa-solid fa-star text-gold-400"></i>
-                                    <span>Item Reviews</span>
-                                </h4>
-                                <div id="detailReviewHeaderMetaDesktop" class="flex items-center gap-2 text-[11px] font-bold text-zinc-400"></div>
-                            </div>
-                            <div id="detailApprovedReviewsListDesktop" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
-                        </div>
+                        <div id="detailThumbnails" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1 min-h-[64px]"></div>
                     </div>
 
                     <div class="flex flex-col justify-between space-y-4">
-                        <div class="space-y-2.5">
-                            <div class="flex items-center justify-between gap-2">
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
                                 <span id="detailSkuBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-gold-500/15 text-gold-300 border border-gold-500/25">SKU</span>
                                 <div class="flex items-center gap-1.5">
                                     <span class="px-2 py-0.5 rounded-full bg-rose-600/25 border border-rose-400/40 text-rose-300 text-[10px] font-extrabold animate-pulse">🔥 2 បញ្ចុះ $1.5 • 3+ បញ្ចុះ $2/មុខ</span>
@@ -1155,27 +1150,15 @@
                                 <i class="fa-solid fa-truck-fast"></i> ដឹកជញ្ជូនហ្វ្រី (Free Delivery) គ្រប់ខេត្ត និងភ្នំពេញ
                             </p>
 
-                            <h3 id="detailTitle" class="text-lg sm:text-xl font-extrabold text-white leading-snug"></h3>
+                            <h3 id="detailTitle" class="text-xl sm:text-2xl font-extrabold text-white leading-snug"></h3>
                             <div id="detailPriceBox" class="flex items-baseline gap-2.5 flex-wrap">
-                                <p id="detailPrice" class="text-2xl font-extrabold text-gold-400"></p>
+                                <p id="detailPrice" class="text-2xl sm:text-3xl font-extrabold text-gold-400"></p>
                                 <span id="detailCrossPrice" class="hidden text-sm text-zinc-500 line-through font-semibold"></span>
                                 <span id="detailSoldBadge" class="hidden text-xs font-bold text-zinc-400">0 Sold</span>
                                 <span id="detailUnitOldPrice" class="hidden text-sm text-zinc-500 line-through font-semibold"></span>
                                 <span id="detailUnitPromoNote" class="hidden text-[11px] font-bold text-emerald-400">(-$1.50 / មុខ)</span>
                             </div>
                             <p id="detailDescription" class="text-xs sm:text-sm text-zinc-300 leading-relaxed whitespace-pre-line"></p>
-
-                            <!-- Mobile (< md) Approved Customer Reviews Section below Title, Price & Description -->
-                            <div id="detailReviewsSectionMobile" class="md:hidden pt-3 border-t border-zinc-800/90 space-y-2.5">
-                                <div class="flex items-center justify-between gap-2">
-                                    <h4 class="text-xs font-extrabold text-gold-300 flex items-center gap-1.5">
-                                        <i class="fa-solid fa-star text-gold-400"></i>
-                                        <span>Item Reviews</span>
-                                    </h4>
-                                    <div id="detailReviewHeaderMetaMobile" class="flex items-center gap-2 text-[11px] font-bold text-zinc-400"></div>
-                                </div>
-                                <div id="detailApprovedReviewsListMobile" class="space-y-2"></div>
-                            </div>
                         </div>
 
                         <div class="space-y-3 pt-3 border-t border-zinc-800">
@@ -1222,6 +1205,18 @@
                             </div>
                         </div>
                     </div>
+                </div>
+
+                <!-- Full-Width Spacious Customer Reviews Section -->
+                <div id="detailReviewsSection" class="pt-5 border-t border-zinc-800/90 space-y-4">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <h4 class="text-sm sm:text-base font-extrabold text-gold-300 flex items-center gap-2">
+                            <i class="fa-solid fa-star text-gold-400"></i>
+                            <span>មតិយោបល់អតិថិជន (Customer Reviews)</span>
+                        </h4>
+                        <div id="detailReviewHeaderMeta" class="flex items-center gap-2.5 text-xs font-bold text-zinc-300"></div>
+                    </div>
+                    <div id="detailApprovedReviewsList" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
                 </div>
             </div>
 
@@ -2510,7 +2505,16 @@
                 setTimeout(runBackgroundSync, 0);
             }
             window.addEventListener('hashchange', checkAdminRouteFromLocation);
-            window.addEventListener('popstate', checkAdminRouteFromLocation);
+            window.addEventListener('popstate', (ev) => {
+                const detailModal = document.getElementById('productDetailModal');
+                if (detailModal && !detailModal.classList.contains('hidden')) {
+                    if (!(ev.state && ev.state.productOpen)) {
+                        closeProductDetailModal(true);
+                        return;
+                    }
+                }
+                checkAdminRouteFromLocation();
+            });
         }
 
         function checkSharedProductFromUrl() {
@@ -3435,7 +3439,7 @@
             return detailGalleryImages[detailActiveIndex] || 'https://placehold.co/600x600/1c1c24/e5be52?text=Aura+Decor';
         }
 
-        function openProductDetail(productId) {
+        function openProductDetail(productId, options = {}) {
             const prod = state.products.find((p) => p.id === productId);
             if (!prod) return;
             setTimeout(() => recordProductView(prod.id), 0);
@@ -3457,6 +3461,8 @@
             }
 
             document.getElementById('detailTitle').textContent = prod.name;
+            const stickyTitleEl = document.getElementById('detailStickyHeaderTitle');
+            if (stickyTitleEl) stickyTitleEl.textContent = prod.name || 'Digital Menu & ព័ត៌មានលម្អិត';
             document.getElementById('detailPrice').textContent = `$${Number(prod.price || 0).toFixed(2)}`;
             const crossEl = document.getElementById('detailCrossPrice');
             const crossVal = Number(prod.crossPrice || 0);
@@ -3509,10 +3515,17 @@
             renderDetailReviewsSection(prod.id);
             updateDetailFloatingChatLinks(prod);
             updateDetailSaveButtonState(prod.id);
+            const modalEl = document.getElementById('productDetailModal');
+            const wasClosed = modalEl && modalEl.classList.contains('hidden');
             lockBodyScroll();
             const scrollBody = document.getElementById('detailModalScrollBody');
             if (scrollBody) scrollBody.scrollTop = 0;
-            document.getElementById('productDetailModal').classList.remove('hidden');
+            if (modalEl) modalEl.classList.remove('hidden');
+            if (wasClosed && !(options && options.fromPopstate)) {
+                try {
+                    history.pushState({ productOpen: true, productId: prod.id }, '');
+                } catch (_) {}
+            }
         }
 
         function renderDetailVariantSelectors(prod) {
@@ -3842,10 +3855,23 @@
             window.scrollTo(0, restoreY);
         }
 
-        function closeProductDetailModal() {
-            document.getElementById('productDetailModal').classList.add('hidden');
+        function closeProductDetailModal(fromPopstate = false) {
+            const modalEl = document.getElementById('productDetailModal');
+            if (modalEl) modalEl.classList.add('hidden');
             unlockBodyScroll();
             state.detailProductId = null;
+            if (!fromPopstate) {
+                try {
+                    if (window.history.state && window.history.state.productOpen) {
+                        history.back();
+                    }
+                } catch (_) {}
+            }
+        }
+
+        function openCartFromProductDetail() {
+            closeProductDetailModal();
+            switchTab('cart');
         }
 
         // ==================== PURCHASE-VERIFIED CUSTOMER REVIEWS & ADMIN MODERATION ====================
@@ -4308,11 +4334,9 @@
         }
 
         function renderDetailReviewsSection(productId) {
-            const listDesktop = document.getElementById('detailApprovedReviewsListDesktop');
-            const listMobile = document.getElementById('detailApprovedReviewsListMobile');
-            const metaDesktop = document.getElementById('detailReviewHeaderMetaDesktop');
-            const metaMobile = document.getElementById('detailReviewHeaderMetaMobile');
-            if (!listDesktop && !listMobile) return;
+            const listEl = document.getElementById('detailApprovedReviewsList');
+            const metaEl = document.getElementById('detailReviewHeaderMeta');
+            if (!listEl) return;
 
             state.detailReviewsExpandedProductId = state.detailReviewsExpandedProductId || null;
             const showAll = String(state.detailReviewsExpandedProductId) === String(productId);
@@ -4330,43 +4354,40 @@
 
             const hasMoreThanTwo = approvedReviews.length > 2;
             const seeAllBtnHtml = hasMoreThanTwo
-                ? `<button type="button" onclick="toggleDetailSeeAllReviews('${escapeAttr(productId)}')" class="text-[11px] font-extrabold text-gold-300 hover:text-gold-400 underline underline-offset-2 shrink-0">${showAll ? 'Show less' : 'See all'}</button>`
+                ? `<button type="button" onclick="toggleDetailSeeAllReviews('${escapeAttr(productId)}')" class="text-xs font-extrabold text-gold-300 hover:text-gold-400 underline underline-offset-2 shrink-0">${showAll ? 'Show less' : 'See all'}</button>`
                 : '';
 
-            const metaHtml = `<span>${escapeHtml(summaryText)}</span>${seeAllBtnHtml}`;
-            if (metaDesktop) metaDesktop.innerHTML = metaHtml;
-            if (metaMobile) metaMobile.innerHTML = metaHtml;
+            if (metaEl) metaEl.innerHTML = `<span>${escapeHtml(summaryText)}</span>${seeAllBtnHtml}`;
 
             const visibleReviews = (hasMoreThanTwo && !showAll) ? approvedReviews.slice(0, 2) : approvedReviews;
 
             const approvedCardsHtml = visibleReviews.length === 0
-                ? `<p class="text-[11px] text-zinc-500">មិនទាន់មាន Review សម្រាប់ទំនិញនេះនៅឡើយទេ។</p>`
+                ? `<p class="md:col-span-2 text-xs sm:text-sm text-zinc-500 py-2">មិនទាន់មាន Review សម្រាប់ទំនិញនេះនៅឡើយទេ។</p>`
                 : visibleReviews.map((rv) => {
                     const showVerifiedBadge = (!rv.isSample) || Boolean(rv.showVerifiedBadge);
                     return `
-                    <div class="p-2.5 rounded-xl bg-surface/80 border border-zinc-800 space-y-1.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="inline-flex items-center gap-1.5 text-xs font-bold text-gold-300 flex-wrap">
+                    <div class="p-3.5 sm:p-4 rounded-2xl bg-surface/80 border border-zinc-800 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <span class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-gold-300 flex-wrap">
                                 <span>${escapeHtml(rv.displayAuthor || 'Anonymous')}</span>
                                 ${showVerifiedBadge ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-500/40 text-emerald-400 text-[10px] font-extrabold"><i class="fa-solid fa-circle-check"></i> Verified Buyer</span>` : ''}
                             </span>
-                            <div class="flex items-center gap-1.5">
-                                <div>${renderStarRatingIcons(rv.rating, 'text-[10px]')}</div>
-                                <span class="text-[10px] text-zinc-500">${escapeHtml(rv.createdAt || '')}</span>
+                            <div class="flex items-center gap-2">
+                                <div>${renderStarRatingIcons(rv.rating, 'text-xs')}</div>
+                                <span class="text-[11px] text-zinc-500">${escapeHtml(rv.createdAt || '')}</span>
                             </div>
                         </div>
-                        ${rv.comment ? `<p class="text-xs text-zinc-200 whitespace-pre-line">${escapeHtml(rv.comment)}</p>` : ''}
+                        ${rv.comment ? `<p class="text-xs sm:text-sm text-zinc-200 leading-relaxed whitespace-pre-line">${escapeHtml(rv.comment)}</p>` : ''}
                         ${rv.image ? `
-                            <img src="${escapeAttr(rv.image)}" alt="Review photo"
+                            <img src="${escapeAttr(rv.image)}" alt="Review photo" loading="lazy"
                                  onclick="openZoomLightbox('${escapeAttr(rv.image)}')"
-                                 class="w-16 h-16 rounded-lg object-cover border border-zinc-700 cursor-zoom-in">
+                                 class="w-24 h-24 sm:w-28 sm:h-28 rounded-xl object-cover border border-zinc-700 cursor-zoom-in hover:brightness-110 transition">
                         ` : ''}
                     </div>
                 `;
                 }).join('');
 
-            if (listDesktop) listDesktop.innerHTML = approvedCardsHtml;
-            if (listMobile) listMobile.innerHTML = approvedCardsHtml;
+            listEl.innerHTML = approvedCardsHtml;
         }
 
         function toggleDetailSeeAllReviews(productId) {
@@ -5183,10 +5204,15 @@
             const totalItems = state.cart.reduce((sum, item) => sum + item.qty, 0);
             const hBadge = document.getElementById('headerCartBadge');
             const nBadge = document.getElementById('navCartBadge');
+            const dBadge = document.getElementById('detailHeaderCartBadge');
             if (hBadge) hBadge.textContent = String(totalItems);
             if (nBadge) {
                 nBadge.textContent = String(totalItems);
                 nBadge.classList.toggle('hidden', totalItems === 0);
+            }
+            if (dBadge) {
+                dBadge.textContent = String(totalItems);
+                dBadge.classList.toggle('hidden', totalItems === 0);
             }
         }
 
