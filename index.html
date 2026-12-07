@@ -331,9 +331,46 @@
                     <h2 id="heroTitleText" class="text-2xl sm:text-4xl font-extrabold leading-tight text-white">
                         តុបតែងគេហដ្ឋាន និងហាងឱ្យ <span class="text-gold-400">ប្រណិត និងមានហុងស៊ុយ</span>
                     </h2>
+
+                    <!-- Sleek Hassle-Free Ordering Trust Pills -->
+                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface/90 border border-gold-500/35 text-gold-200 text-[11px] sm:text-xs font-bold">
+                            ⚡ កុម្ម៉ង់ភ្លាមៗ មិនបាច់បង្កើតគណនី
+                        </span>
+                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface/90 border border-gold-500/35 text-zinc-200 text-[11px] sm:text-xs font-bold">
+                            💬 មិនបាច់រង់ចាំឆាតសួរ Admin
+                        </span>
+                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-950/75 border border-emerald-500/40 text-emerald-300 text-[11px] sm:text-xs font-bold">
+                            🚚 ដឹកជញ្ជូនហ្វ្រី ២៥ រាជធានី-ខេត្ត
+                        </span>
+                    </div>
+
                     <p id="heroSubtitleText" class="text-xs sm:text-sm text-zinc-300 leading-relaxed">
                         ជ្រើសរើសវត្ថុតុបតែង និងផលិតផលហុងស៊ុយគុណភាពខ្ពស់ ជាមួយសេវាកម្មដឹកជញ្ជូនហ្វ្រី ២៥ ខេត្តក្រុង។
                     </p>
+
+                    <!-- Slim 3-Step Horizontal Bar -->
+                    <div style="font-size: 12px;"
+                         class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 px-3.5 py-2 rounded-2xl bg-obsidian/70 border border-zinc-800/90 text-zinc-200 font-semibold">
+                        <span class="text-gold-300">① រើសទំនិញដាក់កន្ត្រក</span>
+                        <span class="text-zinc-500">→</span>
+                        <span class="text-gold-300">② បំពេញទីតាំង &amp; លេខទូរស័ព្ទ</span>
+                        <span class="text-zinc-500">→</span>
+                        <span class="text-emerald-300">③ រង់ចាំទទួលឥវ៉ាន់</span>
+                    </div>
+
+                    <!-- Hero CTA & How to Order Button -->
+                    <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                        <button type="button" onclick="document.getElementById('productGrid')?.scrollIntoView({ behavior: 'smooth', block: 'start' })"
+                                class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-lg shadow-gold-500/20 transition active:scale-95">
+                            <i class="fa-solid fa-bag-shopping"></i>
+                            <span>ទិញទំនិញឥឡូវ</span>
+                        </button>
+                        <button type="button" onclick="openHowToOrderModal()"
+                                class="px-4 py-2.5 rounded-xl bg-surface/90 hover:bg-zinc-800 border border-gold-500/35 text-gold-300 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 transition active:scale-95">
+                            <span>📖 របៀបបញ្ជាទិញ</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -740,6 +777,10 @@
                                 <span id="cartTotal">$0.00</span>
                             </div>
                         </div>
+
+                        <p style="font-size: 12px;" class="text-sky-300/90 font-semibold leading-snug">
+                            🔔 ការបញ្ជាទិញរបស់អ្នកនឹងលោតចូល Telegram ហាងភ្លាមៗដោយស្វ័យប្រវត្តិ (មិនចាំបាច់មាន Telegram ក៏កុម្ម៉ង់បាន)
+                        </p>
 
                         <button type="submit" id="checkoutSubmitBtn"
                                 class="w-full py-3 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-sm font-extrabold shadow-lg shadow-gold-500/20 transition disabled:opacity-60 disabled:cursor-not-allowed">
@@ -1664,6 +1705,57 @@
                 </button>
             </div>
             <div id="writeReviewModalBody"></div>
+        </div>
+    </div>
+
+    <!-- HOW TO ORDER MODAL -->
+    <div id="howToOrderModal" onclick="if(event.target===this) closeHowToOrderModal()"
+         class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm overscroll-none flex items-center justify-center p-4">
+        <div class="relative bg-[#101014] border border-[#D4AF37]/50 rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-[0_0_40px_rgba(212,175,55,0.2)]">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <h3 class="text-base font-extrabold text-[#D4AF37] flex items-center gap-2">
+                    <span>📖 របៀបបញ្ជាទិញ (How to Order)</span>
+                </h3>
+                <button type="button" onclick="closeHowToOrderModal()"
+                        class="w-8 h-8 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark text-xs"></i>
+                </button>
+            </div>
+
+            <div class="space-y-2.5 text-xs">
+                <div class="p-3.5 rounded-2xl bg-charcoal border border-zinc-800 flex items-start gap-3">
+                    <span class="w-7 h-7 rounded-full bg-gold-500/20 border border-gold-400/40 text-gold-300 font-extrabold flex items-center justify-center shrink-0">①</span>
+                    <div class="space-y-0.5">
+                        <p class="font-extrabold text-white">រើសទំនិញដាក់ចូលកន្ត្រក</p>
+                        <p class="text-zinc-400 leading-relaxed">ចុចលើទំនិញដែលពេញចិត្ត ជ្រើសរើសពណ៌/ទំហំ និងចំនួន រួចចុច «ដាក់ចូលកន្ត្រក» ឬ «ទិញឥឡូវនេះ»។</p>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-charcoal border border-zinc-800 flex items-start gap-3">
+                    <span class="w-7 h-7 rounded-full bg-gold-500/20 border border-gold-400/40 text-gold-300 font-extrabold flex items-center justify-center shrink-0">②</span>
+                    <div class="space-y-0.5">
+                        <p class="font-extrabold text-white">បំពេញលេខទូរស័ព្ទ &amp; ទីតាំង (មិនបាច់ Login)</p>
+                        <p class="text-zinc-400 leading-relaxed">បញ្ចូលឈ្មោះ លេខទូរស័ព្ទ ទីតាំងដឹកជញ្ជូន និងជ្រើសរើសវិធីទូទាត់ (COD បង់ពេលទទួល ឬ ABA / KHQR) រួចចុចបញ្ជាក់។</p>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-charcoal border border-zinc-800 flex items-start gap-3">
+                    <span class="w-7 h-7 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold flex items-center justify-center shrink-0">③</span>
+                    <div class="space-y-0.5">
+                        <p class="font-extrabold text-white">រង់ចាំទទួលឥវ៉ាន់ &amp; តាមដានក្នុង «Me»</p>
+                        <p class="text-zinc-400 leading-relaxed">ហាងនឹងដឹកជញ្ជូនហ្វ្រីដល់ទីតាំងរបស់អ្នក ហើយអ្នកអាចតាមដានស្ថានភាព Order និងមើលវិក្កយបត្របានគ្រប់ពេលក្នុង Tab «Me»។</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-3 rounded-2xl bg-sky-950/40 border border-sky-500/35 text-xs text-sky-200 font-semibold leading-relaxed">
+                🔔 រាល់ការបញ្ជាទិញនឹងលោតផ្ញើសារជូនដំណឹងភ្លាមៗទៅកាន់ Telegram ហាងដោយស្វ័យប្រវត្តិ (ទោះបីលោកអ្នកមិនប្រើ Telegram ក៏ដោយ)
+            </div>
+
+            <button type="button" onclick="closeHowToOrderModal()"
+                    class="w-full py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold transition">
+                យល់ព្រម / ចាប់ផ្តើមទិញទំនិញ
+            </button>
         </div>
     </div>
 
@@ -6788,6 +6880,16 @@
             const codeEl = document.getElementById('vipGiftCodeDisplay');
             if (codeEl) codeEl.textContent = code;
             document.getElementById('vipGiftModal')?.classList.remove('hidden');
+        }
+
+        function openHowToOrderModal() {
+            lockBodyScroll();
+            document.getElementById('howToOrderModal')?.classList.remove('hidden');
+        }
+
+        function closeHowToOrderModal() {
+            document.getElementById('howToOrderModal')?.classList.add('hidden');
+            unlockBodyScroll();
         }
 
         function openHelpCenterModal() {
