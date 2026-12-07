@@ -2750,64 +2750,43 @@
             });
         }
 
+        const R2_UPLOAD_WORKER_URL = 'https://aura-upload.khytheary11.workers.dev';
+
         async function uploadImageToSupabase(file, folder = 'products') {
             if (!file || !String(file.type || '').startsWith('image/')) return '';
-            initSupabaseClient();
 
-            if (folder === 'reviews') {
-                const compressed = await compressImageToWebp(file, 150 * 1024, 1080);
-                if (!compressed || !compressed.blob) return '';
-                const fallbackDataUrl = compressed.dataUrl || '';
-                if (!supabaseClient) return fallbackDataUrl;
+            const rawFolder = String(folder || 'products').trim().toLowerCase();
+            const targetFolder = (rawFolder === 'reviews')
+                ? 'reviews'
+                : (rawFolder === 'banner' || rawFolder === 'banners' || rawFolder === 'branding')
+                    ? 'banners'
+                    : 'products';
 
-                try {
-                    const rand = Math.random().toString(36).slice(2, 8);
-                    const filePath = `reviews/rev_${Date.now()}_${rand}.webp`;
-                    const { error } = await supabaseClient.storage
-                        .from(SUPABASE_BUCKET)
-                        .upload(filePath, compressed.blob, {
-                            contentType: 'image/webp',
-                            cacheControl: '3600',
-                            upsert: true
-                        });
-                    if (error) return fallbackDataUrl;
-                    const { data: pub } = supabaseClient.storage
-                        .from(SUPABASE_BUCKET)
-                        .getPublicUrl(filePath);
-                    return (pub && pub.publicUrl) || fallbackDataUrl;
-                } catch (_) {
-                    return fallbackDataUrl;
+            const maxBytes = targetFolder === 'reviews' ? 150 * 1024 : 250 * 1024;
+            const maxDim = targetFolder === 'banners' ? 1600 : 1080;
+            const compressed = await compressImageToWebp(file, maxBytes, maxDim);
+            if (!compressed || !compressed.blob) return '';
+            const fallbackDataUrl = compressed.dataUrl || '';
+
+            try {
+                const formData = new FormData();
+                const rand = Math.random().toString(36).slice(2, 8);
+                formData.append('file', compressed.blob, `${targetFolder}_${Date.now()}_${rand}.webp`);
+                formData.append('folder', targetFolder);
+
+                const res = await fetch(R2_UPLOAD_WORKER_URL, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json().catch(() => null);
+                if (res.ok && data && data.url) {
+                    return String(data.url);
                 }
+                return fallbackDataUrl;
+            } catch (err) {
+                console.warn('R2 Worker upload error:', err);
+                return fallbackDataUrl;
             }
-
-            return new Promise((resolve) => {
-                const reader = new FileReader();
-                reader.onload = async (ev) => {
-                    const fallbackDataUrl = ev.target && ev.target.result ? ev.target.result : '';
-                    if (!supabaseClient || !file) {
-                        resolve(fallbackDataUrl);
-                        return;
-                    }
-                    try {
-                        const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '');
-                        const filePath = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-                        const { error } = await supabaseClient.storage
-                            .from(SUPABASE_BUCKET)
-                            .upload(filePath, file, { cacheControl: '3600', upsert: true });
-                        if (error) {
-                            resolve(fallbackDataUrl);
-                            return;
-                        }
-                        const { data: pub } = supabaseClient.storage
-                            .from(SUPABASE_BUCKET)
-                            .getPublicUrl(filePath);
-                        resolve((pub && pub.publicUrl) || fallbackDataUrl);
-                    } catch (_) {
-                        resolve(fallbackDataUrl);
-                    }
-                };
-                reader.readAsDataURL(file);
-            });
         }
 
         async function upsertProductCloud(product, explicitCostPrice = undefined) {
@@ -4952,6 +4931,7 @@
                          class="cursor-pointer rounded-2xl bg-surface/80 hover:bg-surface border border-zinc-800 hover:border-gold-500/40 overflow-hidden flex flex-col justify-between transition">
                         <div class="relative aspect-square bg-charcoal overflow-hidden">
                             <img src="${escapeAttr(img)}" alt="${escapeAttr(prod.name)}"
+                                 loading="lazy" decoding="async"
                                  onerror="this.src='https://placehold.co/300x300/1c1c24/e5be52?text=Aura'"
                                  class="w-full h-full object-cover">
                             ${count > 1 ? `<span class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-obsidian/85 border border-gold-500/35 text-gold-300 text-[9px] font-extrabold">មើល ${count} ដង</span>` : ''}
