@@ -10463,5 +10463,56 @@
             });
         })();
     </script>
+    <script>
+(function(){
+  var SB_URL="https://ajrygpheedcmeswzvbsw.supabase.co";
+  var SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqcnlncGhlZWRjbWVzd3p2YnN3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyNTc5ODUsImV4cCI6MjExMDgzMzk4NX0.pa5pauFJ0BtJiiUj8I6Iw6vtR-_X50VAA7q_fF7F7LU";
+  var lastMaxId=null;
+
+  function beep(){
+    try{
+      var ctx=new(window.AudioContext||window.webkitAudioContext)();
+      var o=ctx.createOscillator(),g=ctx.createGain();
+      o.type='sine';o.frequency.value=880;
+      g.gain.setValueAtTime(0.18,ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.35);
+      o.connect(g);g.connect(ctx.destination);
+      o.start();o.stop(ctx.currentTime+0.35);
+    }catch(e){}
+  }
+
+  function toast(msg){
+    var t=document.createElement('div');
+    t.textContent=msg;
+    t.style.cssText='position:fixed;top:16px;right:16px;z-index:99999;background:#18181b;color:#d4af37;border:1px solid #d4af37;padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.5);transition:opacity .4s';
+    document.body.appendChild(t);
+    setTimeout(function(){t.style.opacity='0';setTimeout(function(){t.remove()},400)},4500);
+  }
+
+  async function pollLiveChat(){
+    if(document.hidden)return;
+    try{
+      var r=await fetch(SB_URL+'/rest/v1/chat_messages?select=id,sender,message,created_at&order=id.desc&limit=1',{
+        headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}
+      });
+      if(!r.ok)return;
+      var rows=await r.json();
+      if(!rows||!rows.length)return;
+      var latest=rows[0];
+      if(lastMaxId===null){lastMaxId=latest.id;return}
+      if(latest.id!==lastMaxId){
+        lastMaxId=latest.id;
+        beep();
+        toast(latest.sender==='customer'?'💬 មានសារថ្មីពីភ្ញៀវ៖ '+latest.message.slice(0,35):'💬 ហាងបានឆ្លើយតបសារថ្មី!');
+        if(typeof syncFromSupabase==='function')syncFromSupabase();
+        if(typeof loadMessages==='function')loadMessages();
+        if(typeof renderAdminMessages==='function')renderAdminMessages();
+      }
+    }catch(e){}
+  }
+
+  setInterval(pollLiveChat,3000);
+})();
+</script>
 </body>
 </html>
