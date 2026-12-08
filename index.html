@@ -10514,5 +10514,42 @@
   setInterval(pollLiveChat,3000);
 })();
 </script>
+    <script>
+(function(){
+  if ('scrollRestoration' in history) {
+    history.scrollRestoration = 'manual';
+  }
+  var savedY = 0;
+
+  function saveScroll() {
+    if (window.scrollY > 0) {
+      savedY = window.scrollY;
+    }
+  }
+
+  function restoreScroll() {
+    if (savedY > 0) {
+      window.scrollTo(0, savedY);
+      requestAnimationFrame(function(){ window.scrollTo(0, savedY); });
+      setTimeout(function(){ window.scrollTo(0, savedY); }, 60);
+    }
+  }
+
+  document.addEventListener('click', function(e) {
+    var card = e.target.closest('[onclick*="openProduct"], [onclick*="Detail"], .product-card, [data-product-id]');
+    if (card) {
+      saveScroll();
+    }
+    var backBtn = e.target.closest('[onclick*="closeProduct"], [onclick*="closeModal"], [id*="back"], [class*="back"]');
+    if (backBtn) {
+      setTimeout(restoreScroll, 30);
+    }
+  }, true);
+
+  window.addEventListener('popstate', function() {
+    setTimeout(restoreScroll, 30);
+  });
+})();
+</script>
 </body>
 </html>
