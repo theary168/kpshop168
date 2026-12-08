@@ -1228,7 +1228,7 @@
                         <i class="fa-solid fa-align-left text-gold-400"></i>
                         <span>ព័ត៌មានលម្អិតទំនិញ (Description)</span>
                     </h4>
-                    <p id="detailDescription" class="text-xs sm:text-sm text-zinc-300 leading-relaxed whitespace-pre-line"></p>
+                    <div id="detailDescription" class="text-xs sm:text-sm text-zinc-300 leading-relaxed space-y-2"></div>
                 </div>
             </div>
 
@@ -1404,8 +1404,21 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-zinc-300 mb-1">ការពិពណ៌នា (Description)</label>
-                    <textarea id="prodDescInput" rows="3" placeholder="បញ្ចូលទំហំ ទម្ងន់ អត្ថន័យហុងស៊ុយ ឬព័ត៌មានលម្អិត..."
+                    <div class="flex items-center justify-between gap-2 flex-wrap mb-1.5">
+                        <label class="block text-xs font-bold text-zinc-300">ការពិពណ៌នា (Description)</label>
+                        <div class="flex items-center gap-1.5">
+                            <label for="prodDescImageFileInput"
+                                   class="px-2.5 py-1 rounded-lg bg-surface hover:bg-zinc-800 border border-gold-500/35 text-gold-300 text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 transition">
+                                <span>📷 បន្ថែមរូបភាព (R2)</span>
+                            </label>
+                            <input type="file" id="prodDescImageFileInput" accept="image/*" class="hidden" onchange="handleProdDescImageUpload(event)">
+                            <button type="button" onclick="insertProdDescVideoUrl()"
+                                    class="px-2.5 py-1 rounded-lg bg-surface hover:bg-zinc-800 border border-zinc-700 hover:border-gold-500/35 text-zinc-200 text-[11px] font-bold inline-flex items-center gap-1 transition">
+                                <span>🎬 បន្ថែម Link វីដេអូ</span>
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="prodDescInput" rows="4" placeholder="បញ្ចូលទំហំ ទម្ងន់ អត្ថន័យហុងស៊ុយ ឬព័ត៌មានលម្អិត..."
                               class="w-full px-3.5 py-2 rounded-xl bg-surface border border-zinc-700 text-sm text-white focus:outline-none focus:border-gold-400"></textarea>
                 </div>
 
@@ -3453,6 +3466,78 @@
             return detailGalleryImages[detailActiveIndex] || 'https://placehold.co/600x600/1c1c24/e5be52?text=Aura+Decor';
         }
 
+        function renderProductDescriptionHtml(rawText) {
+            const text = String(rawText || '').trim();
+            if (!text) return '';
+            const lines = text.split(/\r?\n/);
+            return lines.map((rawLine) => {
+                const line = rawLine.trim();
+                if (!line) return '<div class="h-1"></div>';
+                if (/^https?:\/\/\S+$/i.test(line)) {
+                    const lower = line.toLowerCase();
+                    if (/\.(webp|jpg|jpeg|png|gif)(\?.*)?$/i.test(lower) || lower.includes('.r2.dev/')) {
+                        return `<img src="${escapeAttr(line)}" alt="Product description image" loading="lazy" onclick="openZoomLightbox('${escapeAttr(line)}')" style="width: 100%; border-radius: 12px; margin: 10px 0;" class="block object-cover border border-zinc-800 cursor-zoom-in">`;
+                    }
+                    if (/\.(mp4|webm|mov)(\?.*)?$/i.test(lower)) {
+                        return `<video src="${escapeAttr(line)}" controls playsinline preload="metadata" style="width: 100%; border-radius: 12px; margin: 10px 0;" class="bg-black border border-zinc-800"></video>`;
+                    }
+                    const ytMatch = line.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/);
+                    if (ytMatch && ytMatch[1]) {
+                        const embedUrl = `https://www.youtube.com/embed/${encodeURIComponent(ytMatch[1])}`;
+                        return `<div style="margin: 10px 0; border-radius: 12px; overflow: hidden;" class="aspect-video w-full bg-black border border-zinc-800"><iframe src="${escapeAttr(embedUrl)}" class="w-full h-full" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
+                    }
+                    const ttMatch = line.match(/tiktok\.com\/@[^/]+\/video\/(\d+)/) || line.match(/tiktok\.com\/.*\/video\/(\d+)/);
+                    if (ttMatch && ttMatch[1]) {
+                        const ttEmbed = `https://www.tiktok.com/embed/v2/${encodeURIComponent(ttMatch[1])}`;
+                        return `<div style="margin: 10px 0; border-radius: 12px; overflow: hidden;" class="w-full max-w-[360px] mx-auto aspect-[9/16] bg-black border border-zinc-800"><iframe src="${escapeAttr(ttEmbed)}" class="w-full h-full" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
+                    }
+                    if (lower.includes('tiktok.com')) {
+                        return `<a href="${escapeAttr(line)}" target="_blank" rel="noopener noreferrer" style="margin: 10px 0;" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface border border-gold-500/35 text-gold-300 text-xs font-bold hover:bg-zinc-800 transition"><i class="fa-brands fa-tiktok"></i><span>មើលវីដេអូលើ TikTok</span></a>`;
+                    }
+                    return `<a href="${escapeAttr(line)}" target="_blank" rel="noopener noreferrer" class="text-gold-300 underline break-all">${escapeHtml(line)}</a>`;
+                }
+                return `<p class="whitespace-pre-line">${escapeHtml(rawLine)}</p>`;
+            }).join('');
+        }
+
+        function insertLineIntoProdDesc(lineText) {
+            const ta = document.getElementById('prodDescInput');
+            if (!ta || !lineText) return;
+            const val = ta.value || '';
+            const prefix = val && !val.endsWith('\n') ? '\n' : '';
+            ta.value = `${val}${prefix}${lineText}\n`;
+            ta.focus();
+        }
+
+        async function handleProdDescImageUpload(e) {
+            const file = e.target && e.target.files && e.target.files[0];
+            if (!file) return;
+            showToast('កំពុង Upload រូបភាពទៅ Cloudflare R2...');
+            try {
+                const uploadedUrl = await uploadImageToSupabase(file, 'products');
+                if (uploadedUrl) {
+                    insertLineIntoProdDesc(uploadedUrl);
+                    showToast('បានបន្ថែមរូបភាពក្នុង Description រួចរាល់!');
+                } else {
+                    showToast('មិនអាច Upload រូបភាពបានទេ');
+                }
+            } finally {
+                e.target.value = '';
+            }
+        }
+
+        function insertProdDescVideoUrl() {
+            const url = window.prompt('សូមបញ្ចូល Link វីដេអូ (YouTube, TikTok, ឬ .mp4):', '');
+            if (!url) return;
+            const trimmed = url.trim();
+            if (!/^https?:\/\//i.test(trimmed)) {
+                showToast('សូមបញ្ចូល Link វីដេអូត្រឹមត្រូវ (http:// ឬ https://)');
+                return;
+            }
+            insertLineIntoProdDesc(trimmed);
+            showToast('បានបន្ថែម Link វីដេអូក្នុង Description រួចរាល់!');
+        }
+
         function openProductDetail(productId, options = {}) {
             const prod = state.products.find((p) => p.id === productId);
             if (!prod) return;
@@ -3499,7 +3584,7 @@
                     detailSoldEl.classList.add('hidden');
                 }
             }
-            document.getElementById('detailDescription').textContent = prod.description || 'ផលិតផលគុណភាពខ្ពស់ពី Aura Decor ដឹកជញ្ជូនហ្វ្រីគ្រប់ខេត្ត និងភ្នំពេញ។';
+            document.getElementById('detailDescription').innerHTML = renderProductDescriptionHtml(prod.description || 'ផលិតផលគុណភាពខ្ពស់ពី Aura Decor ដឹកជញ្ជូនហ្វ្រីគ្រប់ខេត្ត និងភ្នំពេញ។');
             document.getElementById('detailQtyValue').textContent = '1';
             updateDetailPriceSummary();
 
@@ -10471,7 +10556,7 @@
             });
         })();
     </script>
-     <script>
+ <script>
 (function(){
   var SB_URL="https://ajrygpheedcmeswzvbsw.supabase.co";
   var SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqcnlncGhlZWRjbWVzd3p2YnN3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyNTc5ODUsImV4cCI6MjExMDgzMzk4NX0.pa5pauFJ0BtJiiUj8I6Iw6vtR-_X50VAA7q_fF7F7LU";
