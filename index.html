@@ -10551,46 +10551,5 @@
   });
 })();
 </script>
-    <script>
-(function(){
-  function reorderReviewAboveDesc() {
-    // ស្វែងរកផ្នែក Description និងផ្នែក Review នៅក្នុងផ្ទាំងលម្អិតទំនិញ
-    var descEl = document.querySelector('#modal-desc, #detail-desc, .product-description, [id*="desc"]');
-    var revEl = document.querySelector('#modal-reviews, #detail-reviews, .product-reviews, [id*="review-section"], [id*="reviews-container"]');
-
-    // ប្រសិនបើរកមិនឃើញតាម ID ស្តង់ដារ ស្វែងរកតាមអក្សរចំណងជើង
-    if (!descEl || !revEl) {
-      var headings = Array.from(document.querySelectorAll('h2, h3, h4, div, strong, span'));
-      headings.forEach(function(el) {
-        if (el.children.length > 2) return;
-        var txt = (el.textContent || '').trim();
-        if (!descEl && (txt === 'ការពិពណ៌នា' || txt === 'ព័ត៌មានលម្អិត' || txt === 'Description')) {
-          descEl = el.closest('div[class], section') || el.parentElement;
-        }
-        if (!revEl && (txt.indexOf('វាយតម្លៃ') !== -1 || txt.indexOf('Customer Reviews') !== -1 || txt.indexOf('មតិអតិថិជន') !== -1)) {
-          var box = el.closest('div[class], section') || el.parentElement;
-          if (box && box !== descEl && !box.contains(descEl)) revEl = box;
-        }
-      });
-    }
-
-    // រំកិល Review ឡើងទៅដាក់នៅខាងលើ Description ប្រសិនបើវានៅខាងក្រោម
-    if (descEl && revEl && descEl.parentElement === revEl.parentElement) {
-      if (descEl.compareDocumentPosition(revEl) & Node.DOCUMENT_POSITION_FOLLOWING) {
-        descEl.parentElement.insertBefore(revEl, descEl);
-      }
-    }
-  }
-
-  // ដំណើរការរៀងរាល់ពេលភ្ញៀវចុចបើកមើលទំនិញណាមួយ
-  document.addEventListener('click', function() {
-    setTimeout(reorderReviewAboveDesc, 50);
-    setTimeout(reorderReviewAboveDesc, 250);
-  });
-  window.addEventListener('load', function() {
-    setTimeout(reorderReviewAboveDesc, 300);
-  });
-})();
-</script>
 </body>
 </html>
