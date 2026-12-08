@@ -10551,76 +10551,79 @@
   });
 })();
 </script>
-    <script>
+   <script>
 (function(){
-  function reorderProductSections() {
-    var qtyEl = null, badgeEl = null, revEl = null, priceEl = null;
-    var nodes = document.querySelectorAll('div, p, span, strong, h1, h2, h3, h4, section');
+  function fixOrder1234() {
+    var all = document.querySelectorAll('div, p, section');
+    var qtyBox = null, revBox = null, descBox = null, priceBox = null;
 
-    for (var i = 0; i < nodes.length; i++) {
-      var el = nodes[i];
-      if (el.children.length > 4) continue;
-      var t = (el.textContent || '').trim();
-      if (!t || t.length > 80) continue;
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      var txt = (el.textContent || '').trim();
+      if (!txt) continue;
 
-      if (!priceEl && t.indexOf('Sold') !== -1 && t.indexOf('$') !== -1) priceEl = el;
-      if (!qtyEl && t.indexOf('ជ្រើសរើសចំនួន') !== -1) qtyEl = el;
-      if (!badgeEl && t.indexOf('ធានាគុណភាព') !== -1) badgeEl = el;
-      if (!revEl && t.indexOf('មតិយោបល់អតិថិជន') !== -1) revEl = el;
-    }
-
-    if (!priceEl || !qtyEl || !revEl) return;
-
-    // ស្វែងរកប្រអប់មេរួម (Container) ដែលផ្ទុកប្លុកទាំងអស់
-    var container = revEl.parentElement;
-    while (container && container !== document.body) {
-      if (container.contains(priceEl) && container.contains(qtyEl)) break;
-      container = container.parentElement;
-    }
-    if (!container || container === document.body) return;
-
-    function getDirectChild(node) {
-      while (node && node.parentElement !== container) {
-        node = node.parentElement;
+      // 1. រកប្រអប់តម្លៃ (មាន $ និង Sold តែមិនមានអក្សរវែងៗ)
+      if (!priceBox && txt.indexOf('$') !== -1 && txt.indexOf('Sold') !== -1 && txt.length < 60) {
+        priceBox = el;
       }
-      return node;
+      // 2. រកប្រអប់ជ្រើសរើសចំនួន
+      if (!qtyBox && txt.indexOf('ជ្រើសរើសចំនួន') === 0 && txt.length < 80) {
+        qtyBox = el;
+      }
+      // 3. រកប្រអប់មតិយោបល់អតិថិជន
+      if (!revBox && txt.indexOf('មតិយោបល់អតិថិជន') === 0 && txt.length < 150) {
+        revBox = el;
+      }
     }
 
-    var block1_Price = getDirectChild(priceEl);
-    var block2_Qty   = getDirectChild(qtyEl);
-    var block2_Badge = badgeEl ? getDirectChild(badgeEl) : null;
-    var block3_Rev   = getDirectChild(revEl);
+    if (!priceBox || !qtyBox || !revBox) return;
 
-    if (!block1_Price || !block2_Qty || !block3_Rev) return;
+    // ស្វែងរកប្រអប់មេរួម (Parent Container) ដែលផ្ទុកទាំង priceBox, qtyBox និង revBox
+    var parent = revBox.parentElement;
+    while (parent && parent !== document.body) {
+      if (parent.contains(priceBox) && parent.contains(qtyBox)) break;
+      parent = parent.parentElement;
+    }
+    if (!parent || parent === document.body) return;
 
-    // ស្វែងរកប្លុកទី ៤ (Description) ដែលនៅចន្លោះ block1_Price និង block2_Qty
-    var block4_Desc = block1_Price.nextElementSibling;
-    if (block4_Desc === block2_Qty || block4_Desc === block3_Rev) return;
+    // ទាញយកកូនផ្ទាល់ (Direct Children) របស់ parent នីមួយៗ
+    function directChild(el) {
+      while (el && el.parentElement !== parent) el = el.parentElement;
+      return el;
+    }
 
-    // តម្រៀបតាមលំដាប់ ១ -> ២ -> ៣ -> ៤
-    var anchor = block1_Price;
-    if (block2_Qty && block2_Qty !== anchor) {
-      anchor.insertAdjacentElement('afterend', block2_Qty);
-      anchor = block2_Qty;
+    var cPrice = directChild(priceBox);
+    var cQty   = directChild(qtyBox);
+    var cRev   = directChild(revBox);
+    var kids   = Array.from(parent.children);
+    var iPrice = kids.indexOf(cPrice);
+    var iQty   = kids.indexOf(cQty);
+
+    // ប្រមូលប្លុក Description ទាំងអស់ដែលនៅចន្លោះ cPrice និង cQty
+    var descBlocks = [];
+    if (iPrice !== -1 && iQty > iPrice + 1) {
+      for (var k = iPrice + 1; k < iQty; k++) {
+        descBlocks.push(kids[k]);
+      }
     }
-    if (block2_Badge && block2_Badge !== anchor && block2_Badge !== block2_Qty) {
-      anchor.insertAdjacentElement('afterend', block2_Badge);
-      anchor = block2_Badge;
-    }
-    if (block3_Rev && block3_Rev !== anchor) {
-      anchor.insertAdjacentElement('afterend', block3_Rev);
-      anchor = block3_Rev;
-    }
-    if (block4_Desc && block4_Desc !== anchor) {
-      anchor.insertAdjacentElement('afterend', block4_Desc);
+
+    // បើរកឃើញប្លុក Description នៅចន្លោះតម្លៃ និងចំនួន -> រំកិលវាទៅដាក់នៅខាងក្រោម cRev ភ្លាមៗ!
+    if (descBlocks.length > 0 && cRev) {
+      var insertPoint = cRev;
+      descBlocks.forEach(function(blk) {
+        insertPoint.insertAdjacentElement('afterend', blk);
+        insertPoint = blk;
+      });
     }
   }
 
+  var timer = null;
   var obs = new MutationObserver(function() {
-    reorderProductSections();
+    clearTimeout(timer);
+    timer = setTimeout(fixOrder1234, 80);
   });
   obs.observe(document.body, { childList: true, subtree: true });
-  setTimeout(reorderProductSections, 300);
+  setInterval(fixOrder1234, 800);
 })();
 </script>
 </body>
