@@ -10551,5 +10551,77 @@
   });
 })();
 </script>
+    <script>
+(function(){
+  function reorderProductSections() {
+    var qtyEl = null, badgeEl = null, revEl = null, priceEl = null;
+    var nodes = document.querySelectorAll('div, p, span, strong, h1, h2, h3, h4, section');
+
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.children.length > 4) continue;
+      var t = (el.textContent || '').trim();
+      if (!t || t.length > 80) continue;
+
+      if (!priceEl && t.indexOf('Sold') !== -1 && t.indexOf('$') !== -1) priceEl = el;
+      if (!qtyEl && t.indexOf('ជ្រើសរើសចំនួន') !== -1) qtyEl = el;
+      if (!badgeEl && t.indexOf('ធានាគុណភាព') !== -1) badgeEl = el;
+      if (!revEl && t.indexOf('មតិយោបល់អតិថិជន') !== -1) revEl = el;
+    }
+
+    if (!priceEl || !qtyEl || !revEl) return;
+
+    // ស្វែងរកប្រអប់មេរួម (Container) ដែលផ្ទុកប្លុកទាំងអស់
+    var container = revEl.parentElement;
+    while (container && container !== document.body) {
+      if (container.contains(priceEl) && container.contains(qtyEl)) break;
+      container = container.parentElement;
+    }
+    if (!container || container === document.body) return;
+
+    function getDirectChild(node) {
+      while (node && node.parentElement !== container) {
+        node = node.parentElement;
+      }
+      return node;
+    }
+
+    var block1_Price = getDirectChild(priceEl);
+    var block2_Qty   = getDirectChild(qtyEl);
+    var block2_Badge = badgeEl ? getDirectChild(badgeEl) : null;
+    var block3_Rev   = getDirectChild(revEl);
+
+    if (!block1_Price || !block2_Qty || !block3_Rev) return;
+
+    // ស្វែងរកប្លុកទី ៤ (Description) ដែលនៅចន្លោះ block1_Price និង block2_Qty
+    var block4_Desc = block1_Price.nextElementSibling;
+    if (block4_Desc === block2_Qty || block4_Desc === block3_Rev) return;
+
+    // តម្រៀបតាមលំដាប់ ១ -> ២ -> ៣ -> ៤
+    var anchor = block1_Price;
+    if (block2_Qty && block2_Qty !== anchor) {
+      anchor.insertAdjacentElement('afterend', block2_Qty);
+      anchor = block2_Qty;
+    }
+    if (block2_Badge && block2_Badge !== anchor && block2_Badge !== block2_Qty) {
+      anchor.insertAdjacentElement('afterend', block2_Badge);
+      anchor = block2_Badge;
+    }
+    if (block3_Rev && block3_Rev !== anchor) {
+      anchor.insertAdjacentElement('afterend', block3_Rev);
+      anchor = block3_Rev;
+    }
+    if (block4_Desc && block4_Desc !== anchor) {
+      anchor.insertAdjacentElement('afterend', block4_Desc);
+    }
+  }
+
+  var obs = new MutationObserver(function() {
+    reorderProductSections();
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
+  setTimeout(reorderProductSections, 300);
+})();
+</script>
 </body>
 </html>
