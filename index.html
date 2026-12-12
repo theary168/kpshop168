@@ -12560,5 +12560,112 @@
   });
 })();
 </script>
+    <script>
+(function(){
+  // វចនានុក្រមបកប្រែពាក្យ UI សំខាន់ៗរវាង ខ្មែរ <-> English
+  var dict = {
+    "ទំព័រដើម": "Home",
+    "ទាំងអស់": "All",
+    "ហុងស៊ុយ": "Feng Shui",
+    "តុបតែងគេហដ្ឋាន": "Home Decor",
+    "កាដូប្រណិត": "Luxury Gifts",
+    "អំពូលភ្លើង": "Lighting",
+    "កន្ត្រកទំនិញ": "Cart",
+    "ដាក់ចូលកន្ត្រក": "Add to Cart",
+    "ទិញឥឡូវនេះ": "Buy Now",
+    "ឆាត": "Chat",
+    "ស្វែងរកទំនិញ...": "Search products...",
+    "សរសេរសារ...": "Type a message...",
+    "សរសេរសារសួរហាងនៅទីនេះ...": "Ask our store anything...",
+    "ផ្ញើ": "Send",
+    "ជ្រើសរើសចំនួន:": "Select Quantity:",
+    "ធានាគុណភាព": "Quality Guaranteed",
+    "ពិនិត្យមុនទទួល": "Inspect Before Pay",
+    "ហ្វ្រី ២៥ ខេត្ត-ក្រុង": "Free 25-Province Delivery",
+    "មតិយោបល់អតិថិជន": "Customer Reviews",
+    "មើលទាំងអស់": "See All",
+    "បង្រួម": "Show Less",
+    "សរសេរមតិយោបល់": "Write a Review",
+    "គណនីរបស់ខ្ញុំ": "My Account",
+    "ប្រវត្តិការកុម្ម៉ង់": "Order History",
+    "ទំនាក់ទំនងហាង Aura Decor": "Contact Aura Decor",
+    "ត្រឡប់ក្រោយ": "Back",
+    "បញ្ជាក់ការកុម្ម៉ង់": "Confirm Order",
+    "ឈ្មោះអតិថិជន": "Customer Name",
+    "លេខទូរស័ព្ទ": "Phone Number",
+    "ទីតាំងដឹកជញ្ជូន": "Delivery Address",
+    "សរុបទឹកប្រាក់": "Total Amount",
+    "ដឹកជញ្ជូនឥតគិតថ្លៃ": "Free Delivery",
+    "ប្រើកូដបញ្ចុះតម្លៃ": "Apply Promo Code",
+    "បញ្ចូលកូដ": "Enter Code",
+    "អនុវត្ត": "Apply",
+    "កាបូបរង្វាន់": "Vouchers Wallet",
+    "មជ្ឈមណ្ឌលជំនួយ": "Help Center",
+    "បញ្ជីចំណង់ចំណូលចិត្ត": "Wishlist"
+  };
+
+  // បង្កើតវចនានុក្រមបកប្រែត្រឡប់មកខ្មែរវិញ (English -> Khmer)
+  var revDict = {};
+  Object.keys(dict).forEach(function(km) { revDict[dict[km].toLowerCase()] = km; });
+
+  function getActiveLang() {
+    var l = (localStorage.getItem('aura_lang') || localStorage.getItem('lang') || document.documentElement.lang || 'km').toLowerCase();
+    return l.indexOf('en') === 0 ? 'en' : 'km';
+  }
+
+  function applyTranslation() {
+    var lang = getActiveLang();
+    var map = lang === 'en' ? dict : revDict;
+
+    // បកប្រែ Placeholder ក្នុងប្រអប់វាយអក្សរ
+    document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(function(el) {
+      var ph = el.getAttribute('placeholder');
+      if (!ph) return;
+      var key = lang === 'en' ? ph.trim() : ph.trim().toLowerCase();
+      if (map[key]) el.setAttribute('placeholder', map[key]);
+    });
+
+    // បកប្រែអក្សរក្នុងប៊ូតុង និងម៉ឺនុយទាំងអស់ដោយមិនប៉ះពាល់កូដខាងក្នុង
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+    var node;
+    while ((node = walker.nextNode())) {
+      var raw = node.nodeValue;
+      var trimmed = raw.trim();
+      if (!trimmed || trimmed.length > 80) continue;
+      if (node.parentElement && (node.parentElement.tagName === 'SCRIPT' || node.parentElement.tagName === 'STYLE')) continue;
+
+      var lookup = lang === 'en' ? trimmed : trimmed.toLowerCase();
+      if (map[lookup]) {
+        node.nodeValue = raw.replace(trimmed, map[lookup]);
+      }
+    }
+  }
+
+  // តាមដានការចុចប្តូរភាសា និងការផ្លាស់ប្តូរលើអេក្រង់
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('button, [role="button"], a, div');
+    if (!btn) return;
+    var t = (btn.textContent || '').toLowerCase();
+    if (t.indexOf('english') !== -1 || t.indexOf('🇬🇧') !== -1) {
+      localStorage.setItem('aura_lang', 'en');
+      setTimeout(applyTranslation, 60);
+    } else if (t.indexOf('ខ្មែរ') !== -1 || t.indexOf('khmer') !== -1 || t.indexOf('🇰🇭') !== -1) {
+      localStorage.setItem('aura_lang', 'km');
+      setTimeout(applyTranslation, 60);
+    } else {
+      setTimeout(applyTranslation, 120);
+    }
+  }, true);
+
+  var obsTimer = null;
+  new MutationObserver(function() {
+    clearTimeout(obsTimer);
+    obsTimer = setTimeout(applyTranslation, 100);
+  }).observe(document.body, { childList: true, subtree: true });
+
+  window.addEventListener('load', function() { setTimeout(applyTranslation, 200); });
+  setTimeout(applyTranslation, 300);
+})();
+</script>
 </body>
 </html>
