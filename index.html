@@ -920,18 +920,6 @@
                 </button>
             </div>
 
-            <!-- Language Selection Row -->
-            <button type="button" id="meLanguageBtn" onclick="openLanguageModal()"
-                    class="w-full px-4 py-3 rounded-2xl bg-charcoal hover:bg-surface border border-gold-500/25 flex items-center justify-between gap-3 shadow-sm transition active:scale-[0.99]">
-                <span id="meLanguageLabel" class="text-xs sm:text-sm font-extrabold text-zinc-100 flex items-center gap-2">
-                    <span>🌐</span>
-                    <span>ភាសា / Language</span>
-                </span>
-                <span id="meLanguageActiveBadge" class="px-3 py-1 rounded-full bg-gold-500/15 border border-gold-500/40 text-gold-300 text-xs font-extrabold">
-                    🇰🇭 ខ្មែរ
-                </span>
-            </button>
-
             <div class="rounded-3xl bg-charcoal border border-gold-500/20 p-4 sm:p-5 space-y-3">
                 <div class="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
                     <span class="text-xs font-extrabold text-zinc-200">ស្ថានភាពការបញ្ជាទិញ</span>
@@ -2242,46 +2230,6 @@
                 <button type="button" onclick="copyVipRingPreviewCode(event)"
                         class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#B58E24] hover:brightness-110 text-obsidian text-xs font-extrabold shrink-0 transition">
                     📋 Copy
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- LANGUAGE PICKER MODAL -->
-    <div id="languagePickerModal" onclick="if(event.target===this) closeLanguageModal()"
-         class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-        <div onclick="event.stopPropagation()"
-             style="width: 100%; max-width: 380px; margin: 0 auto;"
-             class="relative bg-[#101014] border border-[#D4AF37]/55 rounded-3xl p-5 space-y-4 shadow-[0_0_40px_rgba(212,175,55,0.22)]">
-            <div class="flex items-center justify-between gap-2">
-                <h3 id="langModalTitle" class="text-sm sm:text-base font-extrabold text-[#D4AF37]">🌐 ជ្រើសរើសភាសា / Language</h3>
-                <button type="button" onclick="closeLanguageModal()"
-                        class="w-8 h-8 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 flex items-center justify-center text-xs transition">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-            <div class="space-y-2.5">
-                <button type="button" id="langOptionKm" onclick="setStoreLanguage('km')"
-                        class="w-full p-3.5 rounded-2xl bg-charcoal hover:bg-surface border border-[#D4AF37]/60 flex items-center justify-between gap-3 text-left transition">
-                    <div class="flex items-center gap-3">
-                        <span class="text-xl">🇰🇭</span>
-                        <div>
-                            <p class="text-sm font-extrabold text-white">ភាសាខ្មែរ (Khmer)</p>
-                            <p class="text-[11px] text-zinc-400">លំនាំដើម (Default)</p>
-                        </div>
-                    </div>
-                    <i id="langCheckKm" class="fa-solid fa-circle-check text-[#D4AF37] text-base"></i>
-                </button>
-                <button type="button" id="langOptionEn" onclick="setStoreLanguage('en')"
-                        class="w-full p-3.5 rounded-2xl bg-charcoal hover:bg-surface border border-zinc-800 flex items-center justify-between gap-3 text-left transition">
-                    <div class="flex items-center gap-3">
-                        <span class="text-xl">🇬🇧</span>
-                        <div>
-                            <p class="text-sm font-extrabold text-white">English</p>
-                            <p class="text-[11px] text-zinc-400">International Storefront</p>
-                        </div>
-                    </div>
-                    <i id="langCheckEn" class="hidden fa-solid fa-circle-check text-[#D4AF37] text-base"></i>
                 </button>
             </div>
         </div>
@@ -9932,12 +9880,7 @@
                 renderAdminMessagesSection();
                 syncChatMessagesFromCloud(true);
             }
-            if (tab === 'banner') {
-                populateBannerForm();
-                if (typeof renderAdminVipWheelRewardsList === 'function') {
-                    renderAdminVipWheelRewardsList();
-                }
-            }
+            if (tab === 'banner') populateBannerForm();
             if (tab === 'reviews') renderAdminReviewsSection(true);
             if (tab === 'stocklogs') renderAdminStockLogsSection(true);
             if (tab === 'profitloss' && state.adminRole === 'owner') renderAdminProfitLossSection(true);
@@ -12220,9 +12163,6 @@
 
         function populateBannerForm() {
             renderAdminCategoryManager();
-            if (typeof renderAdminVipWheelRewardsList === 'function') {
-                renderAdminVipWheelRewardsList();
-            }
             document.getElementById('bannerBadgeInput').value = state.banner.badge || DEFAULT_BANNER.badge;
             document.getElementById('bannerTitleInput').value = state.banner.title || DEFAULT_BANNER.title;
             document.getElementById('bannerSubtitleInput').value = state.banner.subtitle || DEFAULT_BANNER.subtitle;
@@ -12318,159 +12258,6 @@
                 setTimeout(() => { syncChatMessagesFromSupabase(); }, 600);
             });
         })();
-    
-        // ==================== STOREFRONT LANGUAGE (KM / EN) ====================
-        const AURA_LANG_KEY = 'aura_lang';
-        const AURA_TEXT_TRANSLATIONS = {
-            'លំដាប់ណែនាំ': 'Featured',
-            'តម្លៃទាប ➔ ខ្ពស់': 'Price: Low ➔ High',
-            'តម្លៃខ្ពស់ ➔ ទាប': 'Price: High ➔ Low',
-            'ទំនាក់ទំនង និងប្រឹក្សាយោបល់': 'Contact & Live Support',
-            'ផ្ញើសារ ឬរូបភាពផ្ទាល់លើវេបសាយ ឬតាមបណ្តាញសង្គមរបស់ហាង': 'Send a message or photo directly on our website or social channels',
-            'ផ្ញើ': 'Send',
-            'កម្មង់ផ្ទាល់តាម Telegram': 'Order via Telegram',
-            'ព័ត៌មានអ្នកបញ្ជាទិញ (មិនបាច់បង្កើតគណនី)': 'Customer Order Details (No Account Needed)',
-            'ឈ្មោះអតិថិជន *': 'Customer Name *',
-            'លេខទូរស័ព្ទ *': 'Phone Number *',
-            'ទីតាំងដឹកជញ្ជូន (ខេត្ត / ក្រុង / ភ្នំពេញ) *': 'Delivery Address (Province / City / Phnom Penh) *',
-            'វិធីទូទាត់ប្រាក់': 'Payment Method',
-            'អនុវត្ត': 'Apply',
-            'តម្លៃដើមសរុប:': 'Subtotal:',
-            'ថ្លៃដឹកជញ្ជូន (ខេត្ត & ភ្នំពេញ):': 'Delivery Fee (All Provinces & PP):',
-            'បញ្ចុះតម្លៃចំនួន (២ -$1.5 • ៣+ -$2/មុខ):': 'Bundle Discount (2 -$1.5 • 3+ -$2/item):',
-            'តម្លៃត្រូវបង់សរុប:': 'Total Payable:',
-            'បញ្ជាក់ការបញ្ជាទិញ': 'Confirm Order',
-            'ប្រវត្តិការទិញរបស់ខ្ញុំ (Order History)': 'My Order History',
-            'រក្សាទុកស្វ័យប្រវត្តិលើឧបករណ៍របស់លោកអ្នកសម្រាប់ការទិញលើកក្រោយៗ': 'Saved automatically on your device for future orders',
-            'ស្ថានភាពការបញ្ជាទិញ': 'Order Status',
-            'បញ្ជីទំនិញរក្សាទុក (Wishlist)': 'Saved Wishlist',
-            '← ត្រឡប់ក្រោយ': '← Back',
-            'ជ្រើសរើសពណ៌ (Color):': 'Select Color:',
-            'ជ្រើសរើសទំហំ (Size):': 'Select Size:',
-            'ជ្រើសរើសចំនួន:': 'Select Quantity:',
-            'ធានាគុណភាព': 'Quality Guaranteed',
-            'ពិនិត្យមុនទទួល': 'Inspect Before Receiving',
-            'ហ្វ្រី ២៥ ខេត្ត-ក្រុង': 'Free Delivery All 25 Provinces',
-            'ឆាត': 'Chat',
-            'ដាក់ចូលកន្ត្រក': 'Add to Cart',
-            'ទិញឥឡូវនេះ': 'Buy Now',
-            '🎟️ កាបូបប័ណ្ណរង្វាន់ (My Vouchers)': '🎟️ My Vouchers Wallet',
-            'រង្វាន់ VIP និងកូដប្រូម៉ូសិនសកម្មរបស់ហាង': 'Your VIP rewards and active store promo codes',
-            '🎡 បង្វិលយករង្វាន់ VIP របស់អ្នក': '🎡 Spin & Win Your VIP Reward',
-            '🎡 បង្វិលយករង្វាន់ (SPIN)': '🎡 SPIN FOR REWARD'
-        };
-
-        const AURA_PLACEHOLDER_TRANSLATIONS = {
-            'chatMessageInput': { km: 'សរសេរសារ ឬជ្រើសរើសរូបភាព...', en: 'Type a message or choose a photo...' },
-            'custName': { km: 'ឧទាហរណ៍៖ សុខ ចាន់ថា', en: 'e.g. Sok Chantha' },
-            'custPhone': { km: 'ឧទាហរណ៍៖ 012 345 678', en: 'e.g. 012 345 678' },
-            'custAddress': { km: 'បញ្ជាក់ខេត្ត/ក្រុង ឬសង្កាត់/ខណ្ឌ ផ្ទះលេខ...', en: 'Enter province/city, street, house number...' },
-            'promoCodeInput': { km: 'បញ្ចូលកូដប្រូម៉ូសិន (បើមាន)...', en: 'Enter promo code (optional)...' }
-        };
-
-        function getStoreLanguage() {
-            try {
-                const v = localStorage.getItem(AURA_LANG_KEY);
-                return v === 'en' ? 'en' : 'km';
-            } catch (_) {
-                return 'km';
-            }
-        }
-
-        function openLanguageModal() {
-            updateLanguageModalUI(getStoreLanguage());
-            lockBodyScroll();
-            document.getElementById('languagePickerModal')?.classList.remove('hidden');
-        }
-
-        function closeLanguageModal() {
-            document.getElementById('languagePickerModal')?.classList.add('hidden');
-            unlockBodyScroll();
-        }
-
-        function updateLanguageModalUI(lang) {
-            const badge = document.getElementById('meLanguageActiveBadge');
-            if (badge) badge.textContent = lang === 'en' ? '🇬🇧 English' : '🇰🇭 ខ្មែរ';
-
-            const optKm = document.getElementById('langOptionKm');
-            const optEn = document.getElementById('langOptionEn');
-            const chkKm = document.getElementById('langCheckKm');
-            const chkEn = document.getElementById('langCheckEn');
-            if (optKm) optKm.className = `w-full p-3.5 rounded-2xl bg-charcoal hover:bg-surface border ${lang === 'km' ? 'border-[#D4AF37]/65' : 'border-zinc-800'} flex items-center justify-between gap-3 text-left transition`;
-            if (optEn) optEn.className = `w-full p-3.5 rounded-2xl bg-charcoal hover:bg-surface border ${lang === 'en' ? 'border-[#D4AF37]/65' : 'border-zinc-800'} flex items-center justify-between gap-3 text-left transition`;
-            if (chkKm) chkKm.classList.toggle('hidden', lang !== 'km');
-            if (chkEn) chkEn.classList.toggle('hidden', lang !== 'en');
-        }
-
-        function applyStoreLanguage(lang) {
-            const activeLang = lang === 'en' ? 'en' : 'km';
-            updateLanguageModalUI(activeLang);
-
-            // Bottom Nav labels
-            const navMap = {
-                'nav-home': { km: 'ទំព័រដើម', en: 'Home' },
-                'nav-message': { km: 'សារ', en: 'Message' },
-                'nav-cart': { km: 'កន្ត្រក', en: 'Cart' },
-                'nav-me': { km: 'គណនី', en: 'Me' }
-            };
-            Object.entries(navMap).forEach(([id, labels]) => {
-                const span = document.querySelector(`#${id} span`);
-                if (span) span.textContent = labels[activeLang];
-            });
-
-            // Placeholders
-            Object.entries(AURA_PLACEHOLDER_TRANSLATIONS).forEach(([id, vals]) => {
-                const el = document.getElementById(id);
-                if (el) el.placeholder = vals[activeLang];
-            });
-
-            // Non-destructive text-node translation across storefront UI (skipping admin & product data)
-            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-                acceptNode(node) {
-                    const parent = node.parentElement;
-                    if (!parent) return NodeFilter.FILTER_REJECT;
-                    if (parent.closest('#view-admin, #productGrid, #meDiscoveryGrid, #meSavedItemsGrid, script, style')) {
-                        return NodeFilter.FILTER_REJECT;
-                    }
-                    return NodeFilter.FILTER_ACCEPT;
-                }
-            });
-
-            let node;
-            while ((node = walker.nextNode())) {
-                const raw = node.nodeValue;
-                const trimmed = raw.trim();
-                if (!trimmed) continue;
-                const parent = node.parentElement;
-                if (!parent) continue;
-
-                if (parent.dataset && !parent.dataset.i18nKm && AURA_TEXT_TRANSLATIONS[trimmed]) {
-                    parent.dataset.i18nKm = trimmed;
-                }
-                const kmKey = parent.dataset?.i18nKm || (AURA_TEXT_TRANSLATIONS[trimmed] ? trimmed : '');
-                if (!kmKey) continue;
-
-                const target = activeLang === 'en' ? AURA_TEXT_TRANSLATIONS[kmKey] : kmKey;
-                if (target && trimmed !== target) {
-                    node.nodeValue = raw.replace(trimmed, target);
-                }
-            }
-        }
-
-        function setStoreLanguage(lang) {
-            const clean = lang === 'en' ? 'en' : 'km';
-            try {
-                localStorage.setItem(AURA_LANG_KEY, clean);
-            } catch (_) {}
-            applyStoreLanguage(clean);
-            closeLanguageModal();
-            showToast(clean === 'en' ? 'Language switched to English 🇬🇧' : 'បានប្តូរទៅភាសាខ្មែរ 🇰🇭');
-        }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            applyStoreLanguage(getStoreLanguage());
-        });
-
     </script>
  <script>
 (function(){
@@ -12562,110 +12349,109 @@
 </script>
     <script>
 (function(){
-  var pairs = [
-    ["ទំព័រដើម", "Home"],
-    ["ទាំងអស់", "All"],
-    ["ហុងស៊ុយ", "Feng Shui"],
-    ["តុបតែងគេហដ្ឋាន", "Home Decor"],
-    ["កាដូប្រណិត", "Luxury Gifts"],
-    ["អំពូលភ្លើង", "Lighting"],
-    ["កន្ត្រកទំនិញ", "Cart"],
-    ["ដាក់ចូលកន្ត្រក", "Add to Cart"],
-    ["ទិញឥឡូវនេះ", "Buy Now"],
-    ["ឆាត", "Chat"],
-    ["ស្វែងរកទំនិញ...", "Search products..."],
-    ["សរសេរសារ...", "Type a message..."],
-    ["ផ្ញើ", "Send"],
-    ["ជ្រើសរើសចំនួន", "Select Quantity"],
-    ["ធានាគុណភាព", "Quality Guaranteed"],
-    ["ពិនិត្យមុនទទួល", "Inspect Before Pay"],
-    ["ហ្វ្រី ២៥ ខេត្ត-ក្រុង", "Free 25-Province Delivery"],
-    ["មតិយោបល់អតិថិជន", "Item Reviews"],
-    ["មើលទាំងអស់", "See All"],
-    ["បង្រួម", "Show Less"],
-    ["សរសេរមតិយោបល់", "Write a Review"],
-    ["ត្រឡប់ក្រោយ", "Back"],
-    ["បញ្ជាក់ការកុម្ម៉ង់", "Confirm Order"],
-    ["ឈ្មោះអតិថិជន", "Customer Name"],
-    ["លេខទូរស័ព្ទ", "Phone Number"],
-    ["ទីតាំងដឹកជញ្ជូន", "Delivery Address"],
-    ["សរុបទឹកប្រាក់", "Total Amount"],
-    ["ដឹកជញ្ជូនឥតគិតថ្លៃ", "Free Delivery"],
-    ["ប្រើកូដបញ្ចុះតម្លៃ", "Apply Promo Code"],
-    ["អនុវត្ត", "Apply"],
-    ["ភាសា", "Language"]
-  ];
+  // វចនានុក្រមបកប្រែពាក្យ UI សំខាន់ៗរវាង ខ្មែរ <-> English
+  var dict = {
+    "ទំព័រដើម": "Home",
+    "ទាំងអស់": "All",
+    "ហុងស៊ុយ": "Feng Shui",
+    "តុបតែងគេហដ្ឋាន": "Home Decor",
+    "កាដូប្រណិត": "Luxury Gifts",
+    "អំពូលភ្លើង": "Lighting",
+    "កន្ត្រកទំនិញ": "Cart",
+    "ដាក់ចូលកន្ត្រក": "Add to Cart",
+    "ទិញឥឡូវនេះ": "Buy Now",
+    "ឆាត": "Chat",
+    "ស្វែងរកទំនិញ...": "Search products...",
+    "សរសេរសារ...": "Type a message...",
+    "សរសេរសារសួរហាងនៅទីនេះ...": "Ask our store anything...",
+    "ផ្ញើ": "Send",
+    "ជ្រើសរើសចំនួន:": "Select Quantity:",
+    "ធានាគុណភាព": "Quality Guaranteed",
+    "ពិនិត្យមុនទទួល": "Inspect Before Pay",
+    "ហ្វ្រី ២៥ ខេត្ត-ក្រុង": "Free 25-Province Delivery",
+    "មតិយោបល់អតិថិជន": "Customer Reviews",
+    "មើលទាំងអស់": "See All",
+    "បង្រួម": "Show Less",
+    "សរសេរមតិយោបល់": "Write a Review",
+    "គណនីរបស់ខ្ញុំ": "My Account",
+    "ប្រវត្តិការកុម្ម៉ង់": "Order History",
+    "ទំនាក់ទំនងហាង Aura Decor": "Contact Aura Decor",
+    "ត្រឡប់ក្រោយ": "Back",
+    "បញ្ជាក់ការកុម្ម៉ង់": "Confirm Order",
+    "ឈ្មោះអតិថិជន": "Customer Name",
+    "លេខទូរស័ព្ទ": "Phone Number",
+    "ទីតាំងដឹកជញ្ជូន": "Delivery Address",
+    "សរុបទឹកប្រាក់": "Total Amount",
+    "ដឹកជញ្ជូនឥតគិតថ្លៃ": "Free Delivery",
+    "ប្រើកូដបញ្ចុះតម្លៃ": "Apply Promo Code",
+    "បញ្ចូលកូដ": "Enter Code",
+    "អនុវត្ត": "Apply",
+    "កាបូបរង្វាន់": "Vouchers Wallet",
+    "មជ្ឈមណ្ឌលជំនួយ": "Help Center",
+    "បញ្ជីចំណង់ចំណូលចិត្ត": "Wishlist"
+  };
 
-  var lang = localStorage.getItem('aura_lang') || 'km';
+  // បង្កើតវចនានុក្រមបកប្រែត្រឡប់មកខ្មែរវិញ (English -> Khmer)
+  var revDict = {};
+  Object.keys(dict).forEach(function(km) { revDict[dict[km].toLowerCase()] = km; });
 
-  function translateNow() {
-    var isEn = (lang === 'en');
-    // បកប្រែ Placeholder
+  function getActiveLang() {
+    var l = (localStorage.getItem('aura_lang') || localStorage.getItem('lang') || document.documentElement.lang || 'km').toLowerCase();
+    return l.indexOf('en') === 0 ? 'en' : 'km';
+  }
+
+  function applyTranslation() {
+    var lang = getActiveLang();
+    var map = lang === 'en' ? dict : revDict;
+
+    // បកប្រែ Placeholder ក្នុងប្រអប់វាយអក្សរ
     document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(function(el) {
       var ph = el.getAttribute('placeholder');
       if (!ph) return;
-      for (var i = 0; i < pairs.length; i++) {
-        var from = isEn ? pairs[i][0] : pairs[i][1];
-        var to = isEn ? pairs[i][1] : pairs[i][0];
-        if (ph.indexOf(from) !== -1) {
-          el.setAttribute('placeholder', ph.replace(from, to));
-        }
-      }
+      var key = lang === 'en' ? ph.trim() : ph.trim().toLowerCase();
+      if (map[key]) el.setAttribute('placeholder', map[key]);
     });
 
-    // បកប្រែអក្សរទាំងអស់លើទំព័រ (រួមទាំងប៊ូតុងដែលមាន Emoji)
+    // បកប្រែអក្សរក្នុងប៊ូតុង និងម៉ឺនុយទាំងអស់ដោយមិនប៉ះពាល់កូដខាងក្នុង
     var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
     var node;
     while ((node = walker.nextNode())) {
-      var p = node.parentElement;
-      if (!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE') continue;
-      var txt = node.nodeValue;
-      if (!txt || !txt.trim() || txt.length > 100) continue;
-      var updated = txt;
-      for (var j = 0; j < pairs.length; j++) {
-        var src = isEn ? pairs[j][0] : pairs[j][1];
-        var dst = isEn ? pairs[j][1] : pairs[j][0];
-        if (updated.indexOf(src) !== -1) {
-          updated = updated.split(src).join(dst);
-        }
+      var raw = node.nodeValue;
+      var trimmed = raw.trim();
+      if (!trimmed || trimmed.length > 80) continue;
+      if (node.parentElement && (node.parentElement.tagName === 'SCRIPT' || node.parentElement.tagName === 'STYLE')) continue;
+
+      var lookup = lang === 'en' ? trimmed : trimmed.toLowerCase();
+      if (map[lookup]) {
+        node.nodeValue = raw.replace(trimmed, map[lookup]);
       }
-      if (updated !== txt) node.nodeValue = updated;
     }
   }
 
-  // បង្កើតផ្ទាំងជ្រើសរើសភាសាពេលចុចលើប៊ូតុងភាសា
-  var picker = document.createElement('div');
-  picker.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.8);display:none;align-items:center;justify-content:center;padding:16px;';
-  picker.innerHTML = '<div style="background:#18181b;border:1px solid #d4af37;border-radius:16px;padding:18px;width:100%;max-width:300px;text-align:center;color:#fff;">'
-    + '<div style="font-weight:700;color:#d4af37;font-size:15px;margin-bottom:12px;">🌐 ជ្រើសរើសភាសា / Language</div>'
-    + '<button id="set-lang-km" style="width:100%;padding:10px;margin-bottom:8px;border-radius:10px;border:1px solid #d4af37;background:#27272a;color:#fff;font-weight:700;cursor:pointer;">🇰🇭 ភាសាខ្មែរ (Khmer)</button>'
-    + '<button id="set-lang-en" style="width:100%;padding:10px;border-radius:10px;border:1px solid #3f3f46;background:#27272a;color:#fff;font-weight:700;cursor:pointer;">🇬🇧 English</button>'
-    + '</div>';
-  document.body.appendChild(picker);
-
-  picker.onclick = function(e) { if (e.target === picker) picker.style.display = 'none'; };
-  document.getElementById('set-lang-km').onclick = function() {
-    lang = 'km'; localStorage.setItem('aura_lang', 'km'); picker.style.display = 'none'; translateNow();
-  };
-  document.getElementById('set-lang-en').onclick = function() {
-    lang = 'en'; localStorage.setItem('aura_lang', 'en'); picker.style.display = 'none'; translateNow();
-  };
-
-  // ចាប់យកពេលភ្ញៀវចុចលើប៊ូតុង ភាសា / Language
+  // តាមដានការចុចប្តូរភាសា និងការផ្លាស់ប្តូរលើអេក្រង់
   document.addEventListener('click', function(e) {
-    var el = e.target.closest('button, [role="button"], a, div');
-    if (!el) return;
-    var t = (el.textContent || '').trim();
-    if ((t.indexOf('ភាសា') !== -1 || t.indexOf('Language') !== -1) && t.length < 45 && !picker.contains(el)) {
-      picker.style.display = 'flex';
+    var btn = e.target.closest('button, [role="button"], a, div');
+    if (!btn) return;
+    var t = (btn.textContent || '').toLowerCase();
+    if (t.indexOf('english') !== -1 || t.indexOf('🇬🇧') !== -1) {
+      localStorage.setItem('aura_lang', 'en');
+      setTimeout(applyTranslation, 60);
+    } else if (t.indexOf('ខ្មែរ') !== -1 || t.indexOf('khmer') !== -1 || t.indexOf('🇰🇭') !== -1) {
+      localStorage.setItem('aura_lang', 'km');
+      setTimeout(applyTranslation, 60);
     } else {
-      setTimeout(translateNow, 100);
+      setTimeout(applyTranslation, 120);
     }
   }, true);
 
-  var tm = null;
-  new MutationObserver(function() { clearTimeout(tm); tm = setTimeout(translateNow, 80); }).observe(document.body, { childList: true, subtree: true });
-  setTimeout(translateNow, 250);
+  var obsTimer = null;
+  new MutationObserver(function() {
+    clearTimeout(obsTimer);
+    obsTimer = setTimeout(applyTranslation, 100);
+  }).observe(document.body, { childList: true, subtree: true });
+
+  window.addEventListener('load', function() { setTimeout(applyTranslation, 200); });
+  setTimeout(applyTranslation, 300);
 })();
 </script>
 </body>
