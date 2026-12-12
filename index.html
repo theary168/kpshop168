@@ -239,6 +239,23 @@
             background: linear-gradient(90deg, #1c1c24 25%, #262632 50%, #1c1c24 75%);
             animation: clsSkeletonPulse 1.5s ease-in-out infinite;
         }
+        @keyframes auraStickerPulse {
+            0%, 100% { filter: brightness(1); transform: scale(1); }
+            50% { filter: brightness(1.16); transform: scale(1.03); }
+        }
+        .aura-title-sticker {
+            display: inline-flex;
+            align-items: center;
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 800;
+            line-height: 1.35;
+            margin-right: 5px;
+            vertical-align: middle;
+            letter-spacing: 0.01em;
+            animation: auraStickerPulse 2.2s ease-in-out infinite;
+        }
     </style>
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-SES3BK28WC"></script>
@@ -1086,6 +1103,33 @@
                     <div id="adminStoreCatPills" class="flex flex-wrap gap-1.5"></div>
                 </div>
 
+                <!-- Title Sticker Manager (Store Settings) -->
+                <div class="p-4 rounded-2xl bg-surface/80 border border-gold-500/25 space-y-3">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <h3 class="text-sm font-extrabold text-gold-300 flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>ស្លាក Sticker មុខចំណងជើង (Promo Stickers)</span>
+                        </h3>
+                        <span class="text-[11px] text-zinc-400">Sync ទៅគ្រប់ Browser</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input id="adminStoreStickerInput" type="text" placeholder="ឧ. 1.1, ចូលឆ្នាំចិន, SALE..."
+                               onkeydown="if(event.key==='Enter'){event.preventDefault();createCustomTitleSticker('adminStoreStickerInput','adminStoreStickerStyle');}"
+                               class="flex-1 min-w-[140px] px-3 py-2 rounded-xl bg-charcoal border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                        <select id="adminStoreStickerStyle"
+                                class="px-2.5 py-2 rounded-xl bg-charcoal border border-zinc-700 text-xs text-zinc-200 focus:outline-none focus:border-gold-400">
+                            <option value="pink">Pink / Red</option>
+                            <option value="gold">Luxury Gold</option>
+                            <option value="emerald">Emerald</option>
+                        </select>
+                        <button type="button" onclick="createCustomTitleSticker('adminStoreStickerInput','adminStoreStickerStyle')"
+                                class="px-3 py-2 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold whitespace-nowrap transition">
+                            + បង្កើត Sticker ថ្មី
+                        </button>
+                    </div>
+                    <div id="adminStoreStickerPills" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
                 <h3 class="text-base font-extrabold text-gold-300">កែសម្រួលផ្ទាំងអក្សរ និងរូបភាពក្របមុខ (Hero Banner)</h3>
                 <form id="bannerSettingsForm" onsubmit="saveBannerSettings(event)" class="space-y-4">
                     <div>
@@ -1504,6 +1548,33 @@
                             <option value="Out of Stock">Out of Stock</option>
                             <option value="Pre-Order">Pre-Order</option>
                         </select>
+                    </div>
+                </div>
+
+                <!-- Promotional Title Sticker / Badge Selector -->
+                <div class="p-3 rounded-2xl bg-surface/70 border border-gold-500/20 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="text-xs font-extrabold text-gold-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-tag"></i>
+                            <span>ស្លាក Sticker មុខចំណងជើង (Promo Badge)</span>
+                        </label>
+                        <span id="prodSelectedStickerPreview" class="text-[11px] text-zinc-400">None</span>
+                    </div>
+                    <div id="prodStickerPillsBox" class="flex flex-wrap gap-1.5"></div>
+                    <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-zinc-800/80">
+                        <input id="prodStickerTextInput" type="text" placeholder="បង្កើតថ្មី (ឧ. 1.1, SALE, ចូលឆ្នាំចិន)..."
+                               onkeydown="if(event.key==='Enter'){event.preventDefault();createCustomTitleSticker('prodStickerTextInput','prodStickerStyleSelect',true);}"
+                               class="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg bg-charcoal border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                        <select id="prodStickerStyleSelect"
+                                class="px-2 py-1.5 rounded-lg bg-charcoal border border-zinc-700 text-[11px] text-zinc-200 focus:outline-none focus:border-gold-400">
+                            <option value="pink">Pink / Red</option>
+                            <option value="gold">Luxury Gold</option>
+                            <option value="emerald">Emerald</option>
+                        </select>
+                        <button type="button" onclick="createCustomTitleSticker('prodStickerTextInput','prodStickerStyleSelect',true)"
+                                class="px-2.5 py-1.5 rounded-lg bg-gold-500/20 hover:bg-gold-500/30 border border-gold-500/40 text-gold-300 text-[11px] font-extrabold whitespace-nowrap transition">
+                            + បង្កើត Sticker ថ្មី
+                        </button>
                     </div>
                 </div>
 
@@ -2120,6 +2191,14 @@
             CATEGORIES: 'aura_decor_categories_v1'
         };
         const DEFAULT_CATEGORIES = ['ហុងស៊ុយ', 'តុបតែងគេហដ្ឋាន', 'អំណោយពិសេស', 'ពន្លឺ & ចង្កៀង'];
+        const TITLE_STICKERS_STORAGE_KEY = 'aura_decor_title_stickers_v1';
+        const DEFAULT_TITLE_STICKERS = [
+            { text: '12.12', style: 'pink' },
+            { text: 'HOT 🔥', style: 'pink' },
+            { text: 'PROMO', style: 'gold' },
+            { text: 'NEW ✨', style: 'emerald' },
+            { text: 'លក់ដាច់ខ្លាំង', style: 'gold' }
+        ];
 
         const DEFAULT_BANNER = {
             badge: 'ប្រូម៉ូសិនពិសេស៖ ទិញ ២ បញ្ចុះ $1.50/មុខ • ទិញ ៣+ បញ្ចុះ $2.00/មុខ',
@@ -2206,6 +2285,8 @@
             appliedPromoCode: '',
             categories: [...DEFAULT_CATEGORIES],
             formCategories: ['ហុងស៊ុយ'],
+            customTitleStickers: [],
+            formTitleBadge: null,
             selectedCategory: 'ទាំងអស់',
             sortBy: 'featured',
             sessionProductOrderMap: {},
@@ -2590,6 +2671,14 @@
                 state.savedProductIds = savedFavs ? JSON.parse(savedFavs) : [];
                 if (!Array.isArray(state.savedProductIds)) state.savedProductIds = [];
 
+                const savedStickers = localStorage.getItem(TITLE_STICKERS_STORAGE_KEY);
+                if (savedStickers) {
+                    const parsedStickers = JSON.parse(savedStickers);
+                    if (Array.isArray(parsedStickers)) {
+                        state.customTitleStickers = parsedStickers.filter((s) => s && s.text);
+                    }
+                }
+
                 const savedCats = localStorage.getItem(STORAGE_KEYS.CATEGORIES);
                 if (savedCats) {
                     const parsedCats = JSON.parse(savedCats);
@@ -2919,7 +3008,8 @@
                         storeIcon: state.storeIcon || DEFAULT_STORE_ICON,
                         banner: state.banner || DEFAULT_BANNER,
                         reviews: Array.isArray(state.reviews) ? state.reviews : [],
-                        categories: getAllAvailableCategories()
+                        categories: getAllAvailableCategories(),
+                        customTitleStickers: Array.isArray(state.customTitleStickers) ? state.customTitleStickers : []
                     }),
                     image_url: state.storeIcon || DEFAULT_STORE_ICON
                 };
@@ -3137,6 +3227,7 @@
                         colors: Array.isArray(product.colors) ? product.colors : [],
                         sizes: Array.isArray(product.sizes) ? product.sizes : [],
                         status: normalizedStatus,
+                        titleBadge: (product.titleBadge && product.titleBadge.text) ? { text: String(product.titleBadge.text), style: product.titleBadge.style || 'pink' } : null,
                         [PRODUCT_SORT_META_KEY]: sortIdx >= 0 ? sortIdx : 0
                     }),
                     image_url: (product.images && product.images[0]) || ''
@@ -3269,6 +3360,18 @@
                                         }
                                     }
 
+                                    if (Array.isArray(cfg.customTitleStickers)) {
+                                        const cleanStickers = cfg.customTitleStickers
+                                            .filter((s) => s && s.text)
+                                            .map((s) => ({ text: String(s.text).trim(), style: s.style || 'pink' }));
+                                        if (JSON.stringify(cleanStickers) !== JSON.stringify(state.customTitleStickers)) {
+                                            state.customTitleStickers = cleanStickers;
+                                            saveState(TITLE_STICKERS_STORAGE_KEY, state.customTitleStickers);
+                                            renderAdminTitleStickerManager();
+                                            renderProdTitleStickerSelector();
+                                        }
+                                    }
+
                                     if (Array.isArray(cfg.categories) && cfg.categories.length > 0) {
                                         const cleanCats = cfg.categories.map((c) => String(c || '').trim()).filter((c) => c && c !== 'ទាំងអស់' && c !== 'Config');
                                         if (cleanCats.length > 0 && JSON.stringify(cleanCats) !== JSON.stringify(state.categories)) {
@@ -3276,6 +3379,7 @@
                                             saveState(STORAGE_KEYS.CATEGORIES, state.categories);
                                             renderCategoryPills();
                                             renderAdminCategoryManager();
+            renderAdminTitleStickerManager();
                                             renderProdCategoryMultiSelect();
                                         }
                                     }
@@ -3311,6 +3415,7 @@
                         let crossPriceVal = 0;
                         let soldCountVal = 0;
                         let statusVal = '';
+                        let titleBadgeVal = null;
                         let colorsArr = [];
                         let sizesArr = [];
                         try {
@@ -3338,6 +3443,12 @@
                                 if (parsed.status) {
                                     statusVal = parsed.status;
                                 }
+                                if (parsed.titleBadge && parsed.titleBadge.text) {
+                                    titleBadgeVal = {
+                                        text: String(parsed.titleBadge.text).trim(),
+                                        style: parsed.titleBadge.style || 'pink'
+                                    };
+                                }
                             }
                         } catch (_) {}
 
@@ -3363,6 +3474,7 @@
                             soldCount: soldCountVal || (existingLocal ? getProductSoldCount(existingLocal) : 0),
                             colors: colorsArr.length > 0 ? colorsArr : (existingLocal && Array.isArray(existingLocal.colors) ? existingLocal.colors : []),
                             sizes: sizesArr.length > 0 ? sizesArr : (existingLocal && Array.isArray(existingLocal.sizes) ? existingLocal.sizes : []),
+                            titleBadge: titleBadgeVal,
                             description: descText,
                             images: imgs.length > 0 ? imgs : ['https://placehold.co/600x600/1c1c24/e5be52?text=Aura+Decor'],
                             _sortOrder: sortOrder
@@ -3726,6 +3838,124 @@
             showToast(`បានលុបប្រភេទ "${catName}"`);
         }
 
+        function getTitleStickerInlineStyle(styleKey) {
+            if (styleKey === 'gold') {
+                return 'background: linear-gradient(135deg, #F6D87E, #D4A42A); color: #0B0B0E; box-shadow: 0 2px 8px rgba(212, 164, 42, 0.35);';
+            }
+            if (styleKey === 'emerald') {
+                return 'background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35);';
+            }
+            return 'background: linear-gradient(135deg, #f43f5e, #ec4899); color: #ffffff; box-shadow: 0 2px 8px rgba(244, 63, 94, 0.35);';
+        }
+
+        function renderProductTitleBadgeHtml(prod) {
+            if (!prod || !prod.titleBadge || !prod.titleBadge.text) return '';
+            const styleCss = getTitleStickerInlineStyle(prod.titleBadge.style || 'pink');
+            return `<span class="aura-title-sticker" style="${styleCss}">${escapeHtml(prod.titleBadge.text)}</span>`;
+        }
+
+        function getAllAvailableTitleStickers() {
+            const seen = new Set();
+            const list = [];
+            [...DEFAULT_TITLE_STICKERS, ...(Array.isArray(state.customTitleStickers) ? state.customTitleStickers : [])].forEach((s) => {
+                if (!s || !s.text) return;
+                const txt = String(s.text).trim();
+                const key = txt.toLowerCase();
+                if (!txt || seen.has(key)) return;
+                seen.add(key);
+                list.push({ text: txt, style: s.style || 'pink', isCustom: !DEFAULT_TITLE_STICKERS.some((d) => d.text.toLowerCase() === key) });
+            });
+            return list;
+        }
+
+        function renderAdminTitleStickerManager() {
+            const box = document.getElementById('adminStoreStickerPills');
+            if (!box) return;
+            const stickers = getAllAvailableTitleStickers();
+            box.innerHTML = stickers.map((s) => `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-charcoal border border-zinc-700 text-[11px] font-bold">
+                    <span class="aura-title-sticker" style="${getTitleStickerInlineStyle(s.style)}; margin-right: 0;">${escapeHtml(s.text)}</span>
+                    ${s.isCustom ? `<button type="button" onclick="deleteCustomTitleSticker('${escapeAttr(s.text)}')" class="w-4 h-4 rounded-full bg-zinc-800 hover:bg-rose-600 text-zinc-400 hover:text-white text-[10px] flex items-center justify-center transition">✕</button>` : ''}
+                </span>
+            `).join('');
+        }
+
+        function renderProdTitleStickerSelector() {
+            const box = document.getElementById('prodStickerPillsBox');
+            const preview = document.getElementById('prodSelectedStickerPreview');
+            if (!box) return;
+            const current = state.formTitleBadge && state.formTitleBadge.text ? state.formTitleBadge : null;
+            if (preview) {
+                preview.innerHTML = current
+                    ? `<span class="aura-title-sticker" style="${getTitleStickerInlineStyle(current.style)}; margin-right: 0;">${escapeHtml(current.text)}</span>`
+                    : 'None';
+            }
+            const stickers = getAllAvailableTitleStickers();
+            const noneBtn = `
+                <button type="button" onclick="selectFormTitleSticker(null)"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+                            !current ? 'bg-gold-500/20 border-gold-400 text-gold-300' : 'bg-charcoal border-zinc-700 text-zinc-400 hover:border-zinc-500'
+                        }">None</button>
+            `;
+            const pills = stickers.map((s) => {
+                const isSelected = Boolean(current && current.text === s.text);
+                return `
+                    <div class="inline-flex items-center rounded-lg border p-0.5 transition ${
+                        isSelected ? 'bg-gold-500/20 border-gold-400' : 'bg-charcoal border-zinc-700 hover:border-zinc-500'
+                    }">
+                        <button type="button" onclick="selectFormTitleSticker('${escapeAttr(s.text)}','${escapeAttr(s.style)}')"
+                                class="px-1.5 py-0.5 flex items-center">
+                            <span class="aura-title-sticker" style="${getTitleStickerInlineStyle(s.style)}; margin-right: 0;">${escapeHtml(s.text)}</span>
+                        </button>
+                        ${s.isCustom ? `<button type="button" onclick="deleteCustomTitleSticker('${escapeAttr(s.text)}')" class="px-1 text-[10px] text-zinc-400 hover:text-rose-400">✕</button>` : ''}
+                    </div>
+                `;
+            }).join('');
+            box.innerHTML = noneBtn + pills;
+        }
+
+        function selectFormTitleSticker(text, style = 'pink') {
+            state.formTitleBadge = text ? { text: String(text), style: style || 'pink' } : null;
+            renderProdTitleStickerSelector();
+        }
+
+        async function createCustomTitleSticker(inputId, styleSelectId, autoSelectInForm = false) {
+            const inputEl = document.getElementById(inputId);
+            const styleEl = document.getElementById(styleSelectId);
+            if (!inputEl) return;
+            const text = inputEl.value.trim();
+            if (!text) return;
+            const style = styleEl ? styleEl.value : 'pink';
+            const existing = getAllAvailableTitleStickers();
+            if (existing.some((s) => s.text.toLowerCase() === text.toLowerCase())) {
+                showToast('Sticker នេះមានរួចហើយ!');
+                return;
+            }
+            const nextSticker = { text, style };
+            state.customTitleStickers = [...(Array.isArray(state.customTitleStickers) ? state.customTitleStickers : []), nextSticker];
+            saveState(TITLE_STICKERS_STORAGE_KEY, state.customTitleStickers);
+            inputEl.value = '';
+            if (autoSelectInForm) {
+                state.formTitleBadge = nextSticker;
+            }
+            renderAdminTitleStickerManager();
+            renderProdTitleStickerSelector();
+            await persistStoreBrandingCloud();
+            showToast(`បានបង្កើត Sticker "${text}" រួចរាល់`);
+        }
+
+        async function deleteCustomTitleSticker(text) {
+            state.customTitleStickers = (state.customTitleStickers || []).filter((s) => s && s.text !== text);
+            saveState(TITLE_STICKERS_STORAGE_KEY, state.customTitleStickers);
+            if (state.formTitleBadge && state.formTitleBadge.text === text) {
+                state.formTitleBadge = null;
+            }
+            renderAdminTitleStickerManager();
+            renderProdTitleStickerSelector();
+            await persistStoreBrandingCloud();
+            showToast(`បានលុប Sticker "${text}"`);
+        }
+
         function renderCategoryPills() {
             const categories = ['ទាំងអស់', ...getAllAvailableCategories()];
             const container = document.getElementById('categoryPills');
@@ -3848,7 +4078,7 @@
                             <div class="p-2.5 sm:p-4 space-y-1">
                                 <p class="text-[10px] font-bold text-zinc-400 truncate">${escapeHtml(p.sku || '')} • ${escapeHtml(p.category || '')}</p>
                                 <h3 class="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug group-hover:text-gold-300 transition">
-                                    ${escapeHtml(p.name)}
+                                    ${renderProductTitleBadgeHtml(p)}${escapeHtml(p.name)}
                                 </h3>
                             </div>
                         </div>
@@ -4016,7 +4246,7 @@
                 detailStatusEl.className = `text-xs font-bold border px-2.5 py-0.5 rounded-full ${getProductStatusBadgeClasses(prodStatus)}`;
             }
 
-            document.getElementById('detailTitle').textContent = prod.name;
+            document.getElementById('detailTitle').innerHTML = `${renderProductTitleBadgeHtml(prod)}${escapeHtml(prod.name)}`;
             const stickyTitleEl = document.getElementById('detailStickyHeaderTitle');
             if (stickyTitleEl) stickyTitleEl.textContent = prod.name || 'Digital Menu & ព័ត៌មានលម្អិត';
             document.getElementById('detailPrice').textContent = `$${Number(prod.price || 0).toFixed(2)}`;
@@ -5504,7 +5734,7 @@
                             </div>
                             <div class="p-2.5 sm:p-3.5 space-y-1">
                                 <p class="text-[10px] font-bold text-zinc-400 truncate">${escapeHtml(p.sku || '')} • ${escapeHtml(p.category || '')}</p>
-                                <h4 class="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug group-hover:text-gold-300 transition">${escapeHtml(p.name)}</h4>
+                                <h4 class="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug group-hover:text-gold-300 transition">${renderProductTitleBadgeHtml(p)}${escapeHtml(p.name)}</h4>
                             </div>
                         </div>
                         <div class="px-2.5 sm:px-3.5 pb-3 pt-1 flex items-center justify-between gap-2">
@@ -5626,7 +5856,7 @@
                             </div>
                             <div class="p-2.5 sm:p-3.5 space-y-1">
                                 <p class="text-[10px] font-bold text-zinc-400 truncate">${escapeHtml(p.sku || '')} • ${escapeHtml(p.category || '')}</p>
-                                <h4 class="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug group-hover:text-gold-300 transition">${escapeHtml(p.name)}</h4>
+                                <h4 class="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug group-hover:text-gold-300 transition">${renderProductTitleBadgeHtml(p)}${escapeHtml(p.name)}</h4>
                             </div>
                         </div>
                         <div class="px-2.5 sm:px-3.5 pb-3 pt-1 flex items-center justify-between gap-2">
@@ -9810,6 +10040,7 @@
                 state.formImages = Array.isArray(prod.images) ? [...prod.images] : [];
                 state.formColors = Array.isArray(prod.colors) ? [...prod.colors] : [];
                 state.formSizes = Array.isArray(prod.sizes) ? [...prod.sizes] : [];
+                state.formTitleBadge = (prod.titleBadge && prod.titleBadge.text) ? { ...prod.titleBadge } : null;
             } else {
                 document.getElementById('productFormTitle').textContent = 'បន្ថែមទំនិញថ្មី';
                 document.getElementById('editProductId').value = '';
@@ -9820,9 +10051,11 @@
                 state.formImages = [];
                 state.formColors = [];
                 state.formSizes = [];
+                state.formTitleBadge = null;
             }
             renderProdCategoryMultiSelect();
             renderAdminCategoryManager();
+            renderProdTitleStickerSelector();
 
             const costSlot = document.getElementById('prodCostPriceSlot');
             if (costSlot) {
@@ -10047,6 +10280,7 @@
                     }
                     prod.soldCount = soldCount;
                     prod.category = category;
+                    prod.titleBadge = state.formTitleBadge ? { ...state.formTitleBadge } : null;
                     prod.status = status;
                     prod.colors = colors;
                     prod.sizes = sizes;
@@ -10064,6 +10298,7 @@
                     stock,
                     soldCount,
                     category,
+                    titleBadge: state.formTitleBadge ? { ...state.formTitleBadge } : null,
                     status,
                     colors,
                     sizes,
@@ -11025,7 +11260,7 @@
             });
         })();
     </script>
-     <script>
+ <script>
 (function(){
   var SB_URL="https://ajrygpheedcmeswzvbsw.supabase.co";
   var SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqcnlncGhlZWRjbWVzd3p2YnN3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyNTc5ODUsImV4cCI6MjExMDgzMzk4NX0.pa5pauFJ0BtJiiUj8I6Iw6vtR-_X50VAA7q_fF7F7LU";
