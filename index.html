@@ -1090,6 +1090,62 @@
         </section>
     </main>
 
+    <!-- STORE ICON / LOGO CIRCULAR CROP & ZOOM MODAL -->
+    <div id="iconCropModal"
+         onclick="if(event.target === this) closeIconCropModal()"
+         class="hidden fixed inset-0 z-[75] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-charcoal border border-gold-500/35 rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-extrabold text-gold-300 flex items-center gap-2">
+                    <i class="fa-solid fa-crop-simple"></i>
+                    <span>កែតម្រូវរូបភាព Logo</span>
+                </h3>
+                <button type="button" onclick="closeIconCropModal()"
+                        class="w-8 h-8 rounded-full bg-surface hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <p class="text-[11px] text-zinc-400 text-center">អូសដើម្បីតម្រឹមកណ្តាល និងប្រើប៊ូតុងពង្រីក/បង្រួម</p>
+
+            <div class="flex justify-center py-1">
+                <div style="width: 240px; height: 240px; border-radius: 50%; background: #000000; border: 2px dashed #E5BE52;"
+                     class="relative overflow-hidden shadow-inner select-none">
+                    <canvas id="iconCropCanvas" width="240" height="240"
+                            style="touch-action: none;"
+                            class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 px-1">
+                <button type="button" onclick="stepIconCropZoom(-0.12)"
+                        aria-label="បង្រួម"
+                        class="w-8 h-8 rounded-xl bg-surface hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-extrabold text-sm shrink-0">
+                    −
+                </button>
+                <input id="iconCropZoomSlider" type="range" min="0.3" max="3.5" step="0.02" value="1"
+                       oninput="handleIconCropZoomInput(this.value)"
+                       class="flex-1 accent-[#E5BE52] cursor-pointer">
+                <button type="button" onclick="stepIconCropZoom(0.12)"
+                        aria-label="ពង្រីក"
+                        class="w-8 h-8 rounded-xl bg-surface hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-extrabold text-sm shrink-0">
+                    +
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2 pt-1">
+                <button type="button" onclick="closeIconCropModal()"
+                        class="flex-1 py-2.5 rounded-xl bg-surface hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-bold transition">
+                    បោះបង់
+                </button>
+                <button type="button" id="iconCropConfirmBtn" onclick="applyAndUploadCroppedIcon()"
+                        class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold transition">
+                    រួចរាល់ &amp; Upload
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- PRODUCT DETAIL / DIGITAL MENU FULL-PAGE VIEW -->
     <div id="productDetailModal"
          onclick="if(event.target === this) closeProductDetailModal()"
@@ -1215,7 +1271,7 @@
                     <div class="flex items-center justify-between gap-2 flex-wrap">
                         <h4 class="text-sm sm:text-base font-extrabold text-gold-300 flex items-center gap-2">
                             <i class="fa-solid fa-star text-gold-400"></i>
-                            <span>មតិយោបល់អតិថិជន (Customer Reviews)</span>
+                            <span id="detailReviewsHeadingText">Item Reviews (0)</span>
                         </h4>
                         <div id="detailReviewHeaderMeta" class="flex items-center gap-2.5 text-xs font-bold text-zinc-300"></div>
                     </div>
@@ -2612,16 +2668,170 @@
             }
         }
 
-        async function handleStoreIconFileUpload(e) {
+        const iconCropState = {
+            img: null,
+            baseScale: 1,
+            zoom: 1,
+            offsetX: 0,
+            offsetY: 0,
+            isDragging: false,
+            startX: 0,
+            startY: 0,
+            pointerId: null
+        };
+
+        function drawIconCropPreview() {
+            const canvas = document.getElementById('iconCropCanvas');
+            if (!canvas || !iconCropState.img) return;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, 240, 240);
+
+            const scale = iconCropState.baseScale * iconCropState.zoom;
+            const drawW = iconCropState.img.naturalWidth * scale;
+            const drawH = iconCropState.img.naturalHeight * scale;
+            const drawX = (240 - drawW) / 2 + iconCropState.offsetX;
+            const drawY = (240 - drawH) / 2 + iconCropState.offsetY;
+            ctx.drawImage(iconCropState.img, drawX, drawY, drawW, drawH);
+        }
+
+        function bindIconCropPointerEvents() {
+            const canvas = document.getElementById('iconCropCanvas');
+            if (!canvas || canvas.dataset.cropBound === '1') return;
+            canvas.dataset.cropBound = '1';
+
+            canvas.addEventListener('pointerdown', (ev) => {
+                if (!iconCropState.img) return;
+                iconCropState.isDragging = true;
+                iconCropState.pointerId = ev.pointerId;
+                iconCropState.startX = ev.clientX - iconCropState.offsetX;
+                iconCropState.startY = ev.clientY - iconCropState.offsetY;
+                try { canvas.setPointerCapture(ev.pointerId); } catch (_) {}
+            });
+
+            canvas.addEventListener('pointermove', (ev) => {
+                if (!iconCropState.isDragging) return;
+                iconCropState.offsetX = ev.clientX - iconCropState.startX;
+                iconCropState.offsetY = ev.clientY - iconCropState.startY;
+                drawIconCropPreview();
+            });
+
+            const stopDrag = (ev) => {
+                if (!iconCropState.isDragging) return;
+                iconCropState.isDragging = false;
+                try { canvas.releasePointerCapture(ev.pointerId); } catch (_) {}
+                iconCropState.pointerId = null;
+            };
+            canvas.addEventListener('pointerup', stopDrag);
+            canvas.addEventListener('pointercancel', stopDrag);
+        }
+
+        function handleIconCropZoomInput(val) {
+            const parsed = parseFloat(val);
+            if (!Number.isFinite(parsed)) return;
+            iconCropState.zoom = Math.min(3.5, Math.max(0.3, parsed));
+            drawIconCropPreview();
+        }
+
+        function stepIconCropZoom(delta) {
+            const slider = document.getElementById('iconCropZoomSlider');
+            const next = Math.min(3.5, Math.max(0.3, Number((iconCropState.zoom + delta).toFixed(2))));
+            iconCropState.zoom = next;
+            if (slider) slider.value = String(next);
+            drawIconCropPreview();
+        }
+
+        function closeIconCropModal() {
+            const modal = document.getElementById('iconCropModal');
+            if (modal) modal.classList.add('hidden');
+            iconCropState.img = null;
+            iconCropState.isDragging = false;
+            unlockBodyScroll();
+        }
+
+        async function applyAndUploadCroppedIcon() {
+            if (!iconCropState.img) return;
+            const btn = document.getElementById('iconCropConfirmBtn');
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'កំពុង Upload...';
+            }
+
+            try {
+                const exportCanvas = document.createElement('canvas');
+                exportCanvas.width = 512;
+                exportCanvas.height = 512;
+                const expCtx = exportCanvas.getContext('2d');
+                expCtx.fillStyle = '#000000';
+                expCtx.fillRect(0, 0, 512, 512);
+
+                const ratio = 512 / 240;
+                const scale512 = iconCropState.baseScale * iconCropState.zoom * ratio;
+                const w512 = iconCropState.img.naturalWidth * scale512;
+                const h512 = iconCropState.img.naturalHeight * scale512;
+                const x512 = (512 - w512) / 2 + iconCropState.offsetX * ratio;
+                const y512 = (512 - h512) / 2 + iconCropState.offsetY * ratio;
+                expCtx.drawImage(iconCropState.img, x512, y512, w512, h512);
+
+                const blob = await new Promise((resolve) => {
+                    exportCanvas.toBlob((b) => {
+                        if (b) return resolve(b);
+                        exportCanvas.toBlob((pngBlob) => resolve(pngBlob), 'image/png');
+                    }, 'image/webp', 0.92);
+                });
+
+                if (!blob) {
+                    showToast('មិនអាចកាត់រូបភាព Logo បានទេ');
+                    return;
+                }
+
+                const ext = blob.type === 'image/png' ? 'png' : 'webp';
+                const croppedFile = new File([blob], `store-icon-${Date.now()}.${ext}`, { type: blob.type || 'image/webp' });
+                closeIconCropModal();
+
+                showToast('កំពុង Upload រូប Icon ទៅ Cloudflare R2...');
+                const url = await uploadImageToSupabase(croppedFile, 'branding');
+                if (url) {
+                    const urlInput = document.getElementById('storeIconUrlInput');
+                    if (urlInput) urlInput.value = url;
+                    previewStoreIconUrl(url);
+                    showToast('បាន Upload រូប Icon រួចរាល់ — ចុច Save Image ដើម្បីរក្សាទុក');
+                }
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'រួចរាល់ & Upload';
+                }
+            }
+        }
+
+        function handleStoreIconFileUpload(e) {
             const file = e.target && e.target.files && e.target.files[0];
             if (!file) return;
-            const url = await uploadImageToSupabase(file, 'branding');
-            if (url) {
-                const urlInput = document.getElementById('storeIconUrlInput');
-                if (urlInput) urlInput.value = url;
-                previewStoreIconUrl(url);
-                showToast('បាន Upload រូប Icon រួចរាល់ — ចុច Save Image ដើម្បីរក្សាទុក');
-            }
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    iconCropState.img = img;
+                    iconCropState.baseScale = Math.max(240 / (img.naturalWidth || 240), 240 / (img.naturalHeight || 240));
+                    iconCropState.zoom = 1;
+                    iconCropState.offsetX = 0;
+                    iconCropState.offsetY = 0;
+
+                    const slider = document.getElementById('iconCropZoomSlider');
+                    if (slider) slider.value = '1';
+
+                    bindIconCropPointerEvents();
+                    lockBodyScroll();
+                    const modal = document.getElementById('iconCropModal');
+                    if (modal) modal.classList.remove('hidden');
+                    drawIconCropPreview();
+                };
+                img.src = String(reader.result || '');
+            };
+            reader.readAsDataURL(file);
             e.target.value = '';
         }
 
@@ -3466,6 +3676,33 @@
             return detailGalleryImages[detailActiveIndex] || 'https://placehold.co/600x600/1c1c24/e5be52?text=Aura+Decor';
         }
 
+        function toggleDescMediaSize(btn) {
+            const wrap = btn && btn.closest('.desc-media-wrap');
+            if (!wrap) return;
+            const isExpanded = wrap.getAttribute('data-expanded') === '1';
+            if (isExpanded) {
+                wrap.style.maxWidth = '420px';
+                wrap.setAttribute('data-expanded', '0');
+            } else {
+                wrap.style.maxWidth = '100%';
+                wrap.setAttribute('data-expanded', '1');
+            }
+        }
+
+        function wrapDescMediaWithToggle(mediaHtml) {
+            return `
+                <div class="desc-media-wrap mx-auto transition-all duration-200" data-expanded="0" style="width: 100%; max-width: 420px; margin: 10px auto;">
+                    ${mediaHtml}
+                    <div class="flex justify-center mt-1.5">
+                        <button type="button" onclick="toggleDescMediaSize(this)"
+                                class="px-3 py-1 rounded-full bg-surface hover:bg-zinc-800 border border-gold-500/35 text-gold-300 text-[11px] font-bold transition">
+                            🔍 ពង្រីក / បង្រួម
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
         function renderProductDescriptionHtml(rawText) {
             const text = String(rawText || '').trim();
             if (!text) return '';
@@ -3476,20 +3713,28 @@
                 if (/^https?:\/\/\S+$/i.test(line)) {
                     const lower = line.toLowerCase();
                     if (/\.(webp|jpg|jpeg|png|gif)(\?.*)?$/i.test(lower) || lower.includes('.r2.dev/')) {
-                        return `<img src="${escapeAttr(line)}" alt="Product description image" loading="lazy" onclick="openZoomLightbox('${escapeAttr(line)}')" style="width: 100%; border-radius: 12px; margin: 10px 0;" class="block object-cover border border-zinc-800 cursor-zoom-in">`;
+                        return wrapDescMediaWithToggle(
+                            `<img src="${escapeAttr(line)}" alt="Product description image" loading="lazy" onclick="openZoomLightbox('${escapeAttr(line)}')" style="width: 100%; border-radius: 12px;" class="block object-cover border border-zinc-800 cursor-zoom-in">`
+                        );
                     }
                     if (/\.(mp4|webm|mov)(\?.*)?$/i.test(lower)) {
-                        return `<video src="${escapeAttr(line)}" controls playsinline preload="metadata" style="width: 100%; border-radius: 12px; margin: 10px 0;" class="bg-black border border-zinc-800"></video>`;
+                        return wrapDescMediaWithToggle(
+                            `<video src="${escapeAttr(line)}" controls playsinline preload="metadata" style="width: 100%; border-radius: 12px;" class="bg-black border border-zinc-800"></video>`
+                        );
                     }
                     const ytMatch = line.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/);
                     if (ytMatch && ytMatch[1]) {
                         const embedUrl = `https://www.youtube.com/embed/${encodeURIComponent(ytMatch[1])}`;
-                        return `<div style="margin: 10px 0; border-radius: 12px; overflow: hidden;" class="aspect-video w-full bg-black border border-zinc-800"><iframe src="${escapeAttr(embedUrl)}" class="w-full h-full" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
+                        return wrapDescMediaWithToggle(
+                            `<div style="border-radius: 12px; overflow: hidden;" class="aspect-video w-full bg-black border border-zinc-800"><iframe src="${escapeAttr(embedUrl)}" class="w-full h-full" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`
+                        );
                     }
                     const ttMatch = line.match(/tiktok\.com\/@[^/]+\/video\/(\d+)/) || line.match(/tiktok\.com\/.*\/video\/(\d+)/);
                     if (ttMatch && ttMatch[1]) {
                         const ttEmbed = `https://www.tiktok.com/embed/v2/${encodeURIComponent(ttMatch[1])}`;
-                        return `<div style="margin: 10px 0; border-radius: 12px; overflow: hidden;" class="w-full max-w-[360px] mx-auto aspect-[9/16] bg-black border border-zinc-800"><iframe src="${escapeAttr(ttEmbed)}" class="w-full h-full" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`;
+                        return wrapDescMediaWithToggle(
+                            `<div style="border-radius: 12px; overflow: hidden;" class="w-full aspect-[9/16] bg-black border border-zinc-800"><iframe src="${escapeAttr(ttEmbed)}" class="w-full h-full" frameborder="0" allowfullscreen loading="lazy"></iframe></div>`
+                        );
                     }
                     if (lower.includes('tiktok.com')) {
                         return `<a href="${escapeAttr(line)}" target="_blank" rel="noopener noreferrer" style="margin: 10px 0;" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface border border-gold-500/35 text-gold-300 text-xs font-bold hover:bg-zinc-800 transition"><i class="fa-brands fa-tiktok"></i><span>មើលវីដេអូលើ TikTok</span></a>`;
@@ -4456,6 +4701,8 @@
                 ? `<button type="button" onclick="toggleDetailSeeAllReviews('${escapeAttr(productId)}')" class="text-xs font-extrabold text-gold-300 hover:text-gold-400 underline underline-offset-2 shrink-0">${showAll ? 'Show less' : 'See all'}</button>`
                 : '';
 
+            const headingEl = document.getElementById('detailReviewsHeadingText');
+            if (headingEl) headingEl.textContent = `Item Reviews (${approvedReviews.length})`;
             if (metaEl) metaEl.innerHTML = `<span>${escapeHtml(summaryText)}</span>${seeAllBtnHtml}`;
 
             const visibleReviews = (hasMoreThanTwo && !showAll) ? approvedReviews.slice(0, 2) : approvedReviews;
@@ -10556,93 +10803,5 @@
             });
         })();
     </script>
- <script>
-(function(){
-  var SB_URL="https://ajrygpheedcmeswzvbsw.supabase.co";
-  var SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqcnlncGhlZWRjbWVzd3p2YnN3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyNTc5ODUsImV4cCI6MjExMDgzMzk4NX0.pa5pauFJ0BtJiiUj8I6Iw6vtR-_X50VAA7q_fF7F7LU";
-  var lastMaxId=null;
-
-  function beep(){
-    try{
-      var ctx=new(window.AudioContext||window.webkitAudioContext)();
-      var o=ctx.createOscillator(),g=ctx.createGain();
-      o.type='sine';o.frequency.value=880;
-      g.gain.setValueAtTime(0.18,ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.35);
-      o.connect(g);g.connect(ctx.destination);
-      o.start();o.stop(ctx.currentTime+0.35);
-    }catch(e){}
-  }
-
-  function toast(msg){
-    var t=document.createElement('div');
-    t.textContent=msg;
-    t.style.cssText='position:fixed;top:16px;right:16px;z-index:99999;background:#18181b;color:#d4af37;border:1px solid #d4af37;padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.5);transition:opacity .4s';
-    document.body.appendChild(t);
-    setTimeout(function(){t.style.opacity='0';setTimeout(function(){t.remove()},400)},4500);
-  }
-
-  async function pollLiveChat(){
-    if(document.hidden)return;
-    try{
-      var r=await fetch(SB_URL+'/rest/v1/chat_messages?select=id,sender,message,created_at&order=id.desc&limit=1',{
-        headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}
-      });
-      if(!r.ok)return;
-      var rows=await r.json();
-      if(!rows||!rows.length)return;
-      var latest=rows[0];
-      if(lastMaxId===null){lastMaxId=latest.id;return}
-      if(latest.id!==lastMaxId){
-        lastMaxId=latest.id;
-        beep();
-        toast(latest.sender==='customer'?'💬 មានសារថ្មីពីភ្ញៀវ៖ '+latest.message.slice(0,35):'💬 ហាងបានឆ្លើយតបសារថ្មី!');
-        if(typeof syncFromSupabase==='function')syncFromSupabase();
-        if(typeof loadMessages==='function')loadMessages();
-        if(typeof renderAdminMessages==='function')renderAdminMessages();
-      }
-    }catch(e){}
-  }
-
-  setInterval(pollLiveChat,3000);
-})();
-</script>
-    <script>
-(function(){
-  if ('scrollRestoration' in history) {
-    history.scrollRestoration = 'manual';
-  }
-  var savedY = 0;
-
-  function saveScroll() {
-    if (window.scrollY > 0) {
-      savedY = window.scrollY;
-    }
-  }
-
-  function restoreScroll() {
-    if (savedY > 0) {
-      window.scrollTo(0, savedY);
-      requestAnimationFrame(function(){ window.scrollTo(0, savedY); });
-      setTimeout(function(){ window.scrollTo(0, savedY); }, 60);
-    }
-  }
-
-  document.addEventListener('click', function(e) {
-    var card = e.target.closest('[onclick*="openProduct"], [onclick*="Detail"], .product-card, [data-product-id]');
-    if (card) {
-      saveScroll();
-    }
-    var backBtn = e.target.closest('[onclick*="closeProduct"], [onclick*="closeModal"], [id*="back"], [class*="back"]');
-    if (backBtn) {
-      setTimeout(restoreScroll, 30);
-    }
-  }, true);
-
-  window.addEventListener('popstate', function() {
-    setTimeout(restoreScroll, 30);
-  });
-})();
-</script>
 </body>
 </html>
