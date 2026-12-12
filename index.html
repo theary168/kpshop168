@@ -896,22 +896,23 @@
                 </div>
             </div>
 
-            <!-- Top Quick-Action Bar: Wishlist & History Side-by-Side -->
-            <div class="grid grid-cols-2 gap-2.5">
+            <!-- Balanced 2x2 Quick-Action Grid -->
+            <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 10px;">
                 <button type="button" id="meWishlistToggleBtn" onclick="switchTab('wishlist')"
-                        class="px-4 py-2.5 rounded-full bg-charcoal hover:bg-surface border border-gold-500/25 text-zinc-100 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition active:scale-95">
+                        class="px-4 py-2.5 rounded-2xl bg-charcoal hover:bg-surface border border-gold-500/25 text-zinc-100 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition active:scale-95">
                     <span>❤️ Wishlist</span>
                 </button>
                 <button type="button" id="meHistoryToggleBtn" onclick="switchTab('history')"
-                        class="px-4 py-2.5 rounded-full bg-charcoal hover:bg-surface border border-gold-500/25 text-zinc-100 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition active:scale-95">
+                        class="px-4 py-2.5 rounded-2xl bg-charcoal hover:bg-surface border border-gold-500/25 text-zinc-100 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition active:scale-95">
                     <span>🕒 History</span>
                 </button>
-            </div>
-
-            <div class="flex justify-end">
+                <button type="button" id="meVouchersBtn" onclick="openVouchersModal()"
+                        class="relative px-4 py-2.5 rounded-2xl bg-charcoal hover:bg-surface border border-gold-500/35 text-gold-300 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition active:scale-95">
+                    <span>🎟️ Vouchers</span>
+                    <span id="meVouchersBadge" class="hidden min-w-[18px] h-[18px] px-1.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold inline-flex items-center justify-center shadow">0</span>
+                </button>
                 <button type="button" onclick="openHelpCenterModal()"
-                        style="font-size: 12px;"
-                        class="px-3.5 py-1.5 rounded-full bg-charcoal hover:bg-surface border border-gold-500/25 text-gold-300 font-bold inline-flex items-center gap-1.5 transition active:scale-95">
+                        class="px-4 py-2.5 rounded-2xl bg-charcoal hover:bg-surface border border-gold-500/25 text-gold-300 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition active:scale-95">
                     <span>🎧 Help Center</span>
                 </button>
             </div>
@@ -2080,6 +2081,28 @@
         </div>
     </div>
 
+    <!-- CUSTOMER VOUCHERS & REWARDS WALLET MODAL -->
+    <div id="vouchersWalletModal" onclick="if(event.target===this) closeVouchersModal()" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="relative bg-[#101014] border border-[#D4AF37]/50 rounded-3xl max-w-md w-full max-h-[86vh] flex flex-col overflow-hidden shadow-[0_0_40px_rgba(212,175,55,0.2)]">
+            <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between gap-3 shrink-0 bg-charcoal/80">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-gold-500/15 border border-gold-500/35 flex items-center justify-center text-gold-300 shrink-0">
+                        <i class="fa-solid fa-ticket text-sm"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="text-sm sm:text-base font-extrabold text-white truncate">🎟️ កាបូបប័ណ្ណរង្វាន់ (My Vouchers)</h3>
+                        <p id="vouchersWalletSubtitle" class="text-[11px] text-zinc-400 truncate">រង្វាន់ VIP និងកូដប្រូម៉ូសិនសកម្មរបស់ហាង</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeVouchersModal()"
+                        class="w-8 h-8 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 flex items-center justify-center shrink-0 transition">
+                    <i class="fa-solid fa-xmark text-xs"></i>
+                </button>
+            </div>
+            <div id="vouchersWalletBody" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4"></div>
+        </div>
+    </div>
+
     <!-- CUSTOM CONFIRM MODAL -->
     <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-charcoal border border-zinc-700 rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
@@ -2190,6 +2213,7 @@
             CUSTOMER_PROFILE: 'aura_decor_customer_profile_v1',
             MESSAGES: 'aura_decor_messages_v1',
             PROMO_CODE: 'aura_decor_promo_code_v1',
+            VOUCHERS: 'aura_decor_customer_vouchers_v1',
             REVIEWS: 'aura_decor_reviews_v1',
             SAVED_ITEMS: 'aura_decor_saved_items_v1',
             RECENTLY_VIEWED: 'aura_decor_recently_viewed_v1',
@@ -2286,6 +2310,8 @@
             storeIcon: DEFAULT_STORE_ICON,
             customerProfile: { name: '', phone: '', address: '' },
             promoCodes: {},
+            customerVouchers: [],
+            publicPromoList: [],
             validatedPromoRule: null,
             appliedPromoCode: '',
             categories: [...DEFAULT_CATEGORIES],
@@ -7325,22 +7351,12 @@
                 saveState(STORAGE_KEYS.ORDERS, state.orders);
 
                 const usedPromoCode = String(createdOrder.promoCode || '').trim().toUpperCase();
-                const isVipCodeOnSubmit = Boolean(usedPromoCode) && (
-                    Boolean(state.validatedPromoRule?.isVipReward) ||
-                    usedPromoCode === String(state.activeVipCode || '').toUpperCase() ||
-                    /^\d{2}-\d{2}-\d{2}$/.test(usedPromoCode)
-                );
-                let vipBaselineDeductedLocally = false;
-                if (isVipCodeOnSubmit) {
-                    try {
-                        if (state.activeVipCode === usedPromoCode) {
-                            state.activeVipCode = '';
-                            localStorage.removeItem(VIP_ACTIVE_CODE_KEY);
-                        }
-                        const prevBase = Math.max(0, parseInt(localStorage.getItem(VIP_REDEEMED_ITEMS_KEY) || '0', 10) || 0);
-                        localStorage.setItem(VIP_REDEEMED_ITEMS_KEY, String(prevBase + VIP_TARGET_ITEMS));
-                        vipBaselineDeductedLocally = true;
-                    } catch (_) {}
+                if (usedPromoCode) {
+                    markCustomerVoucherUsed(usedPromoCode, createdOrder.id);
+                    if (state.activeVipCode === usedPromoCode) {
+                        state.activeVipCode = '';
+                        try { localStorage.removeItem(VIP_ACTIVE_CODE_KEY); } catch (_) {}
+                    }
                 }
 
                 state.cart = [];
@@ -7368,27 +7384,12 @@
                 (async () => {
                     if (usedPromoCode && supabaseClient) {
                         const orderQty = (createdOrder.items || []).reduce((s, it) => s + Math.max(1, Number(it.qty || 1)), 0);
-                        let isVipFromRpc = false;
                         try {
-                            const { data: redData } = await supabaseClient.rpc('redeem_promo_code', {
+                            await supabaseClient.rpc('redeem_promo_code', {
                                 p_code: usedPromoCode,
                                 p_item_count: orderQty
                             });
-                            if (redData && redData.is_vip_reward) {
-                                isVipFromRpc = true;
-                            }
                         } catch (_) {}
-                        if (isVipFromRpc && !vipBaselineDeductedLocally) {
-                            try {
-                                if (state.activeVipCode === usedPromoCode) {
-                                    state.activeVipCode = '';
-                                    localStorage.removeItem(VIP_ACTIVE_CODE_KEY);
-                                }
-                                const prevBase = Math.max(0, parseInt(localStorage.getItem(VIP_REDEEMED_ITEMS_KEY) || '0', 10) || 0);
-                                localStorage.setItem(VIP_REDEEMED_ITEMS_KEY, String(prevBase + VIP_TARGET_ITEMS));
-                                updateVipRewardsButton();
-                            } catch (_) {}
-                        }
                     }
                     if (soldUpdated) {
                         await persistProductOrderCloud();
@@ -8205,50 +8206,184 @@
         const VIP_TARGET_ITEMS = 5;
         const VIP_CIRCLE_CIRCUMFERENCE = 2 * Math.PI * 18; // ~113.097
 
+        let isAutoIssuingVipReward = false;
+
         try {
             state.activeVipCode = String(localStorage.getItem(VIP_ACTIVE_CODE_KEY) || '').trim().toUpperCase();
         } catch (_) {
             state.activeVipCode = '';
         }
 
-        async function getOrCreateCurrentVipRewardCode() {
-            const existing = String(state.activeVipCode || '').trim().toUpperCase();
-            if (existing) {
-                const check = await validatePromoCodeRpc(existing, 1);
-                if (check.valid) {
-                    return existing;
+        function loadCustomerVouchers() {
+            let list = [];
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.VOUCHERS);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) list = parsed;
                 }
-                state.activeVipCode = '';
-                try { localStorage.removeItem(VIP_ACTIVE_CODE_KEY); } catch (_) {}
+            } catch (_) {}
+            if (list.length === 0 && Array.isArray(state.customerProfile?.vouchers)) {
+                list = state.customerProfile.vouchers;
             }
+            state.customerVouchers = list.filter((v) => v && v.code);
+            return state.customerVouchers;
+        }
 
-            if (!supabaseClient) {
-                showToast('មិនអាចភ្ជាប់ទៅ Supabase ដើម្បីបង្កើតកូដ VIP បានទេ');
-                return '';
+        function saveCustomerVouchers(list) {
+            state.customerVouchers = Array.isArray(list) ? list : [];
+            saveState(STORAGE_KEYS.VOUCHERS, state.customerVouchers);
+            if (state.customerProfile && typeof state.customerProfile === 'object') {
+                state.customerProfile.vouchers = state.customerVouchers;
+                saveState(STORAGE_KEYS.CUSTOMER_PROFILE, state.customerProfile);
             }
+            updateVouchersBadge();
+        }
 
+        function getUnusedVouchersCount() {
+            return (state.customerVouchers || []).filter((v) => v && v.status !== 'used').length;
+        }
+
+        function updateVouchersBadge() {
+            const badge = document.getElementById('meVouchersBadge');
+            if (!badge) return;
+            const count = getUnusedVouchersCount();
+            badge.textContent = String(count);
+            badge.classList.toggle('hidden', count <= 0);
+        }
+
+        function addCustomerVoucher(voucher) {
+            if (!voucher || !voucher.code) return null;
+            const codeUpper = String(voucher.code).trim().toUpperCase();
+            const current = loadCustomerVouchers();
+            const existing = current.find((v) => String(v.code || '').toUpperCase() === codeUpper);
+            if (existing) return existing;
+            const entry = {
+                id: voucher.id || ('vch-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+                code: codeUpper,
+                title: voucher.title || 'រង្វាន់ VIP Club (10% Off)',
+                rewardType: voucher.rewardType === 'gift' ? 'gift' : 'discount',
+                description: voucher.description || 'ប្រើបាន ១ ដង សម្រាប់ការបញ្ជាទិញលើវេបសាយ',
+                status: 'available',
+                singleUse: voucher.singleUse !== false,
+                source: voucher.source || 'vip_ring',
+                createdAt: voucher.createdAt || Date.now(),
+                usedAt: null,
+                usedOrderId: ''
+            };
+            const updated = [entry, ...current];
+            saveCustomerVouchers(updated);
+            return entry;
+        }
+
+        function markCustomerVoucherUsed(code, orderId = '') {
+            const codeUpper = String(code || '').trim().toUpperCase();
+            if (!codeUpper) return;
+            const current = loadCustomerVouchers();
+            let changed = false;
+            const updated = current.map((v) => {
+                if (String(v.code || '').toUpperCase() === codeUpper && v.singleUse !== false && v.status !== 'used') {
+                    changed = true;
+                    return { ...v, status: 'used', usedAt: Date.now(), usedOrderId: String(orderId || '') };
+                }
+                return v;
+            });
+            if (changed) {
+                saveCustomerVouchers(updated);
+            }
+        }
+
+        loadCustomerVouchers();
+
+        async function issueSingleVipCycleReward() {
             let redeemedBaseline = 0;
             try {
                 redeemedBaseline = Math.max(0, parseInt(localStorage.getItem(VIP_REDEEMED_ITEMS_KEY) || '0', 10) || 0);
             } catch (_) {}
 
-            const { data, error } = await supabaseClient.rpc('claim_vip_reward', {
-                p_order_ids: getMyOrderIds(),
-                p_redeemed_baseline: redeemedBaseline,
-                p_review_bonus_steps: getVipReviewBonusSteps()
-            });
+            let issuedCode = '';
+            let rewardTitle = 'រង្វាន់ VIP Club (10% Off)';
+            let rewardType = 'discount';
+            let rewardDesc = 'កូដបញ្ចុះតម្លៃ 10% (ប្រើបាន ១ ដង)';
 
-            if (error || !data || !data.ok || !data.code) {
-                showToast((data && data.reason) || (error && error.message) || 'មិនទាន់អាចទទួលកូដ VIP បានទេ');
-                return '';
+            if (supabaseClient) {
+                try {
+                    const { data, error } = await supabaseClient.rpc('claim_vip_reward', {
+                        p_order_ids: getMyOrderIds(),
+                        p_redeemed_baseline: redeemedBaseline,
+                        p_review_bonus_steps: getVipReviewBonusSteps()
+                    });
+                    if (!error && data && data.ok && data.code) {
+                        issuedCode = String(data.code).trim().toUpperCase();
+                        if (data.reward_type === 'gift' || data.type === 'gift') {
+                            rewardType = 'gift';
+                            rewardTitle = data.title || 'កាដូពិសេស VIP Club';
+                            rewardDesc = data.description || 'រង្វាន់កាដូពិសេសពីហាង Aura Decor';
+                        } else if (data.title) {
+                            rewardTitle = data.title;
+                        }
+                    }
+                } catch (_) {}
             }
 
-            const newCode = String(data.code).trim().toUpperCase();
-            state.activeVipCode = newCode;
+            if (!issuedCode) {
+                // Fallback local VIP reward code if RPC is unavailable so customer never gets stuck
+                const randNum = () => String(Math.floor(10 + Math.random() * 90));
+                issuedCode = `VIP-${randNum()}-${randNum()}`;
+                rewardTitle = 'រង្វាន់ VIP Club';
+                rewardDesc = 'បង្ហាញកូដនេះ ឬប្រើក្នុងកន្ត្រកពេលបញ្ជាទិញ';
+            }
+
+            const savedVoucher = addCustomerVoucher({
+                code: issuedCode,
+                title: rewardTitle,
+                rewardType,
+                description: rewardDesc,
+                singleUse: true,
+                source: 'vip_ring'
+            });
+
+            state.activeVipCode = issuedCode;
             try {
-                localStorage.setItem(VIP_ACTIVE_CODE_KEY, newCode);
+                localStorage.setItem(VIP_ACTIVE_CODE_KEY, issuedCode);
+                localStorage.setItem(VIP_REDEEMED_ITEMS_KEY, String(redeemedBaseline + VIP_TARGET_ITEMS));
             } catch (_) {}
-            return newCode;
+
+            return savedVoucher;
+        }
+
+        async function autoIssuePendingVipRewards(showNotification = true) {
+            if (isAutoIssuingVipReward) return null;
+            const { isFull } = getVipRewardProgress();
+            if (!isFull) return null;
+
+            isAutoIssuingVipReward = true;
+            let lastIssued = null;
+            try {
+                let guard = 0;
+                while (getVipRewardProgress().isFull && guard < 5) {
+                    guard += 1;
+                    const issued = await issueSingleVipCycleReward();
+                    if (!issued) break;
+                    lastIssued = issued;
+                }
+                if (lastIssued && showNotification) {
+                    showToast(`🎉 អបអរសាទរ! រង្វាន់ ${lastIssued.code} ត្រូវបានរក្សាទុកក្នុង My Vouchers!`);
+                }
+            } finally {
+                isAutoIssuingVipReward = false;
+                updateVouchersBadge();
+            }
+            return lastIssued;
+        }
+
+        async function getOrCreateCurrentVipRewardCode() {
+            const issued = await autoIssuePendingVipRewards(false);
+            if (issued && issued.code) return issued.code;
+            const existing = String(state.activeVipCode || '').trim().toUpperCase();
+            if (existing) return existing;
+            const available = (state.customerVouchers || []).find((v) => v && v.status !== 'used');
+            return available ? available.code : '';
         }
 
         function getCustomerOrderedItemsCount() {
@@ -8299,12 +8434,19 @@
         }
 
         function updateVipRewardsButton() {
+            updateVouchersBadge();
             const btn = document.getElementById('vipRewardsBtn');
             const circle = document.getElementById('vipProgressCircle');
             const textEl = document.getElementById('vipRewardsBtnText');
             if (!btn || !circle || !textEl) return;
 
             const { ratio, isFull } = getVipRewardProgress();
+            if (isFull && !isAutoIssuingVipReward) {
+                autoIssuePendingVipRewards(true).then((issued) => {
+                    if (issued) updateVipRewardsButton();
+                });
+            }
+
             const offset = VIP_CIRCLE_CIRCUMFERENCE * (1 - ratio);
             circle.style.strokeDasharray = String(VIP_CIRCLE_CIRCUMFERENCE.toFixed(3));
             circle.style.strokeDashoffset = String(offset.toFixed(3));
@@ -8316,15 +8458,186 @@
 
         async function handleVipRewardsClick() {
             const { isFull } = getVipRewardProgress();
-            if (!isFull) {
-                showToast('ទិញទំនិញ ឬ Write Review ដើម្បីសន្សំពិន្ទុបំពេញរង្វង់ VIP ✨');
+            if (isFull) {
+                const issued = await autoIssuePendingVipRewards(false);
+                updateVipRewardsButton();
+                if (issued && issued.code) {
+                    const codeEl = document.getElementById('vipGiftCodeDisplay');
+                    if (codeEl) codeEl.textContent = issued.code;
+                    document.getElementById('vipGiftModal')?.classList.remove('hidden');
+                    return;
+                }
+            }
+            if (getUnusedVouchersCount() > 0) {
+                openVouchersModal();
                 return;
             }
-            const code = await getOrCreateCurrentVipRewardCode();
-            if (!code) return;
-            const codeEl = document.getElementById('vipGiftCodeDisplay');
-            if (codeEl) codeEl.textContent = code;
-            document.getElementById('vipGiftModal')?.classList.remove('hidden');
+            showToast('ទិញទំនិញ ឬ Write Review ដើម្បីសន្សំពិន្ទុបំពេញរង្វង់ VIP ✨');
+        }
+
+        async function fetchActivePublicPromoCodes() {
+            if (!supabaseClient) return [];
+            try {
+                const { data, error } = await supabaseClient
+                    .from('promo_codes')
+                    .select('code, type, value, min_qty, label, active, is_vip_reward')
+                    .eq('active', true)
+                    .eq('is_vip_reward', false);
+                if (!error && Array.isArray(data)) {
+                    state.publicPromoList = data.map((row) => normalizePromoCodeEntry(row.code, row));
+                    return state.publicPromoList;
+                }
+            } catch (_) {}
+            return Object.values(state.promoCodes || {})
+                .map((r) => normalizePromoCodeEntry(r.code, r))
+                .filter((r) => r.active !== false && !r.isVipReward);
+        }
+
+        async function openVouchersModal() {
+            await autoIssuePendingVipRewards(false);
+            loadCustomerVouchers();
+            lockBodyScroll();
+            document.getElementById('vouchersWalletModal')?.classList.remove('hidden');
+            renderVouchersModalContent();
+            fetchActivePublicPromoCodes().then(() => {
+                if (!document.getElementById('vouchersWalletModal')?.classList.contains('hidden')) {
+                    renderVouchersModalContent();
+                }
+            });
+        }
+
+        function closeVouchersModal() {
+            document.getElementById('vouchersWalletModal')?.classList.add('hidden');
+            unlockBodyScroll();
+        }
+
+        function renderVouchersModalContent() {
+            const body = document.getElementById('vouchersWalletBody');
+            const sub = document.getElementById('vouchersWalletSubtitle');
+            if (!body) return;
+
+            const myVouchers = loadCustomerVouchers().slice().sort((a, b) => {
+                if ((a.status === 'used') !== (b.status === 'used')) return a.status === 'used' ? 1 : -1;
+                return Number(b.createdAt || 0) - Number(a.createdAt || 0);
+            });
+            const unusedCount = myVouchers.filter((v) => v.status !== 'used').length;
+            if (sub) {
+                sub.textContent = unusedCount > 0
+                    ? `អ្នកមានរង្វាន់អាចប្រើបាន ${unusedCount} សន្លឹក`
+                    : 'ទិញទំនិញ ឬ Write Review ដើម្បីទទួលរង្វាន់ VIP';
+            }
+
+            const mySectionHtml = myVouchers.length === 0
+                ? `<div class="p-4 rounded-2xl bg-charcoal/70 border border-zinc-800 text-center text-xs text-zinc-400">មិនទាន់មានរង្វាន់ VIP នៅឡើយទេ</div>`
+                : myVouchers.map((v) => {
+                    const isUsed = v.status === 'used';
+                    const isGift = v.rewardType === 'gift';
+                    const typeBadge = isGift ? '🎁 Gift Reward' : '🏷️ Discount Code';
+                    const statusBadge = isUsed
+                        ? `<span class="px-2 py-0.5 rounded-full bg-zinc-800 border border-zinc-700 text-zinc-400 text-[10px] font-bold">បានប្រើរួច (Used)</span>`
+                        : `<span class="px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 text-[10px] font-extrabold">អាចប្រើបាន (Available)</span>`;
+                    return `
+                        <div class="p-3.5 rounded-2xl border ${isUsed ? 'bg-charcoal/50 border-zinc-800 opacity-65' : 'bg-charcoal border-[#D4AF37]/45'} space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <span class="text-[10px] font-bold text-[#D4AF37]">${typeBadge}</span>
+                                    <h4 class="text-xs sm:text-sm font-extrabold text-white truncate mt-0.5">${escapeHtml(v.title || 'រង្វាន់ VIP')}</h4>
+                                    ${v.description ? `<p class="text-[11px] text-zinc-400 mt-0.5">${escapeHtml(v.description)}</p>` : ''}
+                                </div>
+                                ${statusBadge}
+                            </div>
+                            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#09090B] border border-dashed ${isUsed ? 'border-zinc-700' : 'border-[#D4AF37]/50'}">
+                                <span class="font-mono text-sm font-extrabold tracking-wider ${isUsed ? 'text-zinc-500 line-through' : 'text-[#D4AF37]'} select-all">${escapeHtml(v.code)}</span>
+                                <button type="button" ${isUsed ? 'disabled' : `onclick="copyAndUseVoucher('${escapeAttr(v.code)}')"`}
+                                        class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold transition shrink-0 ${
+                                            isUsed
+                                                ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
+                                                : 'bg-gradient-to-r from-[#D4AF37] to-[#B58E24] hover:brightness-110 text-obsidian'
+                                        }">
+                                    📋 Copy / ប្រើកូដ
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+            const publicPromos = (state.publicPromoList || []).filter((p) => p && p.active !== false && !p.isVipReward);
+            const publicSectionHtml = publicPromos.length === 0
+                ? ''
+                : `
+                    <div class="space-y-2.5 pt-2">
+                        <h4 class="text-xs font-extrabold text-gold-300 uppercase tracking-wider">កូដប្រូម៉ូសិនហាង (Store Promos)</h4>
+                        ${publicPromos.map((p) => {
+                            const valText = p.type === 'percent' ? `បញ្ចុះ ${p.value}%` : `បញ្ចុះ $${Number(p.value || 0).toFixed(2)}`;
+                            const minText = Number(p.minQty || 1) > 1 ? ` • ចាប់ពី ${p.minQty} មុខ` : '';
+                            return `
+                                <div class="p-3.5 rounded-2xl bg-charcoal border border-zinc-800 space-y-2">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <span class="text-[10px] font-bold text-gold-300">🏷️ Store Promo</span>
+                                            <h4 class="text-xs sm:text-sm font-extrabold text-white truncate">${escapeHtml(p.label || valText)}</h4>
+                                            <p class="text-[11px] text-zinc-400">${escapeHtml(valText + minText)}</p>
+                                        </div>
+                                        <span class="px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 text-[10px] font-extrabold shrink-0">អាចប្រើបាន (Available)</span>
+                                    </div>
+                                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#09090B] border border-dashed border-gold-500/40">
+                                        <span class="font-mono text-sm font-extrabold tracking-wider text-gold-300 select-all">${escapeHtml(p.code)}</span>
+                                        <button type="button" onclick="copyAndUseVoucher('${escapeAttr(p.code)}')"
+                                                class="px-3 py-1.5 rounded-lg bg-surface hover:bg-zinc-800 border border-gold-500/40 text-gold-300 text-[11px] font-extrabold transition shrink-0">
+                                            📋 Copy / ប្រើកូដ
+                                        </button>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+
+            body.innerHTML = `
+                <div class="space-y-2.5">
+                    <h4 class="text-xs font-extrabold text-gold-300 uppercase tracking-wider">រង្វាន់របស់ខ្ញុំ (My Earned Rewards)</h4>
+                    ${mySectionHtml}
+                </div>
+                ${publicSectionHtml}
+            `;
+        }
+
+        async function copyAndUseVoucher(code) {
+            const cleanCode = String(code || '').trim().toUpperCase();
+            if (!cleanCode) return;
+            try {
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    await navigator.clipboard.writeText(cleanCode);
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = cleanCode;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                }
+            } catch (_) {}
+
+            state.appliedPromoCode = cleanCode;
+            saveState(STORAGE_KEYS.PROMO_CODE, cleanCode);
+            const inputEl = document.getElementById('promoCodeInput');
+            if (inputEl) inputEl.value = cleanCode;
+
+            const totalQty = (state.cart || []).reduce((sum, item) => sum + Number(item.qty || 1), 0);
+            const check = await validatePromoCodeRpc(cleanCode, Math.max(1, totalQty));
+            if (check.valid) {
+                state.validatedPromoRule = check.rule;
+            }
+            closeVouchersModal();
+            if (state.cart && state.cart.length > 0) {
+                switchTab('cart');
+                renderCart();
+                showToast(`បានចម្លង និងភ្ជាប់កូដ ${cleanCode} ក្នុងកន្ត្រករួចរាល់!`);
+            } else {
+                showToast(`បានចម្លងកូដ ${cleanCode} រួចរាល់! អាចប្រើពេលទូទាត់ប្រាក់បាន`);
+            }
         }
 
         function openHowToOrderModal() {
