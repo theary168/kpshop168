@@ -889,24 +889,7 @@
                                     <p id="vipRewardsBtnText" class="text-xs sm:text-sm font-extrabold text-[#D4AF37] tracking-wide leading-tight">VIP Rewards</p>
                                 </div>
                             </button>
-                            <div id="vipRingPreviewBanner" onclick="event.stopPropagation()"
-                                 class="hidden absolute right-0 top-full mt-2 z-30 w-64 sm:w-72 p-3.5 rounded-2xl bg-[#101014] border border-[#D4AF37]/60 shadow-[0_12px_32px_rgba(0,0,0,0.75)] space-y-2.5 text-left">
-                                <div class="flex items-start justify-between gap-2">
-                                    <div class="min-w-0">
-                                        <p class="text-[10px] uppercase tracking-wider text-[#D4AF37] font-extrabold">🎁 រង្វាន់ VIP (Saved to Vouchers)</p>
-                                        <p id="vipRingPreviewTitle" class="text-xs font-extrabold text-white truncate mt-0.5">រង្វាន់ VIP Club</p>
-                                    </div>
-                                    <button type="button" onclick="dismissVipRingRewardBanner(event)"
-                                            class="w-6 h-6 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-400 flex items-center justify-center shrink-0 text-[10px]">✕</button>
-                                </div>
-                                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#09090B] border border-dashed border-[#D4AF37]/55">
-                                    <span id="vipRingPreviewCode" class="font-mono text-sm font-extrabold tracking-wider text-[#D4AF37] select-all">--</span>
-                                    <button type="button" onclick="copyVipRingPreviewCode(event)"
-                                            class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#D4AF37] to-[#B58E24] text-obsidian text-[11px] font-extrabold shrink-0">
-                                        📋 Copy
-                                    </button>
-                                </div>
-                            </div>
+
                         </div>
                         <div id="meOrderCountBox" class="hidden px-4 py-2 rounded-2xl bg-surface border border-zinc-800 text-center">
                             <p class="text-[10px] text-zinc-400">ចំនួន Order</p>
@@ -1149,6 +1132,49 @@
                         </button>
                     </div>
                     <div id="adminStoreStickerPills" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <div class="rounded-2xl bg-surface/80 border border-gold-500/25 p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm sm:text-base font-extrabold text-gold-300">🎡 គ្រប់គ្រងរង្វាន់ VIP (Lucky Spin Rewards)</h3>
+                            <p class="text-[11px] text-zinc-400">កំណត់រង្វាន់ 4 ទៅ 8 មុខសម្រាប់កង់បង្វិល AURA CLUB VIP និងភាគរយឱកាសឈ្នះ (Sync គ្រប់ឧបករណ៍)</p>
+                        </div>
+                        <span id="adminVipWheelCountBadge" class="px-2.5 py-1 rounded-full bg-gold-500/15 border border-gold-500/35 text-gold-300 text-[11px] font-extrabold">6 / 8 រង្វាន់</span>
+                    </div>
+
+                    <div id="adminVipWheelRewardsList" class="space-y-2"></div>
+
+                    <div class="p-3 rounded-xl bg-charcoal/80 border border-zinc-800 space-y-2.5">
+                        <p id="adminVipWheelFormTitle" class="text-xs font-extrabold text-zinc-200">+ បន្ថែមរង្វាន់ថ្មីក្នុងកង់បង្វិល</p>
+                        <input id="adminVipRewardEditId" type="hidden" value="">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input id="adminVipRewardTitleInput" type="text" placeholder="ឈ្មោះរង្វាន់ (ឧ. បញ្ចុះតម្លៃ 10%, កាដូរូបចម្លាក់តូច ១)"
+                                   class="px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                            <select id="adminVipRewardTypeInput" onchange="toggleAdminVipRewardValueInput()"
+                                    class="px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                                <option value="percent">Discount Code (%)</option>
+                                <option value="fixed">Discount Code ($)</option>
+                                <option value="gift">Free Gift Item (កាដូពិសេស)</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            <input id="adminVipRewardValueInput" type="number" step="0.01" min="0" placeholder="តម្លៃ (% ឬ $)"
+                                   class="px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                            <input id="adminVipRewardWeightInput" type="number" step="1" min="1" max="100" placeholder="ឱកាសឈ្នះ (%)"
+                                   class="px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                            <div class="col-span-2 sm:col-span-1 flex items-center gap-1.5">
+                                <button type="button" onclick="saveAdminVipWheelRewardItem()"
+                                        class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold transition">
+                                    រក្សាទុករង្វាន់
+                                </button>
+                                <button type="button" id="adminVipRewardCancelEditBtn" onclick="resetAdminVipWheelForm()"
+                                        class="hidden py-2 px-2.5 rounded-xl bg-surface border border-zinc-700 text-zinc-300 text-xs font-bold">
+                                    បោះបង់
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <h3 class="text-base font-extrabold text-gold-300">កែសម្រួលផ្ទាំងអក្សរ និងរូបភាពក្របមុខ (Hero Banner)</h3>
@@ -2123,6 +2149,92 @@
         </div>
     </div>
 
+    <!-- VIP LUCKY SPIN WHEEL MODAL -->
+    <div id="vipSpinWheelModal" onclick="if(event.target===this && !isSpinningVipWheel) closeVipSpinWheelModal()"
+         class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()"
+             style="width: 100%; max-width: 420px; margin: 0 auto;"
+             class="relative bg-[#101014] border border-[#D4AF37]/60 rounded-3xl p-5 sm:p-6 shadow-[0_0_45px_rgba(212,175,55,0.28)] space-y-4 text-center">
+            <button type="button" id="vipSpinCloseBtn" onclick="closeVipSpinWheelModal()"
+                    class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 flex items-center justify-center transition text-xs">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="space-y-1 px-4">
+                <p class="text-[10px] uppercase tracking-[0.22em] text-[#D4AF37] font-extrabold">Aura Club VIP</p>
+                <h3 class="text-base sm:text-lg font-extrabold text-white">🎡 បង្វិលយករង្វាន់ VIP របស់អ្នក</h3>
+                <p id="vipSpinSubtitle" class="text-xs text-zinc-400">ចុចប៊ូតុងខាងក្រោមដើម្បីផ្សងសំណាងយកកាដូ ឬកូដបញ្ចុះតម្លៃ</p>
+            </div>
+
+            <div id="vipSpinWheelStage" class="relative mx-auto flex items-center justify-center py-1" style="width: 276px; height: 276px;">
+                <!-- Top Gold Pointer -->
+                <div class="absolute -top-2 left-1/2 -translate-x-1/2 z-20 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+                    <div style="width: 0; height: 0; border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 22px solid #E5BE52;"></div>
+                </div>
+                <div class="w-[264px] h-[264px] rounded-full p-1.5 bg-gradient-to-br from-[#E5BE52] via-[#8F6B1A] to-[#E5BE52] shadow-[0_0_28px_rgba(212,175,55,0.3)] relative">
+                    <canvas id="vipSpinWheelCanvas" width="252" height="252"
+                            style="transition: transform 4.3s cubic-bezier(0.15, 0.85, 0.2, 1); transform: rotate(0deg);"
+                            class="w-full h-full rounded-full block bg-[#111116]"></canvas>
+                    <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <div class="w-12 h-12 rounded-full bg-[#101014] border-2 border-[#E5BE52] shadow-lg flex items-center justify-center">
+                            <i class="fa-solid fa-crown text-sm text-[#E5BE52]"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" id="vipSpinWheelBtn" onclick="spinVipWheel()"
+                    class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-[#E5BE52] via-[#D4AF37] to-[#B58E24] hover:brightness-110 text-obsidian text-sm font-extrabold shadow-lg shadow-gold-500/25 transition active:scale-95">
+                🎡 បង្វិលយករង្វាន់ (SPIN)
+            </button>
+
+            <div id="vipSpinResultBox" class="hidden space-y-3 pt-1">
+                <div class="p-3.5 rounded-2xl bg-[#16161C] border border-[#D4AF37]/50 space-y-1.5">
+                    <p id="vipSpinResultHeading" class="text-sm sm:text-base font-extrabold text-[#D4AF37]">🎉 អបអរសាទរ! អ្នកទទួលបាន</p>
+                    <p id="vipSpinResultTitle" class="text-xs sm:text-sm font-bold text-white"></p>
+                </div>
+                <div class="p-3 rounded-2xl bg-[#09090B] border border-dashed border-[#D4AF37]/65 flex items-center justify-between gap-2">
+                    <span id="vipSpinResultCode" class="font-mono text-base font-extrabold tracking-widest text-[#D4AF37] select-all truncate">--</span>
+                    <button type="button" onclick="copyVipSpinResultCode()"
+                            class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#B58E24] hover:brightness-110 text-obsidian text-xs font-extrabold shrink-0 transition">
+                        📋 Copy
+                    </button>
+                </div>
+                <button type="button" onclick="closeVipSpinWheelModal()"
+                        class="w-full py-2.5 px-4 rounded-xl bg-surface hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-xs font-bold transition">
+                    បិទ & បន្តសន្សំពិន្ទុ VIP
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIP RING CLAIMED REWARD POPUP (CENTERED FULL-WIDTH MOBILE) -->
+    <div id="vipRingPreviewBanner" onclick="dismissVipRingRewardBanner(event)"
+         class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()"
+             style="width: 100%; max-width: 420px; margin: 0 auto;"
+             class="relative bg-[#101014] border border-[#D4AF37]/60 rounded-3xl p-5 sm:p-6 shadow-[0_0_40px_rgba(212,175,55,0.25)] space-y-4 text-center">
+            <button type="button" onclick="dismissVipRingRewardBanner(event)"
+                    class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 flex items-center justify-center transition text-xs">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="w-14 h-14 rounded-full mx-auto bg-[#18181E] border border-[#D4AF37]/70 flex items-center justify-center shadow-[0_0_20px_rgba(212,175,55,0.3)]">
+                <i class="fa-solid fa-crown text-xl text-[#D4AF37]"></i>
+            </div>
+            <div class="space-y-1 px-2">
+                <h3 class="text-sm sm:text-base font-extrabold text-[#D4AF37] leading-snug">🎉 អបអរសាទរ! អ្នកទទួលបានការបញ្ចុះតម្លៃពិសេស</h3>
+                <p id="vipRingPreviewTitle" class="text-xs sm:text-sm font-bold text-white">រង្វាន់ VIP Club</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-[#09090B] border border-dashed border-[#D4AF37]/65 flex items-center justify-between gap-2">
+                <span id="vipRingPreviewCode" class="font-mono text-base sm:text-lg font-extrabold tracking-widest text-[#D4AF37] select-all truncate">--</span>
+                <button type="button" onclick="copyVipRingPreviewCode(event)"
+                        class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#B58E24] hover:brightness-110 text-obsidian text-xs font-extrabold shrink-0 transition">
+                    📋 Copy
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- CUSTOM CONFIRM MODAL -->
     <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-charcoal border border-zinc-700 rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
@@ -3060,7 +3172,8 @@
                         banner: state.banner || DEFAULT_BANNER,
                         reviews: Array.isArray(state.reviews) ? state.reviews : [],
                         categories: getAllAvailableCategories(),
-                        customTitleStickers: Array.isArray(state.customTitleStickers) ? state.customTitleStickers : []
+                        customTitleStickers: Array.isArray(state.customTitleStickers) ? state.customTitleStickers : [],
+                        vipWheelRewards: getVipWheelRewards()
                     }),
                     image_url: state.storeIcon || DEFAULT_STORE_ICON
                 };
@@ -3408,6 +3521,15 @@
                                             state.banner = nextBanner;
                                             saveState(STORAGE_KEYS.BANNER, state.banner);
                                             applyBannerToDOM();
+                                        }
+                                    }
+
+                                    if (Array.isArray(cfg.vipWheelRewards) && cfg.vipWheelRewards.length >= 4) {
+                                        const cleanWheel = normalizeVipWheelRewardsList(cfg.vipWheelRewards);
+                                        if (JSON.stringify(cleanWheel) !== JSON.stringify(state.vipWheelRewards)) {
+                                            state.vipWheelRewards = cleanWheel;
+                                            saveState(VIP_WHEEL_REWARDS_STORAGE_KEY, state.vipWheelRewards);
+                                            renderAdminVipWheelRewardsList();
                                         }
                                     }
 
@@ -8522,6 +8644,405 @@
             }
         });
 
+        const VIP_WHEEL_REWARDS_STORAGE_KEY = 'aura_decor_vip_wheel_rewards_v1';
+        const DEFAULT_VIP_WHEEL_REWARDS = [
+            { id: 'vipw-1', title: 'បញ្ចុះតម្លៃ 10%', rewardType: 'discount', discountType: 'percent', value: 10, weight: 35 },
+            { id: 'vipw-2', title: 'បញ្ចុះ $3.00', rewardType: 'discount', discountType: 'fixed', value: 3, weight: 25 },
+            { id: 'vipw-3', title: 'កាដូពិសេស Aura', rewardType: 'gift', discountType: 'fixed', value: 0, weight: 15 },
+            { id: 'vipw-4', title: 'បញ្ចុះតម្លៃ 15%', rewardType: 'discount', discountType: 'percent', value: 15, weight: 12 },
+            { id: 'vipw-5', title: 'បញ្ចុះ $5.00', rewardType: 'discount', discountType: 'fixed', value: 5, weight: 8 },
+            { id: 'vipw-6', title: 'កាដូរូបចម្លាក់តូច ១', rewardType: 'gift', discountType: 'fixed', value: 0, weight: 5 }
+        ];
+
+        function normalizeVipWheelRewardsList(rawList) {
+            if (!Array.isArray(rawList) || rawList.length === 0) {
+                return DEFAULT_VIP_WHEEL_REWARDS.map((r) => ({ ...r }));
+            }
+            return rawList.slice(0, 8).map((r, idx) => {
+                const isGift = r?.rewardType === 'gift' || r?.type === 'gift';
+                const dType = r?.discountType === 'percent' ? 'percent' : 'fixed';
+                return {
+                    id: String(r?.id || `vipw-${idx + 1}`),
+                    title: String(r?.title || 'រង្វាន់ VIP').trim(),
+                    rewardType: isGift ? 'gift' : 'discount',
+                    discountType: isGift ? 'fixed' : dType,
+                    value: isGift ? 0 : Math.max(0, Number(r?.value || 0)),
+                    weight: Math.max(1, Number(r?.weight || 10))
+                };
+            });
+        }
+
+        function getVipWheelRewards() {
+            if (Array.isArray(state.vipWheelRewards) && state.vipWheelRewards.length >= 4) {
+                return state.vipWheelRewards;
+            }
+            try {
+                const raw = localStorage.getItem(VIP_WHEEL_REWARDS_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length >= 4) {
+                        state.vipWheelRewards = normalizeVipWheelRewardsList(parsed);
+                        return state.vipWheelRewards;
+                    }
+                }
+            } catch (_) {}
+            state.vipWheelRewards = DEFAULT_VIP_WHEEL_REWARDS.map((r) => ({ ...r }));
+            return state.vipWheelRewards;
+        }
+
+        state.vipWheelRewards = getVipWheelRewards();
+
+        function toggleAdminVipRewardValueInput() {
+            const typeEl = document.getElementById('adminVipRewardTypeInput');
+            const valEl = document.getElementById('adminVipRewardValueInput');
+            if (!typeEl || !valEl) return;
+            const isGift = typeEl.value === 'gift';
+            valEl.disabled = isGift;
+            if (isGift) {
+                valEl.value = '0';
+                valEl.classList.add('opacity-50');
+            } else {
+                valEl.classList.remove('opacity-50');
+            }
+        }
+
+        function resetAdminVipWheelForm() {
+            const idEl = document.getElementById('adminVipRewardEditId');
+            const titleEl = document.getElementById('adminVipRewardTitleInput');
+            const typeEl = document.getElementById('adminVipRewardTypeInput');
+            const valEl = document.getElementById('adminVipRewardValueInput');
+            const weightEl = document.getElementById('adminVipRewardWeightInput');
+            const formTitle = document.getElementById('adminVipWheelFormTitle');
+            const cancelBtn = document.getElementById('adminVipRewardCancelEditBtn');
+            if (idEl) idEl.value = '';
+            if (titleEl) titleEl.value = '';
+            if (typeEl) typeEl.value = 'percent';
+            if (valEl) valEl.value = '';
+            if (weightEl) weightEl.value = '15';
+            if (formTitle) formTitle.textContent = '+ បន្ថែមរង្វាន់ថ្មីក្នុងកង់បង្វិល';
+            if (cancelBtn) cancelBtn.classList.add('hidden');
+            toggleAdminVipRewardValueInput();
+        }
+
+        function editAdminVipWheelReward(id) {
+            const list = getVipWheelRewards();
+            const item = list.find((r) => String(r.id) === String(id));
+            if (!item) return;
+            document.getElementById('adminVipRewardEditId').value = item.id;
+            document.getElementById('adminVipRewardTitleInput').value = item.title;
+            document.getElementById('adminVipRewardTypeInput').value = item.rewardType === 'gift' ? 'gift' : item.discountType;
+            document.getElementById('adminVipRewardValueInput').value = String(item.value || 0);
+            document.getElementById('adminVipRewardWeightInput').value = String(item.weight || 10);
+            const formTitle = document.getElementById('adminVipWheelFormTitle');
+            const cancelBtn = document.getElementById('adminVipRewardCancelEditBtn');
+            if (formTitle) formTitle.textContent = `✏️ កែសម្រួល៖ ${item.title}`;
+            if (cancelBtn) cancelBtn.classList.remove('hidden');
+            toggleAdminVipRewardValueInput();
+        }
+
+        async function saveAdminVipWheelRewardItem() {
+            const editId = String(document.getElementById('adminVipRewardEditId')?.value || '').trim();
+            const title = String(document.getElementById('adminVipRewardTitleInput')?.value || '').trim();
+            const selType = String(document.getElementById('adminVipRewardTypeInput')?.value || 'percent');
+            const isGift = selType === 'gift';
+            const value = isGift ? 0 : Math.max(0, Number(document.getElementById('adminVipRewardValueInput')?.value || 0));
+            const weight = Math.max(1, Number(document.getElementById('adminVipRewardWeightInput')?.value || 10));
+
+            if (!title) {
+                showToast('សូមបញ្ចូលឈ្មោះរង្វាន់');
+                return;
+            }
+            if (!isGift && value <= 0) {
+                showToast('សូមបញ្ចូលតម្លៃបញ្ចុះតម្លៃឱ្យធំជាង 0');
+                return;
+            }
+
+            const current = getVipWheelRewards().slice();
+            if (!editId && current.length >= 8) {
+                showToast('អាចកំណត់រង្វាន់បានច្រើនបំផុត 8 មុខប៉ុណ្ណោះ');
+                return;
+            }
+
+            const newItem = {
+                id: editId || ('vipw-' + Date.now()),
+                title,
+                rewardType: isGift ? 'gift' : 'discount',
+                discountType: isGift ? 'fixed' : (selType === 'percent' ? 'percent' : 'fixed'),
+                value,
+                weight
+            };
+
+            const nextList = editId
+                ? current.map((r) => (String(r.id) === editId ? newItem : r))
+                : [...current, newItem];
+
+            state.vipWheelRewards = normalizeVipWheelRewardsList(nextList);
+            saveState(VIP_WHEEL_REWARDS_STORAGE_KEY, state.vipWheelRewards);
+            resetAdminVipWheelForm();
+            renderAdminVipWheelRewardsList();
+            await persistStoreBrandingCloud();
+            showToast('បានរក្សាទុករង្វាន់កង់បង្វិល VIP និង Sync រួចរាល់!');
+        }
+
+        async function deleteAdminVipWheelReward(id) {
+            const current = getVipWheelRewards();
+            if (current.length <= 4) {
+                showToast('ត្រូវរក្សាទុករង្វាន់យ៉ាងតិច 4 មុខក្នុងកង់បង្វិល');
+                return;
+            }
+            state.vipWheelRewards = current.filter((r) => String(r.id) !== String(id));
+            saveState(VIP_WHEEL_REWARDS_STORAGE_KEY, state.vipWheelRewards);
+            renderAdminVipWheelRewardsList();
+            await persistStoreBrandingCloud();
+            showToast('បានលុបរង្វាន់ពីកង់បង្វិល VIP រួចរាល់');
+        }
+
+        function renderAdminVipWheelRewardsList() {
+            const listEl = document.getElementById('adminVipWheelRewardsList');
+            const badgeEl = document.getElementById('adminVipWheelCountBadge');
+            if (!listEl) return;
+            const list = getVipWheelRewards();
+            const totalWeight = list.reduce((s, r) => s + Math.max(1, Number(r.weight || 1)), 0) || 1;
+            if (badgeEl) badgeEl.textContent = `${list.length} / 8 រង្វាន់`;
+
+            listEl.innerHTML = list.map((r, idx) => {
+                const pct = ((Math.max(1, Number(r.weight || 1)) / totalWeight) * 100).toFixed(1);
+                const typeTag = r.rewardType === 'gift'
+                    ? '🎁 Free Gift'
+                    : (r.discountType === 'percent' ? `🏷️ -${r.value}%` : `🏷️ -$${Number(r.value).toFixed(2)}`);
+                return `
+                    <div class="p-2.5 rounded-xl bg-charcoal border border-zinc-800 flex items-center justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-[11px] font-extrabold text-gold-300">#${idx + 1}</span>
+                                <span class="text-xs font-extrabold text-white truncate">${escapeHtml(r.title)}</span>
+                                <span class="px-2 py-0.5 rounded-full bg-surface border border-gold-500/30 text-[10px] font-bold text-gold-300">${escapeHtml(typeTag)}</span>
+                            </div>
+                            <p class="text-[10px] text-zinc-400 mt-0.5">Weight: ${r.weight} (~${pct}% ឱកាសឈ្នះ)</p>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="editAdminVipWheelReward('${escapeAttr(r.id)}')"
+                                    class="px-2 py-1 rounded-lg bg-surface hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-[10px] font-bold">
+                                ✏️
+                            </button>
+                            <button type="button" onclick="deleteAdminVipWheelReward('${escapeAttr(r.id)}')"
+                                    class="px-2 py-1 rounded-lg bg-surface hover:bg-rose-950/70 border border-zinc-700 text-rose-300 text-[10px] font-bold">
+                                ✕
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        let isSpinningVipWheel = false;
+        let currentWheelRotationDeg = 0;
+
+        function drawVipSpinWheel(slices) {
+            const canvas = document.getElementById('vipSpinWheelCanvas');
+            if (!canvas || !canvas.getContext) return;
+            const ctx = canvas.getContext('2d');
+            const size = canvas.width;
+            const cx = size / 2;
+            const cy = size / 2;
+            const radius = size / 2 - 2;
+            ctx.clearRect(0, 0, size, size);
+
+            const n = slices.length;
+            const sliceRad = (2 * Math.PI) / n;
+            const palette = ['#17171F', '#2B220E', '#1C1C26', '#3A2C10'];
+
+            slices.forEach((slice, i) => {
+                // Start at -90deg (top) so index 0 aligns predictably
+                const startAngle = -Math.PI / 2 + i * sliceRad;
+                const endAngle = startAngle + sliceRad;
+
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = palette[i % palette.length];
+                ctx.fill();
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = '#D4AF37';
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(startAngle + sliceRad / 2);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = (i % 2 === 1) ? '#FDE68A' : '#FFFFFF';
+                ctx.font = 'bold 10px "Plus Jakarta Sans", "Noto Sans Khmer", sans-serif';
+                const rawTitle = String(slice.title || '');
+                const label = rawTitle.length > 16 ? rawTitle.slice(0, 15) + '…' : rawTitle;
+                ctx.fillText(label, radius - 14, 3);
+                ctx.restore();
+            });
+        }
+
+        function openVipSpinWheelModal() {
+            const slices = getVipWheelRewards();
+            const modal = document.getElementById('vipSpinWheelModal');
+            const canvas = document.getElementById('vipSpinWheelCanvas');
+            const spinBtn = document.getElementById('vipSpinWheelBtn');
+            const resultBox = document.getElementById('vipSpinResultBox');
+            const closeBtn = document.getElementById('vipSpinCloseBtn');
+            if (!modal || !canvas) return;
+
+            isSpinningVipWheel = false;
+            currentWheelRotationDeg = 0;
+            canvas.style.transition = 'none';
+            canvas.style.transform = 'rotate(0deg)';
+            drawVipSpinWheel(slices);
+
+            if (spinBtn) {
+                spinBtn.disabled = false;
+                spinBtn.classList.remove('hidden', 'opacity-50', 'cursor-not-allowed');
+            }
+            if (resultBox) resultBox.classList.add('hidden');
+            if (closeBtn) closeBtn.disabled = false;
+
+            lockBodyScroll();
+            modal.classList.remove('hidden');
+        }
+
+        function closeVipSpinWheelModal() {
+            if (isSpinningVipWheel) return;
+            document.getElementById('vipSpinWheelModal')?.classList.add('hidden');
+            unlockBodyScroll();
+            updateVipRewardsButton();
+        }
+
+        function copyVipSpinResultCode() {
+            const code = String(document.getElementById('vipSpinResultCode')?.textContent || '').trim();
+            if (!code) return;
+            try {
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    navigator.clipboard.writeText(code);
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = code;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                }
+                showToast(`បានចម្លងកូដ ${code} រួចរាល់!`);
+            } catch (_) {
+                showToast(`កូដរង្វាន់៖ ${code}`);
+            }
+        }
+
+        async function registerVipWheelCodeInSupabase(code, slice) {
+            if (!supabaseClient || !code) return;
+            try {
+                const isGift = slice.rewardType === 'gift';
+                await supabaseClient.from('promo_codes').upsert({
+                    code: String(code).trim().toUpperCase(),
+                    active: true,
+                    type: isGift ? 'fixed' : (slice.discountType === 'percent' ? 'percent' : 'fixed'),
+                    value: isGift ? 0 : Math.max(0, Number(slice.value || 0)),
+                    label: isGift ? `🎁 ${slice.title}` : slice.title,
+                    max_uses: 1,
+                    min_items: 1,
+                    is_vip_reward: true
+                }, { onConflict: 'code' });
+            } catch (err) {
+                console.warn('registerVipWheelCodeInSupabase warning:', err);
+            }
+        }
+
+        async function spinVipWheel() {
+            if (isSpinningVipWheel) return;
+            const { isFull } = getVipRewardProgress();
+            if (!isFull) {
+                showToast('រង្វង់ VIP នេះត្រូវបានបង្វិលរួចហើយ');
+                closeVipSpinWheelModal();
+                return;
+            }
+
+            const spinBtn = document.getElementById('vipSpinWheelBtn');
+            const canvas = document.getElementById('vipSpinWheelCanvas');
+            const closeBtn = document.getElementById('vipSpinCloseBtn');
+            if (!canvas || !spinBtn) return;
+
+            // Lock SPIN immediately to prevent multi-spin abuse
+            isSpinningVipWheel = true;
+            spinBtn.disabled = true;
+            spinBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            if (closeBtn) closeBtn.disabled = true;
+
+            const slices = getVipWheelRewards();
+            const totalWeight = slices.reduce((s, r) => s + Math.max(1, Number(r.weight || 1)), 0);
+            let roll = Math.random() * totalWeight;
+            let chosenIdx = 0;
+            for (let i = 0; i < slices.length; i++) {
+                roll -= Math.max(1, Number(slices[i].weight || 1));
+                if (roll <= 0) {
+                    chosenIdx = i;
+                    break;
+                }
+            }
+            const chosenSlice = slices[chosenIdx];
+
+            // Generate unique single-use code & lock cycle baseline immediately
+            const rand4 = () => Math.random().toString(36).substring(2, 6).toUpperCase();
+            const wonCode = `VIP-${rand4()}-${rand4()}`;
+
+            let redeemedBaseline = 0;
+            try {
+                redeemedBaseline = Math.max(0, parseInt(localStorage.getItem(VIP_REDEEMED_ITEMS_KEY) || '0', 10) || 0);
+                localStorage.setItem(VIP_REDEEMED_ITEMS_KEY, String(redeemedBaseline + VIP_TARGET_ITEMS));
+                localStorage.setItem(VIP_ACTIVE_CODE_KEY, wonCode);
+            } catch (_) {}
+            state.activeVipCode = wonCode;
+
+            // Register in Supabase promo_codes (max_uses: 1) & save to My Vouchers
+            registerVipWheelCodeInSupabase(wonCode, chosenSlice);
+            addCustomerVoucher({
+                code: wonCode,
+                title: chosenSlice.title,
+                rewardType: chosenSlice.rewardType === 'gift' ? 'gift' : 'discount',
+                description: chosenSlice.rewardType === 'gift'
+                    ? 'កាដូពិសេសពីកង់បង្វិល VIP (បង្ហាញកូដពេលទូទាត់)'
+                    : 'កូដបញ្ចុះតម្លៃពីកង់បង្វិល VIP (ប្រើបាន ១ ដង)',
+                singleUse: true,
+                source: 'vip_wheel'
+            });
+
+            // Compute wheel rotation so top pointer lands inside chosenSlice
+            const n = slices.length;
+            const sliceDeg = 360 / n;
+            const sliceCenterDeg = chosenIdx * sliceDeg + sliceDeg / 2;
+            const jitter = (Math.random() - 0.5) * (sliceDeg * 0.45);
+            const targetDeg = (360 * 6) + (360 - sliceCenterDeg) + jitter;
+
+            requestAnimationFrame(() => {
+                canvas.style.transition = 'transform 4.3s cubic-bezier(0.15, 0.85, 0.2, 1)';
+                canvas.style.transform = `rotate(${targetDeg}deg)`;
+            });
+
+            setTimeout(() => {
+                isSpinningVipWheel = false;
+                if (closeBtn) closeBtn.disabled = false;
+                spinBtn.classList.add('hidden');
+
+                const resultBox = document.getElementById('vipSpinResultBox');
+                const headingEl = document.getElementById('vipSpinResultHeading');
+                const titleEl = document.getElementById('vipSpinResultTitle');
+                const codeEl = document.getElementById('vipSpinResultCode');
+                if (headingEl) headingEl.textContent = `🎉 អបអរសាទរ! អ្នកទទួលបាន`;
+                if (titleEl) titleEl.textContent = chosenSlice.title;
+                if (codeEl) codeEl.textContent = wonCode;
+                if (resultBox) resultBox.classList.remove('hidden');
+
+                updateVouchersBadge();
+                showToast(`🎉 អបអរសាទរ! អ្នកទទួលបាន ${chosenSlice.title}`);
+            }, 4400);
+        }
+
         function updateVipRewardsButton() {
             updateVouchersBadge();
             const btn = document.getElementById('vipRewardsBtn');
@@ -8530,39 +9051,21 @@
             if (!btn || !circle || !textEl) return;
 
             const { ratio, isFull } = getVipRewardProgress();
-            if (isFull && !isAutoIssuingVipReward) {
-                autoIssuePendingVipRewards(true).then((issued) => {
-                    if (issued) updateVipRewardsButton();
-                });
-            }
-
-            const hasBannerReward = Boolean(state.vipBannerReward && state.vipBannerReward.code);
-            const showFullRing = isFull || hasBannerReward;
-            const displayRatio = showFullRing ? 1 : ratio;
+            const displayRatio = isFull ? 1 : ratio;
             const offset = VIP_CIRCLE_CIRCUMFERENCE * (1 - displayRatio);
             circle.style.strokeDasharray = String(VIP_CIRCLE_CIRCUMFERENCE.toFixed(3));
             circle.style.strokeDashoffset = String(offset.toFixed(3));
 
-            btn.classList.toggle('vip-ready', showFullRing);
-            btn.classList.toggle('promo-shimmer', showFullRing);
-            textEl.textContent = showFullRing ? 'Claim VIP Gift' : 'VIP Rewards';
+            btn.classList.toggle('vip-ready', isFull);
+            btn.classList.toggle('promo-shimmer', isFull);
+            textEl.textContent = isFull ? 'Claim VIP Gift' : 'VIP Rewards';
         }
 
         async function handleVipRewardsClick(ev) {
             if (ev) ev.stopPropagation();
             const { isFull } = getVipRewardProgress();
             if (isFull) {
-                await autoIssuePendingVipRewards(false);
-                updateVipRewardsButton();
-            }
-
-            if (state.vipBannerReward && state.vipBannerReward.code) {
-                const banner = document.getElementById('vipRingPreviewBanner');
-                const titleEl = document.getElementById('vipRingPreviewTitle');
-                const codeEl = document.getElementById('vipRingPreviewCode');
-                if (titleEl) titleEl.textContent = state.vipBannerReward.title || 'រង្វាន់ VIP Club';
-                if (codeEl) codeEl.textContent = state.vipBannerReward.code;
-                if (banner) banner.classList.remove('hidden');
+                openVipSpinWheelModal();
                 return;
             }
 
