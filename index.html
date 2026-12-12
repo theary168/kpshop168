@@ -1046,6 +1046,27 @@
                     </div>
                 </div>
 
+                <!-- Dynamic Category Manager (Store Settings) -->
+                <div class="p-4 rounded-2xl bg-surface/80 border border-gold-500/25 space-y-3">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <h3 class="text-sm font-extrabold text-gold-300 flex items-center gap-2">
+                            <i class="fa-solid fa-tags"></i>
+                            <span>គ្រប់គ្រងប្រភេទទំនិញ (Category Manager)</span>
+                        </h3>
+                        <span class="text-[11px] text-zinc-400">Sync ទៅគ្រប់ Browser &amp; Storefront</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input id="adminStoreCatInput" type="text" placeholder="បញ្ចូលឈ្មោះប្រភេទថ្មី (ឧ. កាដូប្រណិត)..."
+                               onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomCategoryFromInput('adminStoreCatInput');}"
+                               class="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-charcoal border border-zinc-700 text-xs sm:text-sm text-white focus:outline-none focus:border-gold-400">
+                        <button type="button" onclick="addCustomCategoryFromInput('adminStoreCatInput')"
+                                class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold whitespace-nowrap transition">
+                            + បន្ថែមប្រភេទ
+                        </button>
+                    </div>
+                    <div id="adminStoreCatPills" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
                 <h3 class="text-base font-extrabold text-gold-300">កែសម្រួលផ្ទាំងអក្សរ និងរូបភាពក្របមុខ (Hero Banner)</h3>
                 <form id="bannerSettingsForm" onsubmit="saveBannerSettings(event)" class="space-y-4">
                     <div>
@@ -1437,16 +1458,24 @@
                 </div>
                 <div id="prodCostPriceSlot"></div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold text-zinc-300 mb-1">ប្រភេទ *</label>
-                        <select id="prodCategoryInput"
-                                class="w-full px-3.5 py-2 rounded-xl bg-surface border border-zinc-700 text-sm text-white focus:outline-none focus:border-gold-400">
-                            <option value="ហុងស៊ុយ">ហុងស៊ុយ</option>
-                            <option value="តុបតែងគេហដ្ឋាន">តុបតែងគេហដ្ឋាន</option>
-                            <option value="អំណោយពិសេស">អំណោយពិសេស</option>
-                            <option value="ពន្លឺ &amp; ចង្កៀង">ពន្លឺ &amp; ចង្កៀង</option>
-                        </select>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+                    <div class="sm:col-span-2 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="block text-xs font-bold text-zinc-300">ប្រភេទ * <span class="text-[10px] text-zinc-400 font-normal">(អាចជ្រើសរើសច្រើនប្រភេទ)</span></label>
+                        </div>
+                        <div id="prodCategoryMultiSelect" class="flex flex-wrap gap-1.5 p-2.5 rounded-xl bg-surface border border-zinc-700 min-h-[44px]"></div>
+                        <div class="p-2.5 rounded-xl bg-surface/60 border border-zinc-800 space-y-2">
+                            <div class="flex items-center gap-1.5">
+                                <input id="prodQuickCatInput" type="text" placeholder="បន្ថែមប្រភេទថ្មី..."
+                                       onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomCategoryFromInput('prodQuickCatInput');}"
+                                       class="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-charcoal border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                                <button type="button" onclick="addCustomCategoryFromInput('prodQuickCatInput')"
+                                        class="px-3 py-1.5 rounded-lg bg-gold-500/20 hover:bg-gold-500/30 border border-gold-500/40 text-gold-300 text-[11px] font-extrabold whitespace-nowrap transition">
+                                    + បន្ថែមប្រភេទ
+                                </button>
+                            </div>
+                            <div id="prodQuickCatPills" class="flex flex-wrap gap-1.5"></div>
+                        </div>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-zinc-300 mb-1">ស្ថានភាពទំនិញ *</label>
@@ -2068,8 +2097,10 @@
             PROMO_CODE: 'aura_decor_promo_code_v1',
             REVIEWS: 'aura_decor_reviews_v1',
             SAVED_ITEMS: 'aura_decor_saved_items_v1',
-            RECENTLY_VIEWED: 'aura_decor_recently_viewed_v1'
+            RECENTLY_VIEWED: 'aura_decor_recently_viewed_v1',
+            CATEGORIES: 'aura_decor_categories_v1'
         };
+        const DEFAULT_CATEGORIES = ['ហុងស៊ុយ', 'តុបតែងគេហដ្ឋាន', 'អំណោយពិសេស', 'ពន្លឺ & ចង្កៀង'];
 
         const DEFAULT_BANNER = {
             badge: 'ប្រូម៉ូសិនពិសេស៖ ទិញ ២ បញ្ចុះ $1.50/មុខ • ទិញ ៣+ បញ្ចុះ $2.00/មុខ',
@@ -2154,6 +2185,8 @@
             promoCodes: {},
             validatedPromoRule: null,
             appliedPromoCode: '',
+            categories: [...DEFAULT_CATEGORIES],
+            formCategories: ['ហុងស៊ុយ'],
             selectedCategory: 'ទាំងអស់',
             sortBy: 'featured',
             sessionProductOrderMap: {},
@@ -2538,6 +2571,14 @@
                 state.savedProductIds = savedFavs ? JSON.parse(savedFavs) : [];
                 if (!Array.isArray(state.savedProductIds)) state.savedProductIds = [];
 
+                const savedCats = localStorage.getItem(STORAGE_KEYS.CATEGORIES);
+                if (savedCats) {
+                    const parsedCats = JSON.parse(savedCats);
+                    if (Array.isArray(parsedCats) && parsedCats.length > 0) {
+                        state.categories = parsedCats.map((c) => String(c || '').trim()).filter((c) => c && c !== 'ទាំងអស់' && c !== 'Config');
+                    }
+                }
+
                 const savedRecent = localStorage.getItem(STORAGE_KEYS.RECENTLY_VIEWED);
                 state.recentlyViewed = savedRecent ? JSON.parse(savedRecent) : [];
                 if (!Array.isArray(state.recentlyViewed)) state.recentlyViewed = [];
@@ -2858,7 +2899,8 @@
                     description: JSON.stringify({
                         storeIcon: state.storeIcon || DEFAULT_STORE_ICON,
                         banner: state.banner || DEFAULT_BANNER,
-                        reviews: Array.isArray(state.reviews) ? state.reviews : []
+                        reviews: Array.isArray(state.reviews) ? state.reviews : [],
+                        categories: getAllAvailableCategories()
                     }),
                     image_url: state.storeIcon || DEFAULT_STORE_ICON
                 };
@@ -3208,6 +3250,17 @@
                                         }
                                     }
 
+                                    if (Array.isArray(cfg.categories) && cfg.categories.length > 0) {
+                                        const cleanCats = cfg.categories.map((c) => String(c || '').trim()).filter((c) => c && c !== 'ទាំងអស់' && c !== 'Config');
+                                        if (cleanCats.length > 0 && JSON.stringify(cleanCats) !== JSON.stringify(state.categories)) {
+                                            state.categories = Array.from(new Set(cleanCats));
+                                            saveState(STORAGE_KEYS.CATEGORIES, state.categories);
+                                            renderCategoryPills();
+                                            renderAdminCategoryManager();
+                                            renderProdCategoryMultiSelect();
+                                        }
+                                    }
+
                                     if (Array.isArray(cfg.reviews)) {
                                         const myIdsSet = new Set(getMyOrderIds());
                                         const localById = new Map((state.reviews || []).map((rv) => [String(rv.id), rv]));
@@ -3514,8 +3567,148 @@
             renderProductsGrid();
         }
 
+        function parseProductCategories(categoryStr) {
+            const seen = new Set();
+            return String(categoryStr || '')
+                .split(',')
+                .map((s) => s.trim())
+                .filter((s) => {
+                    if (!s || s === 'ទាំងអស់' || s === 'Config' || seen.has(s)) return false;
+                    seen.add(s);
+                    return true;
+                });
+        }
+
+        function getAllAvailableCategories() {
+            const seen = new Set();
+            const list = [];
+            const base = (Array.isArray(state.categories) && state.categories.length > 0)
+                ? state.categories
+                : DEFAULT_CATEGORIES;
+            base.forEach((c) => {
+                const trimmed = String(c || '').trim();
+                if (trimmed && trimmed !== 'ទាំងអស់' && trimmed !== 'Config' && !seen.has(trimmed)) {
+                    seen.add(trimmed);
+                    list.push(trimmed);
+                }
+            });
+            (state.products || []).forEach((p) => {
+                parseProductCategories(p?.category).forEach((cat) => {
+                    if (!seen.has(cat)) {
+                        seen.add(cat);
+                        list.push(cat);
+                    }
+                });
+            });
+            return list;
+        }
+
+        function renderAdminCategoryManager() {
+            const cats = getAllAvailableCategories();
+            const pillsHtml = cats.map((cat) => `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-charcoal border border-zinc-700 text-[11px] font-bold text-zinc-200">
+                    <span>${escapeHtml(cat)}</span>
+                    <button type="button" onclick="deleteCustomCategory('${escapeAttr(cat)}')"
+                            title="លុបប្រភេទ"
+                            class="w-4 h-4 rounded-full bg-zinc-800 hover:bg-rose-600/80 text-zinc-400 hover:text-white text-[10px] flex items-center justify-center transition">✕</button>
+                </span>
+            `).join('');
+
+            const storeEl = document.getElementById('adminStoreCatPills');
+            if (storeEl) storeEl.innerHTML = pillsHtml;
+            const quickEl = document.getElementById('prodQuickCatPills');
+            if (quickEl) quickEl.innerHTML = pillsHtml;
+        }
+
+        function renderProdCategoryMultiSelect() {
+            const box = document.getElementById('prodCategoryMultiSelect');
+            if (!box) return;
+            const allCats = getAllAvailableCategories();
+            const selectedSet = new Set(Array.isArray(state.formCategories) ? state.formCategories : []);
+            box.innerHTML = allCats.map((cat) => {
+                const isSelected = selectedSet.has(cat);
+                return `
+                    <button type="button" onclick="toggleFormProductCategory('${escapeAttr(cat)}')"
+                            class="px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 border transition ${
+                                isSelected
+                                    ? 'bg-gold-500/20 border-gold-400 text-gold-300'
+                                    : 'bg-charcoal border-zinc-700 text-zinc-300 hover:border-zinc-500'
+                            }">
+                        <i class="fa-${isSelected ? 'solid fa-square-check text-gold-400' : 'regular fa-square text-zinc-500'} text-xs"></i>
+                        <span>${escapeHtml(cat)}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function toggleFormProductCategory(cat) {
+            const list = Array.isArray(state.formCategories) ? [...state.formCategories] : [];
+            const idx = list.indexOf(cat);
+            if (idx >= 0) {
+                list.splice(idx, 1);
+            } else {
+                list.push(cat);
+            }
+            state.formCategories = list;
+            renderProdCategoryMultiSelect();
+        }
+
+        async function addCustomCategoryFromInput(inputId) {
+            const inputEl = document.getElementById(inputId);
+            if (!inputEl) return;
+            const raw = inputEl.value.trim();
+            if (!raw) return;
+            if (raw === 'ទាំងអស់' || raw.toLowerCase() === 'config') {
+                showToast('មិនអាចប្រើឈ្មោះប្រភេទនេះបានទេ');
+                return;
+            }
+            const existing = getAllAvailableCategories();
+            if (existing.some((c) => c.toLowerCase() === raw.toLowerCase())) {
+                showToast('ប្រភេទនេះមានរួចហើយ!');
+                return;
+            }
+            state.categories = [...existing, raw];
+            saveState(STORAGE_KEYS.CATEGORIES, state.categories);
+            inputEl.value = '';
+            if (Array.isArray(state.formCategories) && inputId === 'prodQuickCatInput') {
+                state.formCategories = Array.from(new Set([...state.formCategories, raw]));
+            }
+            renderCategoryPills();
+            renderAdminCategoryManager();
+            renderProdCategoryMultiSelect();
+            await persistStoreBrandingCloud();
+            showToast(`បានបន្ថែមប្រភេទ "${raw}" រួចរាល់`);
+        }
+
+        async function deleteCustomCategory(catName) {
+            const isUsed = (state.products || []).some((p) => parseProductCategories(p?.category).includes(catName));
+            if (isUsed) {
+                showToast('មិនអាចលុបបានទេ — មានទំនិញកំពុងប្រើប្រភេទនេះ!');
+                return;
+            }
+            const remaining = getAllAvailableCategories().filter((c) => c !== catName);
+            if (remaining.length === 0) {
+                showToast('ត្រូវមានប្រភេទយ៉ាងតិច ១ នៅក្នុងហាង');
+                return;
+            }
+            state.categories = remaining;
+            saveState(STORAGE_KEYS.CATEGORIES, state.categories);
+            if (state.selectedCategory === catName) {
+                state.selectedCategory = 'ទាំងអស់';
+            }
+            if (Array.isArray(state.formCategories)) {
+                state.formCategories = state.formCategories.filter((c) => c !== catName);
+            }
+            renderCategoryPills();
+            renderProductsGrid();
+            renderAdminCategoryManager();
+            renderProdCategoryMultiSelect();
+            await persistStoreBrandingCloud();
+            showToast(`បានលុបប្រភេទ "${catName}"`);
+        }
+
         function renderCategoryPills() {
-            const categories = ['ទាំងអស់', 'ហុងស៊ុយ', 'តុបតែងគេហដ្ឋាន', 'អំណោយពិសេស', 'ពន្លឺ & ចង្កៀង'];
+            const categories = ['ទាំងអស់', ...getAllAvailableCategories()];
             const container = document.getElementById('categoryPills');
             if (!container) return;
             container.innerHTML = categories.map((cat) => {
@@ -3565,7 +3758,7 @@
             const emptyBox = document.getElementById('emptyProductsBox');
 
             const filtered = state.products.filter((p) => {
-                const matchesCat = state.selectedCategory === 'ទាំងអស់' || p.category === state.selectedCategory;
+                const matchesCat = state.selectedCategory === 'ទាំងអស់' || parseProductCategories(p.category).includes(state.selectedCategory);
                 const q = state.searchQuery;
                 const matchesSearch = !q ||
                     (p.name || '').toLowerCase().includes(q) ||
@@ -9591,7 +9784,8 @@
                 document.getElementById('prodCrossPriceInput').value = prod.crossPrice && Number(prod.crossPrice) > 0 ? Number(prod.crossPrice) : '';
                 document.getElementById('prodStockInput').value = prod.stock;
                 document.getElementById('prodSoldCountInput').value = getProductSoldCount(prod);
-                document.getElementById('prodCategoryInput').value = prod.category || 'ហុងស៊ុយ';
+                const parsedCats = parseProductCategories(prod.category);
+                state.formCategories = parsedCats.length > 0 ? parsedCats : [getAllAvailableCategories()[0] || 'ហុងស៊ុយ'];
                 document.getElementById('prodStatusInput').value = normalizeProductStatus(prod.status, prod.stock);
                 document.getElementById('prodDescInput').value = prod.description || '';
                 state.formImages = Array.isArray(prod.images) ? [...prod.images] : [];
@@ -9603,10 +9797,13 @@
                 document.getElementById('prodCrossPriceInput').value = '';
                 document.getElementById('prodSoldCountInput').value = '0';
                 document.getElementById('prodStatusInput').value = 'In Stock';
+                state.formCategories = [getAllAvailableCategories()[0] || 'ហុងស៊ុយ'];
                 state.formImages = [];
                 state.formColors = [];
                 state.formSizes = [];
             }
+            renderProdCategoryMultiSelect();
+            renderAdminCategoryManager();
 
             const costSlot = document.getElementById('prodCostPriceSlot');
             if (costSlot) {
@@ -9803,7 +10000,12 @@
             const crossPrice = Math.max(0, parseFloat(document.getElementById('prodCrossPriceInput').value) || 0);
             const stock = parseInt(document.getElementById('prodStockInput').value, 10) || 0;
             const soldCount = Math.max(0, parseInt(document.getElementById('prodSoldCountInput').value, 10) || 0);
-            const category = document.getElementById('prodCategoryInput').value;
+            const selectedCats = Array.isArray(state.formCategories) ? state.formCategories.filter(Boolean) : [];
+            if (selectedCats.length === 0) {
+                showToast('សូមជ្រើសរើសប្រភេទទំនិញយ៉ាងតិច ១!');
+                return;
+            }
+            const category = selectedCats.join(', ');
             const status = normalizeProductStatus(document.getElementById('prodStatusInput').value, stock);
             const description = document.getElementById('prodDescInput').value.trim();
             const images = state.formImages.length > 0
@@ -10707,6 +10909,7 @@
         }
 
         function populateBannerForm() {
+            renderAdminCategoryManager();
             document.getElementById('bannerBadgeInput').value = state.banner.badge || DEFAULT_BANNER.badge;
             document.getElementById('bannerTitleInput').value = state.banner.title || DEFAULT_BANNER.title;
             document.getElementById('bannerSubtitleInput').value = state.banner.subtitle || DEFAULT_BANNER.subtitle;
