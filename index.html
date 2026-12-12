@@ -1409,13 +1409,18 @@
                     </span>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2.5">
+                <div class="flex items-stretch gap-2">
+                    <button type="button" onclick="openLiveChatFromProductDetail()"
+                            class="shrink-0 w-14 py-1.5 px-2 rounded-xl bg-surface hover:bg-zinc-800 border border-gold-500/40 text-gold-300 flex flex-col items-center justify-center gap-0.5 transition">
+                        <i class="fa-regular fa-comment-dots text-sm"></i>
+                        <span class="text-[10px] font-extrabold leading-none">ឆាត</span>
+                    </button>
                     <button type="button" onclick="addDetailToCart()"
-                            class="py-3 px-3 rounded-xl bg-surface hover:bg-zinc-800 border border-gold-500/40 text-gold-300 text-xs sm:text-sm font-extrabold transition">
+                            class="flex-1 py-3 px-3 rounded-xl bg-surface hover:bg-zinc-800 border border-gold-500/40 text-gold-300 text-xs sm:text-sm font-extrabold transition">
                         <i class="fa-solid fa-cart-plus mr-1"></i> ដាក់ចូលកន្ត្រក
                     </button>
                     <button type="button" onclick="buyDetailNow()"
-                            class="py-3 px-3 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs sm:text-sm font-extrabold shadow-lg shadow-gold-500/20 transition">
+                            class="flex-1 py-3 px-3 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs sm:text-sm font-extrabold shadow-lg shadow-gold-500/20 transition">
                         <i class="fa-solid fa-bolt mr-1"></i> ទិញឥឡូវនេះ
                     </button>
                 </div>
@@ -4660,6 +4665,80 @@
             switchTab('cart');
         }
 
+        function buildProductChatCardMessage(prod) {
+            if (!prod) return '';
+            const id = String(prod.id || '').replace(/\|/g, '');
+            const name = String(prod.name || 'ទំនិញ').replace(/\|/g, '-').replace(/[\r\n]+/g, ' ').trim();
+            const price = Number(prod.price || 0).toFixed(2);
+            const imgUrl = String((Array.isArray(prod.images) && prod.images[0]) || prod.image || prod.image_url || '').replace(/\|/g, '').trim();
+            return `[PRODUCT_CARD]|${id}|${name}|${price}|${imgUrl}`;
+        }
+
+        function parseProductChatCard(text) {
+            if (typeof text !== 'string' || !text.startsWith('[PRODUCT_CARD]|')) return null;
+            const parts = text.split('|');
+            if (parts.length < 5) return null;
+            const id = (parts[1] || '').trim();
+            const imageUrl = (parts[parts.length - 1] || '').trim();
+            const priceRaw = (parts[parts.length - 2] || '0').trim();
+            const name = parts.slice(2, parts.length - 2).join('|').trim() || 'ទំនិញ';
+            const priceNum = Number(priceRaw);
+            const price = Number.isFinite(priceNum) ? priceNum.toFixed(2) : priceRaw;
+            return { id, name, price, imageUrl };
+        }
+
+        function formatChatMessagePreviewText(text) {
+            const card = parseProductChatCard(text);
+            if (card) return `🛍️ ${card.name} ($${card.price})`;
+            return text || '';
+        }
+
+        function renderChatMessageContentHtml(text, isAdmin = false) {
+            if (!text) return '';
+            const card = parseProductChatCard(text);
+            if (card) {
+                const matchedProd = (state.products || []).find((p) => String(p.id) === String(card.id));
+                const thumbUrl = card.imageUrl || (matchedProd && ((Array.isArray(matchedProd.images) && matchedProd.images[0]) || matchedProd.image || matchedProd.image_url)) || '';
+                const priceDisplay = `$${card.price}`;
+                return `
+                    <button type="button" onclick="openProductDetail('${escapeAttr(card.id)}')"
+                            class="w-full min-w-[210px] max-w-[280px] p-2 rounded-xl bg-obsidian/90 hover:bg-obsidian border border-gold-500/40 hover:border-gold-400 flex items-center gap-2.5 text-left transition group">
+                        ${thumbUrl ? `
+                            <img src="${escapeAttr(thumbUrl)}" alt="${escapeAttr(card.name)}"
+                                 onerror="this.style.display='none'"
+                                 class="w-12 h-12 rounded-lg object-cover border border-gold-500/30 shrink-0 bg-zinc-900">
+                        ` : `
+                            <div class="w-12 h-12 rounded-lg bg-zinc-900 border border-gold-500/30 flex items-center justify-center text-gold-400 shrink-0">
+                                <i class="fa-solid fa-box-open text-base"></i>
+                            </div>
+                        `}
+                        <div class="flex-1 min-w-0">
+                            <p class="text-xs font-extrabold text-white truncate">${escapeHtml(card.name)}</p>
+                            <p class="text-xs font-extrabold text-gold-300 mt-0.5">${escapeHtml(priceDisplay)}</p>
+                            <p class="text-[10px] font-semibold text-gold-300/80 group-hover:text-gold-200 mt-0.5">ចុចមើលទំនិញ ›</p>
+                        </div>
+                    </button>
+                `;
+            }
+            const textCls = isAdmin
+                ? 'text-xs sm:text-sm text-gold-100 whitespace-pre-line leading-relaxed'
+                : 'text-xs sm:text-sm text-zinc-100 whitespace-pre-line leading-relaxed';
+            return `<p class="${textCls}">${escapeHtml(text)}</p>`;
+        }
+
+        function openLiveChatFromProductDetail() {
+            const prod = state.products.find((p) => String(p.id) === String(state.detailProductId));
+            const cardMsg = prod ? buildProductChatCardMessage(prod) : '';
+            closeProductDetailModal();
+            switchTab('message');
+            if (cardMsg) {
+                sendWebsiteMessagePayload(cardMsg);
+            }
+            setTimeout(() => {
+                document.getElementById('chatMessageInput')?.focus();
+            }, 60);
+        }
+
         // ==================== PURCHASE-VERIFIED CUSTOMER REVIEWS & ADMIN MODERATION ====================
         function getMyCustomerOrders() {
             const myIds = new Set(getMyOrderIds());
@@ -6571,7 +6650,13 @@
             const fallbackDataUrl = pendingChatImageUrl;
             if (!text && !fileToSend && !fallbackDataUrl) return;
 
-            let finalImageUrl = fallbackDataUrl;
+            msgInput.value = '';
+            clearChatImageSelection();
+            await sendWebsiteMessagePayload(text, fileToSend, fallbackDataUrl);
+        }
+
+        async function sendWebsiteMessagePayload(text, fileToSend = null, fallbackDataUrl = '') {
+            let finalImageUrl = fallbackDataUrl || '';
             if (fileToSend) {
                 finalImageUrl = await uploadImageToSupabase(fileToSend, 'chat');
             }
@@ -6588,7 +6673,7 @@
                 sender,
                 phone,
                 role: 'customer',
-                text,
+                text: text || '',
                 image: finalImageUrl || '',
                 time: timeStr,
                 adminRead: false,
@@ -6600,19 +6685,18 @@
             lastSyncedMessagesHash = JSON.stringify(state.messages);
             renderChatMessages();
             updateMessageBadges();
-            msgInput.value = '';
-            clearChatImageSelection();
 
             const insertRes = await insertMessageToSupabase(entry);
             if (insertRes.ok) {
                 await syncChatMessagesFromCloud(false);
             }
 
+            const tgPreview = formatChatMessagePreviewText(text);
             const tgLines = [
                 `💬 សារថ្មីពីវេបសាយ AURA DECOR`,
                 `👤 អ្នកផ្ញើ៖ ${sender}${phone ? ` (${phone})` : ''}`,
                 `🕒 ម៉ោង៖ ${timeStr}`,
-                text ? `📝 សារ៖ ${text}` : '',
+                tgPreview ? `📝 សារ៖ ${tgPreview}` : '',
                 finalImageUrl ? `🖼️ រូបភាព៖ មានផ្ញើរូបភាពលើវេបសាយ` : ''
             ].filter(Boolean).join('\n');
 
@@ -6692,8 +6776,8 @@
                         <div class="flex justify-start">
                             <div class="max-w-[82%] p-3 rounded-2xl rounded-tl-sm bg-gold-500/15 border border-gold-400/35 space-y-1">
                                 <p class="text-[10px] font-extrabold text-gold-300">Aura Decor Admin</p>
-                                ${m.quoteText ? `<p class="text-[11px] text-zinc-400 italic border-l-2 border-gold-400/50 pl-2">${escapeHtml(m.quoteText)}</p>` : ''}
-                                ${m.text ? `<p class="text-xs sm:text-sm text-gold-100 whitespace-pre-line leading-relaxed">${escapeHtml(m.text)}</p>` : ''}
+                                ${m.quoteText ? `<p class="text-[11px] text-zinc-400 italic border-l-2 border-gold-400/50 pl-2">${escapeHtml(formatChatMessagePreviewText(m.quoteText))}</p>` : ''}
+                                ${m.text ? renderChatMessageContentHtml(m.text, true) : ''}
                                 <p class="text-[10px] text-zinc-400 text-right">${escapeHtml(m.time || '')}</p>
                             </div>
                         </div>
@@ -6702,7 +6786,7 @@
                 return `
                     <div class="flex justify-end">
                         <div class="max-w-[82%] p-3 rounded-2xl rounded-tr-sm bg-charcoal border border-zinc-700/80 space-y-1.5">
-                            ${m.text ? `<p class="text-xs sm:text-sm text-zinc-100 whitespace-pre-line leading-relaxed">${escapeHtml(m.text)}</p>` : ''}
+                            ${m.text ? renderChatMessageContentHtml(m.text, false) : ''}
                             ${m.image ? `
                                 <img src="${escapeAttr(m.image)}" alt="រូបភាពពីភ្ញៀវ"
                                      onclick="openZoomLightbox('${escapeAttr(m.image)}')"
@@ -6765,7 +6849,7 @@
             if (!targetMsg) return;
             state.activeAdminQuoteMsg = {
                 id: targetMsg.id,
-                text: targetMsg.text || (targetMsg.image ? '🖼️ រូបភាព' : '')
+                text: formatChatMessagePreviewText(targetMsg.text) || (targetMsg.image ? '🖼️ រូបភាព' : '')
             };
             renderAdminMessagesSection();
             document.getElementById('adminMessengerReplyInput')?.focus();
@@ -6808,7 +6892,7 @@
                 const isSelected = activeConv && activeConv.key === c.key;
                 const isUnread = c.unreadCount > 0;
                 const snippet = c.lastMessage
-                    ? `${c.lastMessage.role === 'admin' ? 'អ្នក: ' : ''}${c.lastMessage.text || '🖼️ រូបភាព'}`
+                    ? `${c.lastMessage.role === 'admin' ? 'អ្នក: ' : ''}${formatChatMessagePreviewText(c.lastMessage.text) || '🖼️ រូបភាព'}`
                     : '';
                 return `
                     <button type="button" onclick="selectAdminConversation('${escapeAttr(c.key)}')"
@@ -6876,8 +6960,8 @@
                                 return `
                                     <div class="flex justify-end">
                                         <div class="max-w-[82%] p-3 rounded-2xl rounded-tr-sm bg-gold-500/20 border border-gold-400/40 space-y-1">
-                                            ${m.quoteText ? `<p class="text-[11px] text-gold-200/80 italic border-l-2 border-gold-400 pl-2">${escapeHtml(m.quoteText)}</p>` : ''}
-                                            <p class="text-xs sm:text-sm text-gold-100 whitespace-pre-line">${escapeHtml(m.text)}</p>
+                                            ${m.quoteText ? `<p class="text-[11px] text-gold-200/80 italic border-l-2 border-gold-400 pl-2">${escapeHtml(formatChatMessagePreviewText(m.quoteText))}</p>` : ''}
+                                            ${m.text ? renderChatMessageContentHtml(m.text, true) : ''}
                                             <p class="text-[10px] text-zinc-400 text-right">${escapeHtml(m.time || '')}</p>
                                         </div>
                                     </div>
@@ -6887,7 +6971,7 @@
                                 <div class="flex justify-start group">
                                     <div class="max-w-[82%] space-y-1">
                                         <div class="p-3 rounded-2xl rounded-tl-sm bg-surface border border-zinc-700/80 space-y-1.5">
-                                            ${m.text ? `<p class="text-xs sm:text-sm text-zinc-100 whitespace-pre-line">${escapeHtml(m.text)}</p>` : ''}
+                                            ${m.text ? renderChatMessageContentHtml(m.text, false) : ''}
                                             ${m.image ? `
                                                 <img src="${escapeAttr(m.image)}" alt="រូបភាពពីភ្ញៀវ"
                                                      onclick="openZoomLightbox('${escapeAttr(m.image)}')"
