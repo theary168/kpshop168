@@ -12562,109 +12562,110 @@
 </script>
     <script>
 (function(){
-  // វចនានុក្រមបកប្រែពាក្យ UI សំខាន់ៗរវាង ខ្មែរ <-> English
-  var dict = {
-    "ទំព័រដើម": "Home",
-    "ទាំងអស់": "All",
-    "ហុងស៊ុយ": "Feng Shui",
-    "តុបតែងគេហដ្ឋាន": "Home Decor",
-    "កាដូប្រណិត": "Luxury Gifts",
-    "អំពូលភ្លើង": "Lighting",
-    "កន្ត្រកទំនិញ": "Cart",
-    "ដាក់ចូលកន្ត្រក": "Add to Cart",
-    "ទិញឥឡូវនេះ": "Buy Now",
-    "ឆាត": "Chat",
-    "ស្វែងរកទំនិញ...": "Search products...",
-    "សរសេរសារ...": "Type a message...",
-    "សរសេរសារសួរហាងនៅទីនេះ...": "Ask our store anything...",
-    "ផ្ញើ": "Send",
-    "ជ្រើសរើសចំនួន:": "Select Quantity:",
-    "ធានាគុណភាព": "Quality Guaranteed",
-    "ពិនិត្យមុនទទួល": "Inspect Before Pay",
-    "ហ្វ្រី ២៥ ខេត្ត-ក្រុង": "Free 25-Province Delivery",
-    "មតិយោបល់អតិថិជន": "Customer Reviews",
-    "មើលទាំងអស់": "See All",
-    "បង្រួម": "Show Less",
-    "សរសេរមតិយោបល់": "Write a Review",
-    "គណនីរបស់ខ្ញុំ": "My Account",
-    "ប្រវត្តិការកុម្ម៉ង់": "Order History",
-    "ទំនាក់ទំនងហាង Aura Decor": "Contact Aura Decor",
-    "ត្រឡប់ក្រោយ": "Back",
-    "បញ្ជាក់ការកុម្ម៉ង់": "Confirm Order",
-    "ឈ្មោះអតិថិជន": "Customer Name",
-    "លេខទូរស័ព្ទ": "Phone Number",
-    "ទីតាំងដឹកជញ្ជូន": "Delivery Address",
-    "សរុបទឹកប្រាក់": "Total Amount",
-    "ដឹកជញ្ជូនឥតគិតថ្លៃ": "Free Delivery",
-    "ប្រើកូដបញ្ចុះតម្លៃ": "Apply Promo Code",
-    "បញ្ចូលកូដ": "Enter Code",
-    "អនុវត្ត": "Apply",
-    "កាបូបរង្វាន់": "Vouchers Wallet",
-    "មជ្ឈមណ្ឌលជំនួយ": "Help Center",
-    "បញ្ជីចំណង់ចំណូលចិត្ត": "Wishlist"
-  };
+  var pairs = [
+    ["ទំព័រដើម", "Home"],
+    ["ទាំងអស់", "All"],
+    ["ហុងស៊ុយ", "Feng Shui"],
+    ["តុបតែងគេហដ្ឋាន", "Home Decor"],
+    ["កាដូប្រណិត", "Luxury Gifts"],
+    ["អំពូលភ្លើង", "Lighting"],
+    ["កន្ត្រកទំនិញ", "Cart"],
+    ["ដាក់ចូលកន្ត្រក", "Add to Cart"],
+    ["ទិញឥឡូវនេះ", "Buy Now"],
+    ["ឆាត", "Chat"],
+    ["ស្វែងរកទំនិញ...", "Search products..."],
+    ["សរសេរសារ...", "Type a message..."],
+    ["ផ្ញើ", "Send"],
+    ["ជ្រើសរើសចំនួន", "Select Quantity"],
+    ["ធានាគុណភាព", "Quality Guaranteed"],
+    ["ពិនិត្យមុនទទួល", "Inspect Before Pay"],
+    ["ហ្វ្រី ២៥ ខេត្ត-ក្រុង", "Free 25-Province Delivery"],
+    ["មតិយោបល់អតិថិជន", "Item Reviews"],
+    ["មើលទាំងអស់", "See All"],
+    ["បង្រួម", "Show Less"],
+    ["សរសេរមតិយោបល់", "Write a Review"],
+    ["ត្រឡប់ក្រោយ", "Back"],
+    ["បញ្ជាក់ការកុម្ម៉ង់", "Confirm Order"],
+    ["ឈ្មោះអតិថិជន", "Customer Name"],
+    ["លេខទូរស័ព្ទ", "Phone Number"],
+    ["ទីតាំងដឹកជញ្ជូន", "Delivery Address"],
+    ["សរុបទឹកប្រាក់", "Total Amount"],
+    ["ដឹកជញ្ជូនឥតគិតថ្លៃ", "Free Delivery"],
+    ["ប្រើកូដបញ្ចុះតម្លៃ", "Apply Promo Code"],
+    ["អនុវត្ត", "Apply"],
+    ["ភាសា", "Language"]
+  ];
 
-  // បង្កើតវចនានុក្រមបកប្រែត្រឡប់មកខ្មែរវិញ (English -> Khmer)
-  var revDict = {};
-  Object.keys(dict).forEach(function(km) { revDict[dict[km].toLowerCase()] = km; });
+  var lang = localStorage.getItem('aura_lang') || 'km';
 
-  function getActiveLang() {
-    var l = (localStorage.getItem('aura_lang') || localStorage.getItem('lang') || document.documentElement.lang || 'km').toLowerCase();
-    return l.indexOf('en') === 0 ? 'en' : 'km';
-  }
-
-  function applyTranslation() {
-    var lang = getActiveLang();
-    var map = lang === 'en' ? dict : revDict;
-
-    // បកប្រែ Placeholder ក្នុងប្រអប់វាយអក្សរ
+  function translateNow() {
+    var isEn = (lang === 'en');
+    // បកប្រែ Placeholder
     document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(function(el) {
       var ph = el.getAttribute('placeholder');
       if (!ph) return;
-      var key = lang === 'en' ? ph.trim() : ph.trim().toLowerCase();
-      if (map[key]) el.setAttribute('placeholder', map[key]);
+      for (var i = 0; i < pairs.length; i++) {
+        var from = isEn ? pairs[i][0] : pairs[i][1];
+        var to = isEn ? pairs[i][1] : pairs[i][0];
+        if (ph.indexOf(from) !== -1) {
+          el.setAttribute('placeholder', ph.replace(from, to));
+        }
+      }
     });
 
-    // បកប្រែអក្សរក្នុងប៊ូតុង និងម៉ឺនុយទាំងអស់ដោយមិនប៉ះពាល់កូដខាងក្នុង
+    // បកប្រែអក្សរទាំងអស់លើទំព័រ (រួមទាំងប៊ូតុងដែលមាន Emoji)
     var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
     var node;
     while ((node = walker.nextNode())) {
-      var raw = node.nodeValue;
-      var trimmed = raw.trim();
-      if (!trimmed || trimmed.length > 80) continue;
-      if (node.parentElement && (node.parentElement.tagName === 'SCRIPT' || node.parentElement.tagName === 'STYLE')) continue;
-
-      var lookup = lang === 'en' ? trimmed : trimmed.toLowerCase();
-      if (map[lookup]) {
-        node.nodeValue = raw.replace(trimmed, map[lookup]);
+      var p = node.parentElement;
+      if (!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE') continue;
+      var txt = node.nodeValue;
+      if (!txt || !txt.trim() || txt.length > 100) continue;
+      var updated = txt;
+      for (var j = 0; j < pairs.length; j++) {
+        var src = isEn ? pairs[j][0] : pairs[j][1];
+        var dst = isEn ? pairs[j][1] : pairs[j][0];
+        if (updated.indexOf(src) !== -1) {
+          updated = updated.split(src).join(dst);
+        }
       }
+      if (updated !== txt) node.nodeValue = updated;
     }
   }
 
-  // តាមដានការចុចប្តូរភាសា និងការផ្លាស់ប្តូរលើអេក្រង់
+  // បង្កើតផ្ទាំងជ្រើសរើសភាសាពេលចុចលើប៊ូតុងភាសា
+  var picker = document.createElement('div');
+  picker.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.8);display:none;align-items:center;justify-content:center;padding:16px;';
+  picker.innerHTML = '<div style="background:#18181b;border:1px solid #d4af37;border-radius:16px;padding:18px;width:100%;max-width:300px;text-align:center;color:#fff;">'
+    + '<div style="font-weight:700;color:#d4af37;font-size:15px;margin-bottom:12px;">🌐 ជ្រើសរើសភាសា / Language</div>'
+    + '<button id="set-lang-km" style="width:100%;padding:10px;margin-bottom:8px;border-radius:10px;border:1px solid #d4af37;background:#27272a;color:#fff;font-weight:700;cursor:pointer;">🇰🇭 ភាសាខ្មែរ (Khmer)</button>'
+    + '<button id="set-lang-en" style="width:100%;padding:10px;border-radius:10px;border:1px solid #3f3f46;background:#27272a;color:#fff;font-weight:700;cursor:pointer;">🇬🇧 English</button>'
+    + '</div>';
+  document.body.appendChild(picker);
+
+  picker.onclick = function(e) { if (e.target === picker) picker.style.display = 'none'; };
+  document.getElementById('set-lang-km').onclick = function() {
+    lang = 'km'; localStorage.setItem('aura_lang', 'km'); picker.style.display = 'none'; translateNow();
+  };
+  document.getElementById('set-lang-en').onclick = function() {
+    lang = 'en'; localStorage.setItem('aura_lang', 'en'); picker.style.display = 'none'; translateNow();
+  };
+
+  // ចាប់យកពេលភ្ញៀវចុចលើប៊ូតុង ភាសា / Language
   document.addEventListener('click', function(e) {
-    var btn = e.target.closest('button, [role="button"], a, div');
-    if (!btn) return;
-    var t = (btn.textContent || '').toLowerCase();
-    if (t.indexOf('english') !== -1 || t.indexOf('🇬🇧') !== -1) {
-      localStorage.setItem('aura_lang', 'en');
-      setTimeout(applyTranslation, 60);
-    } else if (t.indexOf('ខ្មែរ') !== -1 || t.indexOf('khmer') !== -1 || t.indexOf('🇰🇭') !== -1) {
-      localStorage.setItem('aura_lang', 'km');
-      setTimeout(applyTranslation, 60);
+    var el = e.target.closest('button, [role="button"], a, div');
+    if (!el) return;
+    var t = (el.textContent || '').trim();
+    if ((t.indexOf('ភាសា') !== -1 || t.indexOf('Language') !== -1) && t.length < 45 && !picker.contains(el)) {
+      picker.style.display = 'flex';
     } else {
-      setTimeout(applyTranslation, 120);
+      setTimeout(translateNow, 100);
     }
   }, true);
 
-  var obsTimer = null;
-  new MutationObserver(function() {
-    clearTimeout(obsTimer);
-    obsTimer = setTimeout(applyTranslation, 100);
-  }).observe(document.body, { childList: true, subtree: true });
-
-  window.addEventListener('load', function() { setTimeout(applyTranslation, 200); });
-  setTimeout(applyTranslation, 300);
+  var tm = null;
+  new MutationObserver(function() { clearTimeout(tm); tm = setTimeout(translateNow, 80); }).observe(document.body, { childList: true, subtree: true });
+  setTimeout(translateNow, 250);
 })();
 </script>
 </body>
