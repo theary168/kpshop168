@@ -10494,16 +10494,40 @@
             });
         }
 
+        function getOwnerProfitRowMetrics(r) {
+            const rev = Number(r?.revenue ?? r?.total_revenue ?? r?.sale_amount ?? 0);
+            const refId = String(r?.reference_id || r?.order_id || r?.id || '');
+            const matchedOrder = refId
+                ? (state.orders || []).find((o) => String(o.id) === refId)
+                : null;
+            const itemList = Array.isArray(matchedOrder?.items)
+                ? matchedOrder.items
+                : (Array.isArray(r?.items) ? r.items : []);
+            let dynamicCost = 0;
+            let hasMappedItem = false;
+            itemList.forEach((it) => {
+                const pid = String(it?.productId || it?.id || '');
+                if (!pid) return;
+                const qty = Math.max(1, Number(it?.qty || 1));
+                if (adminCostMap[pid] !== undefined) {
+                    hasMappedItem = true;
+                    dynamicCost += Math.max(0, Number(adminCostMap[pid] || 0)) * qty;
+                }
+            });
+            const storedCost = Number(r?.total_cost ?? r?.cost ?? 0);
+            const cost = hasMappedItem ? dynamicCost : storedCost;
+            const net = hasMappedItem
+                ? (rev - cost)
+                : ((r?.net_profit !== undefined && r?.net_profit !== null) ? Number(r.net_profit) : (rev - cost));
+            return { rev, cost, net };
+        }
+
         function downloadProfitLossCsv() {
             if (state.adminRole !== 'owner') return;
             const rows = getFilteredOwnerProfits();
             const headers = ['Date', 'Reference ID', 'Type', 'Customer', 'Revenue ($)', 'Total Cost ($)', 'Net Profit ($)'];
             const csvRows = rows.map((r) => {
-                const rev = Number(r.revenue ?? r.total_revenue ?? r.sale_amount ?? 0);
-                const cost = Number(r.total_cost ?? r.cost ?? 0);
-                const net = r.net_profit !== undefined && r.net_profit !== null
-                    ? Number(r.net_profit)
-                    : (rev - cost);
+                const { rev, cost, net } = getOwnerProfitRowMetrics(r);
                 const dateFormatted = r.created_at ? new Date(r.created_at).toLocaleString('km-KH') : '';
                 return [
                     dateFormatted,
@@ -10543,9 +10567,7 @@
             let totalCost = 0;
             let netProfit = 0;
             rows.forEach((r) => {
-                const rev = Number(r.revenue ?? r.total_revenue ?? r.sale_amount ?? 0);
-                const cost = Number(r.total_cost ?? r.cost ?? 0);
-                const net = (r.net_profit !== undefined && r.net_profit !== null) ? Number(r.net_profit) : (rev - cost);
+                const { rev, cost, net } = getOwnerProfitRowMetrics(r);
                 totalRevenue += rev;
                 totalCost += cost;
                 netProfit += net;
@@ -10776,9 +10798,7 @@
                                 </thead>
                                 <tbody class="divide-y divide-zinc-800/80">
                                     ${rows.map((r) => {
-                                        const rev = Number(r.revenue ?? r.total_revenue ?? r.sale_amount ?? 0);
-                                        const cost = Number(r.total_cost ?? r.cost ?? 0);
-                                        const net = (r.net_profit !== undefined && r.net_profit !== null) ? Number(r.net_profit) : (rev - cost);
+                                        const { rev, cost, net } = getOwnerProfitRowMetrics(r);
                                         const pos = net >= 0;
                                         const dateText = r.created_at ? new Date(r.created_at).toLocaleString('km-KH') : '';
                                         const refId = r.reference_id || r.order_id || r.id || '';
