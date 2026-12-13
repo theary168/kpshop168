@@ -12575,9 +12575,102 @@
                         if (node.nodeValue !== origRaw) node.nodeValue = origRaw;
                     }
                 }
+                translateVisibleProductTitles(activeLang);
             } finally {
                 i18nIsApplying = false;
             }
+        }
+
+        const AURA_TITLE_CACHE_KEY = 'aura_title_tr_cache';
+        const i18nTitleInFlight = new Set();
+
+        function getTitleTranslationCache() {
+            try {
+                const raw = localStorage.getItem(AURA_TITLE_CACHE_KEY);
+                const parsed = raw ? JSON.parse(raw) : {};
+                return (parsed && typeof parsed === 'object') ? parsed : {};
+            } catch (_) {
+                return {};
+            }
+        }
+
+        function saveTitleTranslationCache(cache) {
+            try {
+                localStorage.setItem(AURA_TITLE_CACHE_KEY, JSON.stringify(cache));
+            } catch (_) {}
+        }
+
+        function getProductTitleTextNode(el) {
+            if (!el) return null;
+            for (let i = el.childNodes.length - 1; i >= 0; i--) {
+                const child = el.childNodes[i];
+                if (child.nodeType === Node.TEXT_NODE && child.nodeValue && child.nodeValue.trim()) {
+                    return child;
+                }
+            }
+            return null;
+        }
+
+        async function fetchKhmerToEnglishTitle(kmTitle) {
+            if (!kmTitle || i18nTitleInFlight.has(kmTitle)) return;
+            i18nTitleInFlight.add(kmTitle);
+            try {
+                const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=km&tl=en&dt=t&q=${encodeURIComponent(kmTitle)}`;
+                const res = await fetch(url);
+                if (!res.ok) return;
+                const data = await res.json();
+                const translated = Array.isArray(data && data[0])
+                    ? data[0].map((seg) => (Array.isArray(seg) ? seg[0] : '')).join('').trim()
+                    : '';
+                if (!translated) return;
+                const cache = getTitleTranslationCache();
+                cache[kmTitle] = translated;
+                saveTitleTranslationCache(cache);
+                if (getStoreLanguage() === 'en') {
+                    translateVisibleProductTitles('en');
+                }
+            } catch (_) {
+            } finally {
+                i18nTitleInFlight.delete(kmTitle);
+            }
+        }
+
+        function translateVisibleProductTitles(lang = getStoreLanguage()) {
+            const activeLang = lang === 'en' ? 'en' : 'km';
+            const cache = getTitleTranslationCache();
+            const titleEls = document.querySelectorAll(
+                '#productGrid h3, #meDiscoveryGrid h3, #meSavedItemsGrid h3, #detailTitle, #detailStickyHeaderTitle'
+            );
+
+            titleEls.forEach((el) => {
+                const textNode = getProductTitleTextNode(el);
+                if (!textNode) return;
+                const currentText = textNode.nodeValue.trim();
+                if (!currentText) return;
+
+                let origTitle = el.dataset.origTitle || '';
+                const cachedForOrig = origTitle ? cache[origTitle] : '';
+                if (!origTitle || (currentText !== origTitle && currentText !== cachedForOrig)) {
+                    origTitle = currentText;
+                    el.dataset.origTitle = origTitle;
+                }
+
+                if (activeLang === 'km') {
+                    if (textNode.nodeValue !== origTitle) {
+                        textNode.nodeValue = origTitle;
+                    }
+                    return;
+                }
+
+                const cachedEn = cache[origTitle];
+                if (cachedEn) {
+                    if (textNode.nodeValue !== cachedEn) {
+                        textNode.nodeValue = cachedEn;
+                    }
+                } else if (/[\u1780-\u17FF]/.test(origTitle)) {
+                    fetchKhmerToEnglishTitle(origTitle);
+                }
+            });
         }
 
         function toggleStoreLanguage() {
