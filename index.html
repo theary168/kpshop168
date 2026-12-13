@@ -2828,6 +2828,7 @@
             return {
                 id: r.id,
                 createdAt: (isMetaObj && rawItems.createdAt) || localMatch.createdAt || new Date(r.created_at || Date.now()).toLocaleString('km-KH'),
+                created_at_iso: r.created_at || localMatch.created_at_iso || '',
                 customerName: r.customer_name || localMatch.customerName || '',
                 customerPhone: r.customer_phone || localMatch.customerPhone || '',
                 customerAddress: (isMetaObj && rawItems.customerAddress) || localMatch.customerAddress || '',
@@ -10428,8 +10429,9 @@
             initSupabaseClient();
             if (!supabaseClient) return;
             try {
-                const { data, error } = await supabaseClient
-                    .from('order_profits')
+                await loadAdminProductCostsFromSupabase();
+                const { data: allOrderRows, error } = await supabaseClient
+                    .from('orders')
                     .select('*')
                     .order('created_at', { ascending: false });
 
@@ -10439,7 +10441,10 @@
                     return;
                 }
 
-                state.ownerOrderProfits = Array.isArray(data) ? data : [];
+                if (Array.isArray(allOrderRows)) {
+                    state.orders = allOrderRows.map(mapOrderRowToState);
+                    saveState(STORAGE_KEYS.ORDERS, state.orders);
+                }
                 renderAdminProfitLossSection(false);
                 if (showFeedback) showToast('បានធ្វើបច្ចុប្បន្នភាពរបាយការណ៍ចំណេញ-ខាតរួចរាល់!');
             } catch (err) {
@@ -10470,6 +10475,24 @@
             renderAdminProfitLossSection(false);
         }
 
+        function getOrderLocalIsoDate(ord) {
+            const rawIso = String(ord?.created_at_iso || ord?.created_at || '');
+            if (rawIso) {
+                const d = new Date(rawIso);
+                if (!Number.isNaN(d.getTime())) {
+                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                }
+            }
+            const fallbackCreated = String(ord?.createdAt || '');
+            if (fallbackCreated) {
+                const d2 = new Date(fallbackCreated);
+                if (!Number.isNaN(d2.getTime())) {
+                    return `${d2.getFullYear()}-${String(d2.getMonth() + 1).padStart(2, '0')}-${String(d2.getDate()).padStart(2, '0')}`;
+                }
+            }
+            return getTodayIsoDateLocal();
+        }
+
         function getFilteredOwnerProfits() {
             if (state.adminRole !== 'owner') return [];
             const mode = state.profitFilterMode || 'today';
@@ -10477,48 +10500,37 @@
             const targetDate = state.profitFilterDate || todayStr;
             const targetMonth = state.profitFilterMonth || getCurrentMonthIsoLocal();
 
-            return (state.ownerOrderProfits || []).filter((row) => {
-                if (!row) return false;
-                if (String(row.status || 'Active').trim().toLowerCase() !== 'active') return false;
-                const createdStr = String(row.created_at || '');
-                const localDate = createdStr ? (() => {
-                    const d = new Date(createdStr);
-                    if (Number.isNaN(d.getTime())) return createdStr.slice(0, 10);
-                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                })() : '';
-
+            return (state.orders || []).filter((ord) => {
+                if (!ord) return false;
+                const st = String(ord.status || '').trim();
+                if (st === 'Cancelled' || st === 'បានលុបចោល' || st === 'Refund') return false;
+                const localDate = getOrderLocalIsoDate(ord);
                 if (mode === 'today') return localDate === todayStr;
                 if (mode === 'date') return localDate === targetDate;
                 if (mode === 'month') return localDate.slice(0, 7) === targetMonth;
                 return true;
-            });
+            }).map((ord) => ({
+                id: ord.id,
+                order_id: ord.id,
+                reference_id: ord.id,
+                created_at: ord.created_at_iso || ord.created_at || ord.createdAt || '',
+                customer_name: ord.customerName || ord.customer_name || '-',
+                type: ord.paymentMethod || 'Order',
+                revenue: Number(ord.total ?? ord.final_total ?? ord.total_price ?? 0),
+                items: Array.isArray(ord.items) ? ord.items : []
+            }));
         }
 
         function getOwnerProfitRowMetrics(r) {
-            const rev = Number(r?.revenue ?? r?.total_revenue ?? r?.sale_amount ?? 0);
-            const refId = String(r?.reference_id || r?.order_id || r?.id || '');
-            const matchedOrder = refId
-                ? (state.orders || []).find((o) => String(o.id) === refId)
-                : null;
-            const itemList = Array.isArray(matchedOrder?.items)
-                ? matchedOrder.items
-                : (Array.isArray(r?.items) ? r.items : []);
-            let dynamicCost = 0;
-            let hasMappedItem = false;
-            itemList.forEach((it) => {
-                const pid = String(it?.productId || it?.id || '');
-                if (!pid) return;
-                const qty = Math.max(1, Number(it?.qty || 1));
-                if (adminCostMap[pid] !== undefined) {
-                    hasMappedItem = true;
-                    dynamicCost += Math.max(0, Number(adminCostMap[pid] || 0)) * qty;
-                }
-            });
-            const storedCost = Number(r?.total_cost ?? r?.cost ?? 0);
-            const cost = hasMappedItem ? dynamicCost : storedCost;
-            const net = hasMappedItem
-                ? (rev - cost)
-                : ((r?.net_profit !== undefined && r?.net_profit !== null) ? Number(r.net_profit) : (rev - cost));
+            const rev = Number(r?.revenue ?? r?.total ?? r?.final_total ?? r?.total_price ?? 0);
+            const itemList = Array.isArray(r?.items) ? r.items : [];
+            const cost = itemList.reduce((sum, it) => {
+                const pid = String(it?.product_id || it?.productId || it?.id || '');
+                const qty = Math.max(0, Number(it?.quantity ?? it?.qty ?? 1));
+                const unitCost = Math.max(0, Number(adminCostMap[pid] || 0));
+                return sum + (qty * unitCost);
+            }, 0);
+            const net = rev - cost;
             return { rev, cost, net };
         }
 
@@ -10800,7 +10812,7 @@
                                     ${rows.map((r) => {
                                         const { rev, cost, net } = getOwnerProfitRowMetrics(r);
                                         const pos = net >= 0;
-                                        const dateText = r.created_at ? new Date(r.created_at).toLocaleString('km-KH') : '';
+                                        const dateObj = r.created_at ? new Date(r.created_at) : null; const dateText = (dateObj && !Number.isNaN(dateObj.getTime())) ? dateObj.toLocaleString('km-KH') : String(r.created_at || '');
                                         const refId = r.reference_id || r.order_id || r.id || '';
                                         const rowType = r.type || r.order_type || 'Order';
                                         const cust = r.customer_name || r.customer || '-';
