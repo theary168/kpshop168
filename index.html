@@ -3267,9 +3267,7 @@
                         }),
                         image_url: (prod.images && prod.images[0]) || ''
                     };
-                    if (state.adminRole === 'owner' && state.ownerCostPriceMap[String(prod.id)] !== undefined) {
-                        payload.cost_price = Number(state.ownerCostPriceMap[String(prod.id)] || 0);
-                    }
+
                     await supabaseClient.from('products').upsert(payload, { onConflict: 'id' });
                 }
             } catch (err) {
@@ -3454,17 +3452,22 @@
                     }),
                     image_url: (product.images && product.images[0]) || ''
                 };
-                if (state.adminRole === 'owner') {
-                    if (explicitCostPrice !== undefined) {
-                        payload.cost_price = Math.max(0, Number(explicitCostPrice) || 0);
-                    } else if (state.ownerCostPriceMap[String(product.id)] !== undefined) {
-                        payload.cost_price = Math.max(0, Number(state.ownerCostPriceMap[String(product.id)]) || 0);
-                    }
-                }
                 const { error } = await supabaseClient.from('products').upsert(payload, { onConflict: 'id' });
                 if (error) {
                     console.warn('upsertProductCloud error:', error);
                     showToast(error.message || 'មិនអាចរក្សាទុកទំនិញទៅ Supabase បានទេ');
+                }
+                if (state.adminRole === 'owner' && state.adminAuthenticated) {
+                    const costVal = explicitCostPrice !== undefined
+                        ? Math.max(0, Number(explicitCostPrice) || 0)
+                        : (adminCostMap[String(product.id)] !== undefined ? Math.max(0, Number(adminCostMap[String(product.id)]) || 0) : undefined);
+                    if (costVal !== undefined) {
+                        adminCostMap[String(product.id)] = costVal;
+                        state.ownerCostPriceMap[String(product.id)] = costVal;
+                        await supabaseClient
+                            .from('product_costs')
+                            .upsert({ product_id: String(product.id), cost_price: costVal }, { onConflict: 'product_id' });
+                    }
                 }
             } catch (err) {
                 console.warn('upsertProductCloud error:', err);
@@ -3522,13 +3525,39 @@
 
         const PUBLIC_PRODUCT_COLUMNS = 'id, sku, name, price, original_price, stock, category, image_url, description, is_featured, created_at';
         const PUBLIC_PRODUCT_COLUMNS_FALLBACK = 'id, sku, name, price, stock, category, image_url, description, created_at';
-        const OWNER_PRODUCT_COLUMNS = 'id, sku, name, price, original_price, stock, category, image_url, description, is_featured, cost_price, created_at';
-        const OWNER_PRODUCT_COLUMNS_FALLBACK = 'id, sku, name, price, stock, category, image_url, description, cost_price, created_at';
+
+        async function loadAdminProductCostsFromSupabase() {
+            if (!supabaseClient || !state.adminAuthenticated || state.adminRole !== 'owner') {
+                adminCostMap = {};
+                adminCostMap = {};
+                    state.ownerCostPriceMap = {};
+                return;
+            }
+            try {
+                const { data, error } = await supabaseClient
+                    .from('product_costs')
+                    .select('product_id, cost_price');
+                if (!error && Array.isArray(data)) {
+                    const nextMap = {};
+                    data.forEach((row) => {
+                        if (row && row.product_id !== undefined && row.product_id !== null) {
+                            nextMap[String(row.product_id)] = Math.max(0, Number(row.cost_price || 0));
+                        }
+                    });
+                    adminCostMap = nextMap;
+                    state.ownerCostPriceMap = nextMap;
+                    if (state.adminTab === 'profitloss') {
+                        renderAdminProfitLossSection(false);
+                    }
+                }
+            } catch (err) {
+                console.warn('loadAdminProductCostsFromSupabase error:', err);
+            }
+        }
 
         async function fetchProductsFromSupabaseByRole() {
-            const isOwner = state.adminRole === 'owner';
-            const primaryCols = isOwner ? OWNER_PRODUCT_COLUMNS : PUBLIC_PRODUCT_COLUMNS;
-            const fallbackCols = isOwner ? OWNER_PRODUCT_COLUMNS_FALLBACK : PUBLIC_PRODUCT_COLUMNS_FALLBACK;
+            const primaryCols = PUBLIC_PRODUCT_COLUMNS;
+            const fallbackCols = PUBLIC_PRODUCT_COLUMNS_FALLBACK;
 
             let res = await supabaseClient
                 .from('products')
@@ -3553,6 +3582,7 @@
                 } else {
                     state.adminAuthenticated = false;
                     state.adminRole = null;
+                    adminCostMap = {};
                     state.ownerCostPriceMap = {};
                     state.ownerOrderProfits = [];
                     syncAdminHeaderButtonVisibility();
@@ -3689,9 +3719,7 @@
                             row.stock
                         );
 
-                        if (state.adminRole === 'owner' && row.cost_price !== undefined && row.cost_price !== null) {
-                            state.ownerCostPriceMap[String(row.id)] = Number(row.cost_price);
-                        }
+
 
                         mappedProducts.push({
                             id: row.id,
@@ -9727,7 +9755,8 @@
             if (foundRole !== 'owner' && foundRole !== 'staff' && foundRole !== 'stock') {
                 state.adminAuthenticated = false;
                 state.adminRole = null;
-                state.ownerCostPriceMap = {};
+                adminCostMap = {};
+                    state.ownerCostPriceMap = {};
                 state.ownerOrderProfits = [];
                 try {
                     await supabaseClient.auth.signOut();
@@ -9746,8 +9775,12 @@
             state.adminAuthenticated = true;
             state.adminRole = foundRole;
             if (foundRole !== 'owner') {
-                state.ownerCostPriceMap = {};
+                adminCostMap = {};
+                    state.ownerCostPriceMap = {};
                 state.ownerOrderProfits = [];
+            }
+            if (foundRole === 'owner') {
+                loadAdminProductCostsFromSupabase();
             }
             syncAdminHeaderButtonVisibility();
             applyAdminRoleRestrictions();
@@ -9872,7 +9905,8 @@
         async function exitAdminMode() {
             state.adminAuthenticated = false;
             state.adminRole = null;
-            state.ownerCostPriceMap = {};
+            adminCostMap = {};
+                    state.ownerCostPriceMap = {};
             state.ownerOrderProfits = [];
             syncAdminHeaderButtonVisibility();
             applyAdminRoleRestrictions();
@@ -10496,6 +10530,7 @@
             }
             if (fetchFromCloud) {
                 loadOrderProfitsFromSupabase(false);
+                loadAdminProductCostsFromSupabase();
             }
 
             const mode = state.profitFilterMode || 'today';
@@ -10564,8 +10599,62 @@
                 </div>
             `;
 
+            // Inventory Value Summary from state.products
+            const activeProds = (state.products || []).filter((p) => p && p.id !== STORE_CONFIG_ROW_ID);
+            let totalInventoryCost = 0;
+            let totalInventoryRetail = 0;
+            let totalStockUnits = 0;
+            activeProds.forEach((p) => {
+                const stk = Math.max(0, Number(p.stock || 0));
+                const unitPrice = Math.max(0, Number(p.price || 0));
+                const unitCost = Math.max(0, Number(adminCostMap[String(p.id)] || 0));
+                totalStockUnits += stk;
+                totalInventoryCost += unitCost * stk;
+                totalInventoryRetail += unitPrice * stk;
+            });
+
+            // Best Selling Products (Top 5) from state.orders + sold_count fallback
+            const prodSalesMap = new Map();
+            (state.orders || []).forEach((ord) => {
+                if (!ord || ['Cancelled', 'Refund'].includes(String(ord.status || ''))) return;
+                (ord.items || []).forEach((it) => {
+                    const pid = String(it.productId || it.id || '');
+                    if (!pid) return;
+                    const qty = Math.max(1, Number(it.qty || 1));
+                    const rev = qty * Math.max(0, Number(it.price || 0));
+                    const prev = prodSalesMap.get(pid) || { qty: 0, rev: 0, name: it.name || '', image: it.image_url || it.image || '' };
+                    prev.qty += qty;
+                    prev.rev += rev;
+                    prodSalesMap.set(pid, prev);
+                });
+            });
+
+            const bestSellingList = activeProds.map((p) => {
+                const pid = String(p.id);
+                const fromOrders = prodSalesMap.get(pid);
+                const fallbackSold = Math.max(0, Number(p.sold_count ?? p.soldCount ?? 0));
+                const unitsSold = fromOrders ? fromOrders.qty : fallbackSold;
+                const revenueGen = fromOrders ? fromOrders.rev : (unitsSold * Math.max(0, Number(p.price || 0)));
+                const thumb = (Array.isArray(p.images) && p.images[0]) || p.image_url || p.image || 'https://placehold.co/80x80/1c1c24/e5be52?text=Aura';
+                return { id: pid, name: p.name || 'ទំនិញ', thumb, unitsSold, revenueGen };
+            }).filter((x) => x.unitsSold > 0)
+              .sort((a, b) => b.unitsSold - a.unitsSold || b.revenueGen - a.revenueGen)
+              .slice(0, 5);
+
+            // Low Stock Products (stock <= 5, sorted lowest first)
+            const lowStockList = activeProds
+                .map((p) => ({
+                    id: String(p.id),
+                    name: p.name || 'ទំនិញ',
+                    sku: p.sku || '',
+                    stock: Math.max(0, Number(p.stock || 0)),
+                    thumb: (Array.isArray(p.images) && p.images[0]) || p.image_url || p.image || 'https://placehold.co/80x80/1c1c24/e5be52?text=Aura'
+                }))
+                .filter((x) => x.stock <= 5)
+                .sort((a, b) => a.stock - b.stock);
+
             const summaryCardsHtml = `
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div class="p-4 rounded-2xl bg-charcoal border border-zinc-800 space-y-1">
                         <p class="text-[11px] font-bold text-zinc-400">ចំណូលលក់សុទ្ធ (Total Revenue)</p>
                         <p class="text-xl sm:text-2xl font-extrabold text-gold-300">$${totalRevenue.toFixed(2)}</p>
@@ -10586,6 +10675,84 @@
                         <p class="text-xl sm:text-2xl font-extrabold ${isPositive ? 'text-emerald-400' : 'text-rose-400'}">
                             ${netProfit < 0 ? '-' : ''}$${Math.abs(netProfit).toFixed(2)}
                         </p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-charcoal border border-gold-500/40 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-[11px] font-bold text-gold-300">តម្លៃស្តុកក្នុងឃ្លាំង / Inventory Value</p>
+                            <span class="px-2 py-0.5 rounded-full bg-gold-500/15 border border-gold-500/30 text-gold-300 text-[10px] font-extrabold">
+                                ${totalStockUnits.toLocaleString('en-US')} pcs
+                            </span>
+                        </div>
+                        <div class="space-y-0.5">
+                            <div class="flex items-baseline justify-between text-xs">
+                                <span class="text-zinc-400">តម្លៃដើមស្តុកសរុប:</span>
+                                <span class="font-extrabold text-white">$${totalInventoryCost.toFixed(2)}</span>
+                            </div>
+                            <div class="flex items-baseline justify-between text-xs">
+                                <span class="text-zinc-400">តម្លៃលក់រាយស្តុកសរុប:</span>
+                                <span class="font-extrabold text-gold-300">$${totalInventoryRetail.toFixed(2)}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const insightsGridHtml = `
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                    <div class="rounded-3xl bg-charcoal border border-gold-500/25 p-4 space-y-3">
+                        <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-2">
+                            <h4 class="text-xs sm:text-sm font-extrabold text-gold-300">🔥 ទំនិញលក់ដាច់បំផុត (Top 5 Best Selling)</h4>
+                            <span class="text-[10px] text-zinc-400 font-bold">${bestSellingList.length} មុខ</span>
+                        </div>
+                        ${bestSellingList.length === 0 ? `
+                            <p class="text-xs text-zinc-500 text-center py-6">មិនទាន់មានទិន្នន័យការលក់នៅឡើយទេ</p>
+                        ` : `
+                            <div class="space-y-2">
+                                ${bestSellingList.map((item, idx) => `
+                                    <div class="p-2.5 rounded-2xl bg-surface/80 border border-zinc-800 flex items-center gap-3">
+                                        <span class="w-6 h-6 rounded-full bg-gold-500/15 border border-gold-500/35 text-gold-300 text-[11px] font-extrabold flex items-center justify-center shrink-0">${idx + 1}</span>
+                                        <img src="${escapeAttr(item.thumb)}" alt="${escapeAttr(item.name)}" class="w-10 h-10 rounded-xl object-cover border border-zinc-700 shrink-0 bg-zinc-900">
+                                        <div class="flex-1 min-w-0">
+                                            <p class="text-xs font-extrabold text-white truncate">${escapeHtml(item.name)}</p>
+                                            <p class="text-[11px] text-zinc-400">លក់បាន <strong class="text-gold-300">${item.unitsSold}</strong> គ្រឿង</p>
+                                        </div>
+                                        <span class="text-xs font-extrabold text-emerald-400 shrink-0">$${item.revenueGen.toFixed(2)}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        `}
+                    </div>
+
+                    <div class="rounded-3xl bg-charcoal border border-amber-500/25 p-4 space-y-3">
+                        <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-2">
+                            <h4 class="text-xs sm:text-sm font-extrabold text-amber-300">⚠️ ទំនិញជិតអស់ស្តុក (Low Stock ≤ 5)</h4>
+                            <span class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-extrabold">${lowStockList.length} មុខ</span>
+                        </div>
+                        ${lowStockList.length === 0 ? `
+                            <p class="text-xs text-emerald-400 text-center py-6">✅ ស្តុកទំនិញទាំងអស់មានគ្រប់គ្រាន់ (&gt; 5)</p>
+                        ` : `
+                            <div class="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                                ${lowStockList.map((item) => {
+                                    const isOut = item.stock === 0;
+                                    return `
+                                        <div class="p-2.5 rounded-2xl bg-surface/80 border ${isOut ? 'border-rose-500/40' : 'border-amber-500/30'} flex items-center gap-3">
+                                            <img src="${escapeAttr(item.thumb)}" alt="${escapeAttr(item.name)}" class="w-10 h-10 rounded-xl object-cover border border-zinc-700 shrink-0 bg-zinc-900">
+                                            <div class="flex-1 min-w-0">
+                                                <p class="text-xs font-extrabold text-white truncate">${escapeHtml(item.name)}</p>
+                                                ${item.sku ? `<p class="text-[10px] text-zinc-400 font-mono">${escapeHtml(item.sku)}</p>` : ''}
+                                            </div>
+                                            <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 ${
+                                                isOut
+                                                    ? 'bg-rose-950/90 border border-rose-500/50 text-rose-300'
+                                                    : 'bg-amber-950/90 border border-amber-500/50 text-amber-300'
+                                            }">
+                                                ${isOut ? 'អស់ស្តុក' : `សល់ ${item.stock}`}
+                                            </span>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        `}
                     </div>
                 </div>
             `;
@@ -10637,7 +10804,7 @@
                     </div>
                 `;
 
-            container.innerHTML = filterBarHtml + summaryCardsHtml + tableHtml;
+            container.innerHTML = filterBarHtml + summaryCardsHtml + insightsGridHtml + tableHtml;
         }
 
         function renderAdminProductsList() {
@@ -11148,13 +11315,14 @@
 
             if (state.adminRole === 'owner' && productId && supabaseClient) {
                 supabaseClient
-                    .from('products')
+                    .from('product_costs')
                     .select('cost_price')
-                    .eq('id', String(productId))
+                    .eq('product_id', String(productId))
                     .maybeSingle()
                     .then(({ data, error }) => {
                         if (error || !data || data.cost_price === undefined || data.cost_price === null) return;
                         const liveCost = Math.max(0, Number(data.cost_price) || 0);
+                        adminCostMap[String(productId)] = liveCost;
                         state.ownerCostPriceMap[String(productId)] = liveCost;
                         const stillEditingId = document.getElementById('editProductId')?.value;
                         const costInput = document.getElementById('prodCostPriceInput');
@@ -11377,6 +11545,7 @@
                 const costPriceInput = document.getElementById('prodCostPriceInput');
                 if (costPriceInput) {
                     ownerCostPrice = Math.max(0, Number(costPriceInput.value) || 0);
+                    adminCostMap[String(savedProduct.id)] = ownerCostPrice;
                     state.ownerCostPriceMap[String(savedProduct.id)] = ownerCostPrice;
                 }
             }
