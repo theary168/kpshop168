@@ -223,6 +223,35 @@
             width: 100%;
             object-fit: cover;
         }
+        @keyframes bannerCornerGoldShimmer {
+            0%, 100% {
+                transform: translateY(0) scale(1);
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55), 0 0 6px rgba(212, 175, 55, 0.35);
+                border-color: rgba(212, 175, 55, 0.65);
+                background-position: 0% 50%;
+            }
+            50% {
+                transform: translateY(-1.5px) scale(1.06);
+                box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65), 0 0 16px rgba(250, 204, 21, 0.85);
+                border-color: rgba(250, 204, 21, 1);
+                background-position: 100% 50%;
+            }
+        }
+        .banner-corner-badge {
+            background: linear-gradient(110deg, rgba(20, 20, 22, 0.92) 30%, rgba(212, 175, 55, 0.28) 50%, rgba(20, 20, 22, 0.92) 70%);
+            background-size: 220% 100%;
+            border: 1px solid rgba(212, 175, 55, 0.65);
+            color: #facc15;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: clamp(6.5px, 1.35vw, 11px);
+            font-weight: 700;
+            white-space: nowrap;
+            line-height: 1.35;
+            pointer-events: none;
+            will-change: transform, box-shadow, background-position;
+            animation: bannerCornerGoldShimmer 1.8s ease-in-out infinite;
+        }
         #detailGalleryTrack {
             aspect-ratio: 1 / 1;
             width: 100%;
@@ -366,57 +395,27 @@
         <!-- HOME / STOREFRONT VIEW -->
         <section id="view-home" class="space-y-5 sm:space-y-6">
             <!-- Hero Banner -->
-            <div id="heroBannerCard" class="cls-hero-reserve relative overflow-hidden rounded-3xl bg-gradient-to-br from-charcoal via-[#1E1A11] to-obsidian border border-gold-500/30 p-5 sm:p-8 shadow-2xl">
-                <img id="heroBannerBgImg" src="" alt="Banner" width="1200" height="630" fetchpriority="high" loading="eager" decoding="async" style="object-fit: cover; width: 100%; height: 100%;"
-                     class="hidden absolute inset-0 w-full h-full object-cover opacity-35 pointer-events-none">
-                <div id="heroBannerOverlay" class="hidden absolute inset-0 bg-gradient-to-r from-obsidian/90 via-obsidian/70 to-transparent pointer-events-none"></div>
+            <div id="heroBannerCard" class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-charcoal via-[#1E1A11] to-obsidian border border-gold-500/30 shadow-2xl">
+                <img id="heroBannerBgImg" src="" alt="Banner" width="1200" height="630" fetchpriority="high" loading="eager" decoding="async"
+                     style="width: 100%; height: auto; display: none; border-radius: 16px;"
+                     class="hidden">
+                <div id="heroLeftCornerBadge" class="hidden banner-corner-badge"
+                     style="position: absolute; bottom: 2.2%; left: 1.5%; z-index: 2;"></div>
+                <div id="heroRightCornerBadge" class="hidden banner-corner-badge"
+                     style="position: absolute; bottom: 2.2%; right: 1.5%; z-index: 2;"></div>
+            </div>
 
-                <!-- Animated Promo Sticker -->
-                <div class="hidden sm:flex flex-col items-center justify-center absolute top-5 right-6 z-20 promo-sticker-float select-none pointer-events-none">
-                    <div class="relative overflow-hidden promo-shimmer px-4 py-2.5 rounded-2xl bg-gradient-to-br from-rose-600 via-red-600 to-amber-600 border-2 border-gold-300/80 shadow-xl shadow-rose-950/60 text-center">
-                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-gold-200">🔥 HOT DEAL</span>
-                        <span class="block text-sm font-extrabold text-white leading-tight">ទិញ ២ បញ្ចុះ $1.50 • ៣+ បញ្ចុះ $2/មុខ</span>
-                        <span class="block text-[10px] font-bold text-emerald-200 mt-0.5">✨ FREE DELIVERY</span>
-                    </div>
-                </div>
-
-                <div class="relative z-10 max-w-2xl space-y-3">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span id="heroBadgeText" class="relative overflow-hidden promo-shimmer inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-rose-600/90 to-amber-600/90 border border-gold-300/50 text-white text-xs font-extrabold shadow-md">
-                            <i class="fa-solid fa-fire-flame-curved text-gold-200 animate-bounce"></i> ប្រូម៉ូសិនពិសេស៖ ទិញ ២ បញ្ចុះ $1.50/មុខ • ទិញ ៣+ បញ្ចុះ $2.00/មុខ
-                        </span>
-                    </div>
-                    <h2 id="heroTitleText" class="text-2xl sm:text-4xl font-extrabold leading-tight text-white">
-                        តុបតែងគេហដ្ឋាន និងហាងឱ្យ <span class="text-gold-400">ប្រណិត និងមានហុងស៊ុយ</span>
-                    </h2>
-
-                    <!-- Sleek Hassle-Free Ordering Trust Pills -->
-                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface/90 border border-gold-500/35 text-gold-200 text-[11px] sm:text-xs font-bold">
-                            ⚡ កុម្ម៉ង់ភ្លាមៗ មិនបាច់បង្កើតគណនី
-                        </span>
-                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface/90 border border-gold-500/35 text-zinc-200 text-[11px] sm:text-xs font-bold">
-                            💬 មិនបាច់រង់ចាំឆាតសួរ Admin
-                        </span>
-                    </div>
-
-                    <p id="heroSubtitleText" class="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-                        ជ្រើសរើសវត្ថុតុបតែង និងផលិតផលហុងស៊ុយគុណភាពខ្ពស់ ជាមួយសេវាកម្មដឹកជញ្ជូនហ្វ្រី ២៥ ខេត្តក្រុង។
-                    </p>
-
-                    <!-- Hero CTA & How to Order Button -->
-                    <div class="flex flex-wrap items-center gap-2.5 pt-1">
-                        <button type="button" onclick="document.getElementById('productGrid')?.scrollIntoView({ behavior: 'smooth', block: 'start' })"
-                                class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-lg shadow-gold-500/20 transition active:scale-95">
-                            <i class="fa-solid fa-bag-shopping"></i>
-                            <span>ទិញទំនិញឥឡូវ</span>
-                        </button>
-                        <button type="button" onclick="openHowToOrderModal()"
-                                class="px-4 py-2.5 rounded-xl bg-surface/90 hover:bg-zinc-800 border border-gold-500/35 text-gold-300 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 transition active:scale-95">
-                            <span>📖 របៀបបញ្ជាទិញ</span>
-                        </button>
-                    </div>
-                </div>
+            <!-- Hero CTA & How to Order Buttons -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <button type="button" onclick="document.getElementById('productGrid')?.scrollIntoView({ behavior: 'smooth', block: 'start' })"
+                        class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-lg shadow-gold-500/20 transition active:scale-95">
+                    <i class="fa-solid fa-bag-shopping"></i>
+                    <span>ទិញទំនិញឥឡូវ</span>
+                </button>
+                <button type="button" onclick="openHowToOrderModal()"
+                        class="px-4 py-2.5 rounded-xl bg-surface/90 hover:bg-zinc-800 border border-gold-500/35 text-gold-300 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 transition active:scale-95">
+                    <span>📖 របៀបបញ្ជាទិញ</span>
+                </button>
             </div>
 
             <!-- Trust & Guarantee Bar -->
@@ -1206,6 +1205,32 @@
                             <label class="block text-xs font-bold text-zinc-300 mb-1">ឬបញ្ចូល Link រូបភាព Banner</label>
                             <input id="bannerImageUrlInput" type="text" placeholder="https://..."
                                    class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-zinc-700 text-sm text-white focus:outline-none focus:border-gold-400">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                        <div class="p-3 rounded-2xl bg-surface/70 border border-zinc-800 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="bannerLeftBadgeTextInput" class="text-xs font-bold text-gold-300">អក្សរជ្រុងក្រោមខាងឆ្វេង</label>
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                                    <input id="bannerLeftBadgeToggle" type="checkbox" checked class="sr-only peer">
+                                    <span class="relative w-9 h-5 bg-zinc-700 rounded-full peer peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></span>
+                                    <span class="text-[11px] font-bold text-zinc-300">បង្ហាញ</span>
+                                </label>
+                            </div>
+                            <input id="bannerLeftBadgeTextInput" type="text" placeholder="⚡ កុម្ម៉ង់ភ្លាមៗ មិនបាច់បង្កើតគណនី"
+                                   class="w-full px-3 py-2 rounded-xl bg-charcoal border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                        </div>
+                        <div class="p-3 rounded-2xl bg-surface/70 border border-zinc-800 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="bannerRightBadgeTextInput" class="text-xs font-bold text-gold-300">អក្សរជ្រុងក្រោមខាងស្តាំ</label>
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                                    <input id="bannerRightBadgeToggle" type="checkbox" checked class="sr-only peer">
+                                    <span class="relative w-9 h-5 bg-zinc-700 rounded-full peer peer-checked:bg-emerald-500 after:content-[''] after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></span>
+                                    <span class="text-[11px] font-bold text-zinc-300">បង្ហាញ</span>
+                                </label>
+                            </div>
+                            <input id="bannerRightBadgeTextInput" type="text" placeholder="🔥 ទិញ ៣ មុខ បញ្ចុះ $2/មុខ"
+                                   class="w-full px-3 py-2 rounded-xl bg-charcoal border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center gap-2.5 pt-2">
@@ -2407,7 +2432,11 @@
             badge: 'ប្រូម៉ូសិនពិសេស៖ ទិញ ២ បញ្ចុះ $1.50/មុខ • ទិញ ៣+ បញ្ចុះ $2.00/មុខ',
             title: 'តុបតែងគេហដ្ឋាន និងហាងឱ្យ <span class="text-gold-400">ប្រណិត និងមានហុងស៊ុយ</span>',
             subtitle: 'ជ្រើសរើសវត្ថុតុបតែង និងផលិតផលហុងស៊ុយគុណភាពខ្ពស់ ជាមួយសេវាកម្មដឹកជញ្ជូនហ្វ្រី ២៥ ខេត្តក្រុង។',
-            image: ''
+            image: '',
+            leftBadgeText: '⚡ កុម្ម៉ង់ភ្លាមៗ មិនបាច់បង្កើតគណនី',
+            leftBadgeEnabled: true,
+            rightBadgeText: '🔥 ទិញ ៣ មុខ បញ្ចុះ $2/មុខ',
+            rightBadgeEnabled: true
         };
 
         const DEFAULT_PRODUCTS = [
@@ -3916,14 +3945,46 @@
             if (titleEl) titleEl.innerHTML = state.banner.title || DEFAULT_BANNER.title;
             if (subEl) subEl.textContent = state.banner.subtitle || DEFAULT_BANNER.subtitle;
 
-            if (state.banner.image) {
-                bgImg.src = state.banner.image;
-                bgImg.classList.remove('hidden');
-                overlay.classList.remove('hidden');
-            } else {
-                bgImg.src = '';
-                bgImg.classList.add('hidden');
-                overlay.classList.add('hidden');
+            const leftCornerEl = document.getElementById('heroLeftCornerBadge');
+            const rightCornerEl = document.getElementById('heroRightCornerBadge');
+            const hasBannerImg = Boolean(state.banner.image);
+
+            if (bgImg) {
+                if (hasBannerImg) {
+                    bgImg.src = state.banner.image;
+                    bgImg.style.display = 'block';
+                    bgImg.classList.remove('hidden');
+                    if (overlay) overlay.classList.remove('hidden');
+                } else {
+                    bgImg.src = '';
+                    bgImg.style.display = 'none';
+                    bgImg.classList.add('hidden');
+                    if (overlay) overlay.classList.add('hidden');
+                }
+            }
+
+            if (leftCornerEl) {
+                const leftText = String(state.banner.leftBadgeText !== undefined ? state.banner.leftBadgeText : DEFAULT_BANNER.leftBadgeText).trim();
+                const leftEnabled = state.banner.leftBadgeEnabled !== false;
+                if (hasBannerImg && leftEnabled && leftText) {
+                    leftCornerEl.textContent = leftText;
+                    leftCornerEl.classList.remove('hidden');
+                } else {
+                    leftCornerEl.textContent = '';
+                    leftCornerEl.classList.add('hidden');
+                }
+            }
+
+            if (rightCornerEl) {
+                const rightText = String(state.banner.rightBadgeText !== undefined ? state.banner.rightBadgeText : DEFAULT_BANNER.rightBadgeText).trim();
+                const rightEnabled = state.banner.rightBadgeEnabled !== false;
+                if (hasBannerImg && rightEnabled && rightText) {
+                    rightCornerEl.textContent = rightText;
+                    rightCornerEl.classList.remove('hidden');
+                } else {
+                    rightCornerEl.textContent = '';
+                    rightCornerEl.classList.add('hidden');
+                }
             }
         }
 
@@ -12418,6 +12479,14 @@
             document.getElementById('bannerTitleInput').value = state.banner.title || DEFAULT_BANNER.title;
             document.getElementById('bannerSubtitleInput').value = state.banner.subtitle || DEFAULT_BANNER.subtitle;
             document.getElementById('bannerImageUrlInput').value = state.banner.image || '';
+            const leftBadgeInput = document.getElementById('bannerLeftBadgeTextInput');
+            const leftBadgeToggle = document.getElementById('bannerLeftBadgeToggle');
+            const rightBadgeInput = document.getElementById('bannerRightBadgeTextInput');
+            const rightBadgeToggle = document.getElementById('bannerRightBadgeToggle');
+            if (leftBadgeInput) leftBadgeInput.value = state.banner.leftBadgeText !== undefined ? state.banner.leftBadgeText : DEFAULT_BANNER.leftBadgeText;
+            if (leftBadgeToggle) leftBadgeToggle.checked = state.banner.leftBadgeEnabled !== false;
+            if (rightBadgeInput) rightBadgeInput.value = state.banner.rightBadgeText !== undefined ? state.banner.rightBadgeText : DEFAULT_BANNER.rightBadgeText;
+            if (rightBadgeToggle) rightBadgeToggle.checked = state.banner.rightBadgeEnabled !== false;
             const iconInput = document.getElementById('storeIconUrlInput');
             if (iconInput) iconInput.value = state.storeIcon || DEFAULT_STORE_ICON;
             previewStoreIconUrl(state.storeIcon || DEFAULT_STORE_ICON);
@@ -12436,11 +12505,19 @@
 
         async function saveBannerSettings(e) {
             e.preventDefault();
+            const leftBadgeEl = document.getElementById('bannerLeftBadgeTextInput');
+            const leftToggleEl = document.getElementById('bannerLeftBadgeToggle');
+            const rightBadgeEl = document.getElementById('bannerRightBadgeTextInput');
+            const rightToggleEl = document.getElementById('bannerRightBadgeToggle');
             state.banner = {
                 badge: document.getElementById('bannerBadgeInput').value.trim() || DEFAULT_BANNER.badge,
                 title: document.getElementById('bannerTitleInput').value.trim() || DEFAULT_BANNER.title,
                 subtitle: document.getElementById('bannerSubtitleInput').value.trim() || DEFAULT_BANNER.subtitle,
-                image: document.getElementById('bannerImageUrlInput').value.trim()
+                image: document.getElementById('bannerImageUrlInput').value.trim(),
+                leftBadgeText: leftBadgeEl ? leftBadgeEl.value.trim() : DEFAULT_BANNER.leftBadgeText,
+                leftBadgeEnabled: leftToggleEl ? Boolean(leftToggleEl.checked) : true,
+                rightBadgeText: rightBadgeEl ? rightBadgeEl.value.trim() : DEFAULT_BANNER.rightBadgeText,
+                rightBadgeEnabled: rightToggleEl ? Boolean(rightToggleEl.checked) : true
             };
             saveState(STORAGE_KEYS.BANNER, state.banner);
             applyBannerToDOM();
