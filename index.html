@@ -53,7 +53,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://ajrygpheedcmeswzvbsw.supabase.co" crossorigin>
     <link rel="preconnect" href="https://cdn.tailwindcss.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Kantumruy+Pro:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;600;700;800&family=Kantumruy+Pro:wght@400;500;600;700&family=Moul&family=Noto+Sans+Khmer:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
     <script>
@@ -399,6 +399,13 @@
                 <img id="heroBannerBgImg" src="" alt="Banner" width="1200" height="630" fetchpriority="high" loading="eager" decoding="async"
                      style="width: 100%; height: auto; display: none; border-radius: 16px;"
                      class="hidden">
+                <div id="heroCenterHeadline" class="hidden"
+                     style="position: absolute; top: 27%; left: 50%; transform: translateX(-50%); text-align: center; width: 46%; z-index: 2; pointer-events: none;">
+                    <div id="heroCenterLine1"
+                         style="color: #e5c158; font-family: 'Playfair Display', 'Moul', 'Kantumruy Pro', serif; font-weight: 700; font-size: clamp(11px, 2.7vw, 32px); line-height: 1.15; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);"></div>
+                    <div id="heroCenterLine2"
+                         style="background: linear-gradient(180deg, #ffffff 15%, #f5d061 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; color: #f5d061; font-family: 'Great Vibes', 'Playfair Display', 'Kantumruy Pro', cursive; font-size: clamp(14px, 3.4vw, 40px); line-height: 1.15; filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.8)); margin-top: 2px;"></div>
+                </div>
                 <div id="heroLeftCornerBadge" class="hidden banner-corner-badge"
                      style="position: absolute; bottom: 2.2%; left: 1.5%; z-index: 2;"></div>
                 <div id="heroRightCornerBadge" class="hidden banner-corner-badge"
@@ -1231,6 +1238,28 @@
                             </div>
                             <input id="bannerRightBadgeTextInput" type="text" placeholder="🔥 ទិញ ៣ មុខ បញ្ចុះ $2/មុខ"
                                    class="w-full px-3 py-2 rounded-xl bg-charcoal border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                        </div>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-surface/70 border border-zinc-800 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-gold-300">អក្សរធំកណ្តាល Banner (Center Headline)</span>
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                                <input id="bannerCenterHeadlineToggle" type="checkbox" checked class="sr-only peer">
+                                <span class="relative w-9 h-5 bg-zinc-700 rounded-full peer peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></span>
+                                <span class="text-[11px] font-bold text-zinc-300">បង្ហាញ</span>
+                            </label>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="bannerCenterLine1Input" class="block text-[11px] font-bold text-zinc-300 mb-1">អក្សរធំកណ្តាល ជួរទី ១</label>
+                                <input id="bannerCenterLine1Input" type="text" placeholder="More than Decor,"
+                                       class="w-full px-3 py-2 rounded-xl bg-charcoal border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                            </div>
+                            <div>
+                                <label for="bannerCenterLine2Input" class="block text-[11px] font-bold text-zinc-300 mb-1">អក្សរធំកណ្តាល ជួរទី ២</label>
+                                <input id="bannerCenterLine2Input" type="text" placeholder="it's Aura."
+                                       class="w-full px-3 py-2 rounded-xl bg-charcoal border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                            </div>
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center gap-2.5 pt-2">
@@ -2436,7 +2465,10 @@
             leftBadgeText: '⚡ កុម្ម៉ង់ភ្លាមៗ មិនបាច់បង្កើតគណនី',
             leftBadgeEnabled: true,
             rightBadgeText: '🔥 ទិញ ៣ មុខ បញ្ចុះ $2/មុខ',
-            rightBadgeEnabled: true
+            rightBadgeEnabled: true,
+            centerLine1: 'More than Decor,',
+            centerLine2: "it's Aura.",
+            centerHeadlineEnabled: true
         };
 
         const DEFAULT_PRODUCTS = [
@@ -3984,6 +4016,30 @@
                 } else {
                     rightCornerEl.textContent = '';
                     rightCornerEl.classList.add('hidden');
+                }
+            }
+
+            const centerWrapEl = document.getElementById('heroCenterHeadline');
+            const centerLine1El = document.getElementById('heroCenterLine1');
+            const centerLine2El = document.getElementById('heroCenterLine2');
+            if (centerWrapEl) {
+                const line1 = String(state.banner.centerLine1 !== undefined ? state.banner.centerLine1 : DEFAULT_BANNER.centerLine1).trim();
+                const line2 = String(state.banner.centerLine2 !== undefined ? state.banner.centerLine2 : DEFAULT_BANNER.centerLine2).trim();
+                const centerEnabled = state.banner.centerHeadlineEnabled !== false;
+                if (hasBannerImg && centerEnabled && (line1 || line2)) {
+                    if (centerLine1El) {
+                        centerLine1El.textContent = line1;
+                        centerLine1El.style.display = line1 ? 'block' : 'none';
+                    }
+                    if (centerLine2El) {
+                        centerLine2El.textContent = line2;
+                        centerLine2El.style.display = line2 ? 'block' : 'none';
+                    }
+                    centerWrapEl.classList.remove('hidden');
+                } else {
+                    if (centerLine1El) centerLine1El.textContent = '';
+                    if (centerLine2El) centerLine2El.textContent = '';
+                    centerWrapEl.classList.add('hidden');
                 }
             }
         }
@@ -12487,6 +12543,12 @@
             if (leftBadgeToggle) leftBadgeToggle.checked = state.banner.leftBadgeEnabled !== false;
             if (rightBadgeInput) rightBadgeInput.value = state.banner.rightBadgeText !== undefined ? state.banner.rightBadgeText : DEFAULT_BANNER.rightBadgeText;
             if (rightBadgeToggle) rightBadgeToggle.checked = state.banner.rightBadgeEnabled !== false;
+            const centerLine1Input = document.getElementById('bannerCenterLine1Input');
+            const centerLine2Input = document.getElementById('bannerCenterLine2Input');
+            const centerToggle = document.getElementById('bannerCenterHeadlineToggle');
+            if (centerLine1Input) centerLine1Input.value = state.banner.centerLine1 !== undefined ? state.banner.centerLine1 : DEFAULT_BANNER.centerLine1;
+            if (centerLine2Input) centerLine2Input.value = state.banner.centerLine2 !== undefined ? state.banner.centerLine2 : DEFAULT_BANNER.centerLine2;
+            if (centerToggle) centerToggle.checked = state.banner.centerHeadlineEnabled !== false;
             const iconInput = document.getElementById('storeIconUrlInput');
             if (iconInput) iconInput.value = state.storeIcon || DEFAULT_STORE_ICON;
             previewStoreIconUrl(state.storeIcon || DEFAULT_STORE_ICON);
@@ -12517,7 +12579,10 @@
                 leftBadgeText: leftBadgeEl ? leftBadgeEl.value.trim() : DEFAULT_BANNER.leftBadgeText,
                 leftBadgeEnabled: leftToggleEl ? Boolean(leftToggleEl.checked) : true,
                 rightBadgeText: rightBadgeEl ? rightBadgeEl.value.trim() : DEFAULT_BANNER.rightBadgeText,
-                rightBadgeEnabled: rightToggleEl ? Boolean(rightToggleEl.checked) : true
+                rightBadgeEnabled: rightToggleEl ? Boolean(rightToggleEl.checked) : true,
+                centerLine1: document.getElementById('bannerCenterLine1Input') ? document.getElementById('bannerCenterLine1Input').value.trim() : DEFAULT_BANNER.centerLine1,
+                centerLine2: document.getElementById('bannerCenterLine2Input') ? document.getElementById('bannerCenterLine2Input').value.trim() : DEFAULT_BANNER.centerLine2,
+                centerHeadlineEnabled: document.getElementById('bannerCenterHeadlineToggle') ? Boolean(document.getElementById('bannerCenterHeadlineToggle').checked) : true
             };
             saveState(STORAGE_KEYS.BANNER, state.banner);
             applyBannerToDOM();
