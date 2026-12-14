@@ -13018,5 +13018,65 @@
   });
 })();
 </script>
+    <script>
+(function(){
+  function enableMouseDragScroll() {
+    var containers = document.querySelectorAll('div, nav, ul');
+    containers.forEach(function(el) {
+      if (el.dataset.dragReady) return;
+      var txt = el.textContent || '';
+      if (txt.indexOf('គ្រប់គ្រងទំនិញ') !== -1 && txt.indexOf('វិក្កយបត្រ') !== -1 && el.scrollWidth > el.clientWidth) {
+        el.dataset.dragReady = '1';
+        el.style.cursor = 'grab';
+        el.style.userSelect = 'none';
+
+        var isDown = false, startX = 0, scrollLeft = 0, moved = false;
+
+        el.addEventListener('mousedown', function(e) {
+          isDown = true;
+          moved = false;
+          el.style.cursor = 'grabbing';
+          startX = e.pageX - el.offsetLeft;
+          scrollLeft = el.scrollLeft;
+        });
+
+        window.addEventListener('mouseup', function() {
+          if (!isDown) return;
+          isDown = false;
+          el.style.cursor = 'grab';
+        });
+
+        el.addEventListener('mousemove', function(e) {
+          if (!isDown) return;
+          var x = e.pageX - el.offsetLeft;
+          var walk = (x - startX) * 1.5;
+          if (Math.abs(walk) > 5) moved = true;
+          el.scrollLeft = scrollLeft - walk;
+        });
+
+        // ការពារកុំឱ្យច្រឡំចុចបើកផ្ទាំងផ្សេងពេលកំពុងទាញអូស
+        el.addEventListener('click', function(e) {
+          if (moved) {
+            e.stopPropagation();
+            e.preventDefault();
+            moved = false;
+          }
+        }, true);
+
+        // អាចបង្វិលកង់ Mouse ដើម្បីរំកិលឆ្វេង-ស្តាំបានថែមទៀត
+        el.addEventListener('wheel', function(e) {
+          if (e.deltaY !== 0) {
+            e.preventDefault();
+            el.scrollLeft += e.deltaY;
+          }
+        }, { passive: false });
+      }
+    });
+  }
+
+  new MutationObserver(enableMouseDragScroll).observe(document.body, { childList: true, subtree: true });
+  setTimeout(enableMouseDragScroll, 500);
+})();
+</script>
 </body>
 </html>
