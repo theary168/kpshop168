@@ -4641,11 +4641,14 @@
         }
 
         function formatFlashCountdownHMS(msRemaining) {
-            const totalSec = Math.max(0, Math.floor(Number(msRemaining || 0) / 1000));
+            const clampedMs = Math.max(0, Number(msRemaining || 0));
+            const totalTenths = Math.floor(clampedMs / 100);
+            const tenths = totalTenths % 10;
+            const totalSec = Math.floor(totalTenths / 10);
             const hrs = Math.floor(totalSec / 3600);
             const mins = Math.floor((totalSec % 3600) / 60);
             const secs = totalSec % 60;
-            return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
         }
 
         let flashSaleCountdownInterval = null;
@@ -4660,6 +4663,7 @@
                     const endMs = Number(badgeEl.getAttribute('data-flash-end') || 0);
                     const remaining = endMs - now;
                     if (remaining <= 0) {
+                        badgeEl.classList.add('hidden');
                         anyExpired = true;
                     } else {
                         const timerEl = badgeEl.querySelector('[data-flash-timer]');
@@ -4676,7 +4680,7 @@
                         renderCartView();
                     }
                 }
-            }, 1000);
+            }, 100);
         }
 
         function renderProductsGrid() {
