@@ -278,6 +278,17 @@
             background-size: 220% 100% !important;
             animation: heroCenterGoldShine 4s ease-in-out infinite;
         }
+        @media (max-width: 640px) {
+            #heroLeftCornerBadge,
+            #heroRightCornerBadge {
+                bottom: 16% !important;
+                font-size: 8.5px !important;
+                padding: 3px 7px !important;
+            }
+            #heroCenterLine1 {
+                font-size: clamp(14px, 4.2vw, 32px) !important;
+            }
+        }
         #detailGalleryTrack {
             aspect-ratio: 1 / 1;
             width: 100%;
