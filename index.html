@@ -436,6 +436,13 @@
                      style="position: absolute; bottom: 2.2%; left: 1.5%; z-index: 2;"></div>
                 <div id="heroRightCornerBadge" class="hidden banner-corner-badge"
                      style="position: absolute; bottom: 2.2%; right: 1.5%; z-index: 2;"></div>
+                <div id="heroRightShowcase" class="hidden group"
+                     onclick="openActiveBannerShowcaseProduct()"
+                     style="position: absolute; top: 2.5%; right: 0.8%; width: 24.2%; height: 78.5%; z-index: 3; border-radius: 10px 14px 10px 10px; overflow: hidden; border: 1px solid rgba(212, 175, 55, 0.55); box-shadow: 0 8px 24px rgba(0,0,0,0.6); cursor: pointer; background: rgba(15, 15, 18, 0.85);">
+                    <div id="heroRightShowcaseSlides" class="relative w-full h-full"></div>
+                    <div id="heroRightShowcaseDots"
+                         style="position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; z-index: 4; padding: 2px 6px; border-radius: 999px; background: rgba(11, 11, 14, 0.58);"></div>
+                </div>
             </div>
 
             <!-- Hero CTA & How to Order Buttons -->
@@ -1287,6 +1294,17 @@
                                        class="w-full px-3 py-2 rounded-xl bg-charcoal border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
                             </div>
                         </div>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-surface/70 border border-zinc-800 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-gold-300">🖼️ រូបភាពទំនិញលោតអូតូខាងស្តាំ Banner (Right Banner Showcase Slides)</span>
+                            <button type="button" onclick="addAdminBannerRightSlide()"
+                                    class="px-3 py-1.5 rounded-xl bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/40 text-gold-300 text-[11px] font-extrabold transition">
+                                + បន្ថែម Slide
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-zinc-400">បន្ថែមរូបភាព ២ ឬច្រើន រួចជ្រើសរើសទំនិញភ្ជាប់ — ពេលភ្ញៀវចុចលើរូបភាព នឹងបើកទំព័រទំនិញនោះភ្លាមៗ (កុំភ្លេចចុច «រក្សាទុកក្របមុខ»)</p>
+                        <div id="adminBannerRightSlidesList" class="space-y-2.5"></div>
                     </div>
                     <div class="flex flex-wrap items-center gap-2.5 pt-2">
                         <button type="submit"
@@ -2494,7 +2512,8 @@
             rightBadgeEnabled: true,
             centerLine1: 'More than Decor,',
             centerLine2: "it's Aura.",
-            centerHeadlineEnabled: true
+            centerHeadlineEnabled: true,
+            rightSlides: []
         };
 
         const DEFAULT_PRODUCTS = [
@@ -4067,6 +4086,110 @@
                     if (centerLine2El) centerLine2El.textContent = '';
                     centerWrapEl.classList.add('hidden');
                 }
+            }
+
+            renderHeroRightShowcase(hasBannerImg);
+        }
+
+        let heroRightShowcaseSlidesData = [];
+        let heroRightShowcaseActiveIdx = 0;
+        let heroRightShowcaseTimer = null;
+
+        function isBannerSlideVideoUrl(url, mediaType = '') {
+            const cleanUrl = String(url || '').trim();
+            if (!cleanUrl) return false;
+            if (String(mediaType || '').toLowerCase() === 'video') return true;
+            if (/^data:video\//i.test(cleanUrl)) return true;
+            return /\.(mp4|webm|mov)(\?.*)?$/i.test(cleanUrl);
+        }
+
+        function setHeroRightShowcaseSlide(nextIdx) {
+            const total = heroRightShowcaseSlidesData.length;
+            if (total === 0) return;
+            heroRightShowcaseActiveIdx = ((nextIdx % total) + total) % total;
+
+            const slidesWrap = document.getElementById('heroRightShowcaseSlides');
+            const dotsWrap = document.getElementById('heroRightShowcaseDots');
+            if (slidesWrap) {
+                Array.from(slidesWrap.children).forEach((mediaEl, idx) => {
+                    const isActive = idx === heroRightShowcaseActiveIdx;
+                    mediaEl.style.opacity = isActive ? '1' : '0';
+                    mediaEl.style.transform = isActive ? 'scale(1)' : 'scale(1.03)';
+                    mediaEl.style.zIndex = isActive ? '2' : '1';
+                    if (isActive && mediaEl.tagName === 'VIDEO' && typeof mediaEl.play === 'function') {
+                        mediaEl.play().catch(() => {});
+                    }
+                });
+            }
+            if (dotsWrap) {
+                Array.from(dotsWrap.children).forEach((dotEl, idx) => {
+                    const isActive = idx === heroRightShowcaseActiveIdx;
+                    dotEl.style.width = isActive ? '12px' : '5px';
+                    dotEl.style.background = isActive ? '#facc15' : 'rgba(255, 255, 255, 0.45)';
+                });
+            }
+        }
+
+        function renderHeroRightShowcase(hasBannerImg) {
+            if (heroRightShowcaseTimer) {
+                clearInterval(heroRightShowcaseTimer);
+                heroRightShowcaseTimer = null;
+            }
+            const container = document.getElementById('heroRightShowcase');
+            const slidesWrap = document.getElementById('heroRightShowcaseSlides');
+            const dotsWrap = document.getElementById('heroRightShowcaseDots');
+            if (!container || !slidesWrap || !dotsWrap) return;
+
+            const rawSlides = Array.isArray(state.banner && state.banner.rightSlides) ? state.banner.rightSlides : [];
+            heroRightShowcaseSlidesData = rawSlides
+                .filter((s) => s && String(s.imageUrl || '').trim())
+                .map((s) => ({
+                    imageUrl: String(s.imageUrl).trim(),
+                    productId: String(s.productId || '').trim(),
+                    mediaType: String(s.mediaType || '').trim()
+                }));
+
+            if (!hasBannerImg || heroRightShowcaseSlidesData.length === 0) {
+                slidesWrap.innerHTML = '';
+                dotsWrap.innerHTML = '';
+                container.classList.add('hidden');
+                return;
+            }
+
+            heroRightShowcaseActiveIdx = 0;
+            slidesWrap.innerHTML = heroRightShowcaseSlidesData.map((s, idx) => {
+                const commonStyle = `position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; transition: opacity 0.65s ease, transform 0.65s ease; opacity: ${idx === 0 ? '1' : '0'}; transform: ${idx === 0 ? 'scale(1)' : 'scale(1.03)'}; z-index: ${idx === 0 ? '2' : '1'};`;
+                if (isBannerSlideVideoUrl(s.imageUrl, s.mediaType)) {
+                    return `<video src="${escapeAttr(s.imageUrl)}" autoplay muted loop playsinline webkit-playsinline preload="auto" style="${commonStyle}"></video>`;
+                }
+                return `<img src="${escapeAttr(s.imageUrl)}" alt="Featured Product ${idx + 1}" loading="lazy" style="${commonStyle}">`;
+            }).join('');
+
+            if (heroRightShowcaseSlidesData.length > 1) {
+                dotsWrap.innerHTML = heroRightShowcaseSlidesData.map((_, idx) => `
+                    <button type="button"
+                            aria-label="Slide ${idx + 1}"
+                            onclick="event.stopPropagation(); setHeroRightShowcaseSlide(${idx});"
+                            style="height: 5px; width: ${idx === 0 ? '12px' : '5px'}; border-radius: 999px; background: ${idx === 0 ? '#facc15' : 'rgba(255, 255, 255, 0.45)'}; transition: all 0.3s ease; border: none; padding: 0; cursor: pointer;"></button>
+                `).join('');
+                dotsWrap.style.display = 'flex';
+                heroRightShowcaseTimer = setInterval(() => {
+                    setHeroRightShowcaseSlide(heroRightShowcaseActiveIdx + 1);
+                }, 3500);
+            } else {
+                dotsWrap.innerHTML = '';
+                dotsWrap.style.display = 'none';
+            }
+
+            container.classList.remove('hidden');
+        }
+
+        function openActiveBannerShowcaseProduct() {
+            const activeSlide = heroRightShowcaseSlidesData[heroRightShowcaseActiveIdx];
+            if (!activeSlide || !activeSlide.productId) return;
+            const prod = (state.products || []).find((p) => String(p.id) === String(activeSlide.productId));
+            if (prod) {
+                openProductDetail(prod.id);
             }
         }
 
@@ -12575,6 +12698,14 @@
             if (centerLine1Input) centerLine1Input.value = state.banner.centerLine1 !== undefined ? state.banner.centerLine1 : DEFAULT_BANNER.centerLine1;
             if (centerLine2Input) centerLine2Input.value = state.banner.centerLine2 !== undefined ? state.banner.centerLine2 : DEFAULT_BANNER.centerLine2;
             if (centerToggle) centerToggle.checked = state.banner.centerHeadlineEnabled !== false;
+            adminBannerRightSlides = Array.isArray(state.banner.rightSlides)
+                ? state.banner.rightSlides.map((s) => ({
+                    imageUrl: String((s && s.imageUrl) || '').trim(),
+                    productId: String((s && s.productId) || '').trim(),
+                    mediaType: String((s && s.mediaType) || '').trim()
+                }))
+                : [];
+            renderAdminBannerRightSlidesList();
             const iconInput = document.getElementById('storeIconUrlInput');
             if (iconInput) iconInput.value = state.storeIcon || DEFAULT_STORE_ICON;
             previewStoreIconUrl(state.storeIcon || DEFAULT_STORE_ICON);
@@ -12608,12 +12739,192 @@
                 rightBadgeEnabled: rightToggleEl ? Boolean(rightToggleEl.checked) : true,
                 centerLine1: document.getElementById('bannerCenterLine1Input') ? document.getElementById('bannerCenterLine1Input').value.trim() : DEFAULT_BANNER.centerLine1,
                 centerLine2: document.getElementById('bannerCenterLine2Input') ? document.getElementById('bannerCenterLine2Input').value.trim() : DEFAULT_BANNER.centerLine2,
-                centerHeadlineEnabled: document.getElementById('bannerCenterHeadlineToggle') ? Boolean(document.getElementById('bannerCenterHeadlineToggle').checked) : true
+                centerHeadlineEnabled: document.getElementById('bannerCenterHeadlineToggle') ? Boolean(document.getElementById('bannerCenterHeadlineToggle').checked) : true,
+                rightSlides: (adminBannerRightSlides || [])
+                    .filter((s) => s && String(s.imageUrl || '').trim())
+                    .map((s) => ({
+                        imageUrl: String(s.imageUrl).trim(),
+                        productId: String(s.productId || '').trim(),
+                        mediaType: isBannerSlideVideoUrl(s.imageUrl, s.mediaType) ? 'video' : 'image'
+                    }))
             };
             saveState(STORAGE_KEYS.BANNER, state.banner);
             applyBannerToDOM();
             await persistStoreBrandingCloud();
             showToast('បានរក្សាទុកក្របមុខ (Banner) រួចរាល់');
+        }
+
+        let adminBannerRightSlides = [];
+
+        function renderAdminBannerRightSlidesList() {
+            const listEl = document.getElementById('adminBannerRightSlidesList');
+            if (!listEl) return;
+            if (!Array.isArray(adminBannerRightSlides) || adminBannerRightSlides.length === 0) {
+                listEl.innerHTML = '<div class="text-[11px] text-zinc-500 italic py-2">មិនទាន់មាន Slide ទេ — ចុច «+ បន្ថែម Slide» ដើម្បីបង្ហាញរូបភាពទំនិញខាងស្តាំ Banner</div>';
+                return;
+            }
+            const products = (state.products || []).filter((p) => p && String(p.id) !== STORE_CONFIG_ROW_ID);
+            listEl.innerHTML = adminBannerRightSlides.map((slide, idx) => {
+                const imgUrl = String(slide.imageUrl || '').trim();
+                const selectedId = String(slide.productId || '').trim();
+                const optionsHtml = ['<option value="">-- ជ្រើសរើសទំនិញពេលចុច --</option>']
+                    .concat(products.map((p) => {
+                        const label = `${p.sku ? p.sku + ' — ' : ''}${p.name || ''} ($${Number(p.price || 0).toFixed(2)})`;
+                        const sel = String(p.id) === selectedId ? ' selected' : '';
+                        return `<option value="${escapeAttr(p.id)}"${sel}>${escapeHtml(label)}</option>`;
+                    })).join('');
+                return `
+                    <div class="p-3 rounded-xl bg-charcoal border border-zinc-800 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                ${isBannerSlideVideoUrl(imgUrl, slide.mediaType)
+                                    ? `<video id="adminBannerSlideThumb_${idx}" src="${escapeAttr(imgUrl)}" muted loop playsinline class="w-10 h-10 rounded-lg object-cover border border-gold-500/40 bg-surface shrink-0"></video>`
+                                    : `<img id="adminBannerSlideThumb_${idx}"
+                                         src="${imgUrl ? escapeAttr(imgUrl) : 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Crect width=%2740%27 height=%2740%27 fill=%27%2318181b%27/%3E%3C/svg%3E'}"
+                                         alt="Slide ${idx + 1}"
+                                         class="w-10 h-10 rounded-lg object-cover border border-zinc-700 bg-surface shrink-0">`
+                                }
+                                <span class="text-xs font-extrabold text-gold-300">Slide #${idx + 1}</span>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="moveAdminBannerRightSlide(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}
+                                        class="w-7 h-7 rounded-lg bg-surface hover:bg-zinc-700 disabled:opacity-35 text-zinc-300 text-xs font-bold">↑</button>
+                                <button type="button" onclick="moveAdminBannerRightSlide(${idx}, 1)" ${idx === adminBannerRightSlides.length - 1 ? 'disabled' : ''}
+                                        class="w-7 h-7 rounded-lg bg-surface hover:bg-zinc-700 disabled:opacity-35 text-zinc-300 text-xs font-bold">↓</button>
+                                <button type="button" onclick="removeAdminBannerRightSlide(${idx})"
+                                        class="w-7 h-7 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-xs font-extrabold">✕</button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div class="space-y-1.5">
+                                <label class="block text-[11px] font-bold text-zinc-300">រូបភាព ឬ វីដេអូ .mp4 (R2 Upload / Link)</label>
+                                <div class="flex items-center gap-2">
+                                    <label class="px-2.5 py-1.5 rounded-lg bg-gold-500/20 hover:bg-gold-500/30 text-gold-300 text-[11px] font-bold cursor-pointer shrink-0">
+                                        <span>Upload R2</span>
+                                        <input type="file" accept="image/*,video/mp4,video/webm" onchange="handleAdminBannerSlideFileUpload(event, ${idx})" class="hidden">
+                                    </label>
+                                    <input type="text" value="${escapeAttr(imgUrl)}" placeholder="https://..."
+                                           oninput="updateAdminBannerSlideImage(${idx}, this.value)"
+                                           class="w-full min-w-0 px-2.5 py-1.5 rounded-lg bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                                </div>
+                            </div>
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label class="text-[11px] font-bold text-zinc-300">ទំនិញភ្ជាប់ (Linked Product)</label>
+                                    <input type="text" placeholder="ស្វែងរក..."
+                                           oninput="filterAdminBannerSlideProductSelect(${idx}, this.value)"
+                                           class="w-24 px-2 py-0.5 rounded-md bg-surface border border-zinc-700 text-[10px] text-white focus:outline-none focus:border-gold-400">
+                                </div>
+                                <select id="adminBannerSlideProductSelect_${idx}"
+                                        onchange="updateAdminBannerSlideProduct(${idx}, this.value)"
+                                        class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                                    ${optionsHtml}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addAdminBannerRightSlide() {
+            adminBannerRightSlides.push({ imageUrl: '', productId: '' });
+            renderAdminBannerRightSlidesList();
+        }
+
+        function removeAdminBannerRightSlide(idx) {
+            adminBannerRightSlides.splice(idx, 1);
+            renderAdminBannerRightSlidesList();
+        }
+
+        function moveAdminBannerRightSlide(idx, delta) {
+            const target = idx + delta;
+            if (target < 0 || target >= adminBannerRightSlides.length) return;
+            const [item] = adminBannerRightSlides.splice(idx, 1);
+            adminBannerRightSlides.splice(target, 0, item);
+            renderAdminBannerRightSlidesList();
+        }
+
+        function updateAdminBannerSlideImage(idx, url) {
+            if (!adminBannerRightSlides[idx]) return;
+            adminBannerRightSlides[idx].imageUrl = String(url || '').trim();
+            const thumb = document.getElementById(`adminBannerSlideThumb_${idx}`);
+            if (thumb && adminBannerRightSlides[idx].imageUrl) {
+                thumb.src = adminBannerRightSlides[idx].imageUrl;
+            }
+        }
+
+        function updateAdminBannerSlideProduct(idx, productId) {
+            if (!adminBannerRightSlides[idx]) return;
+            adminBannerRightSlides[idx].productId = String(productId || '').trim();
+        }
+
+        function filterAdminBannerSlideProductSelect(idx, query) {
+            const sel = document.getElementById(`adminBannerSlideProductSelect_${idx}`);
+            if (!sel) return;
+            const q = String(query || '').trim().toLowerCase();
+            const currentVal = adminBannerRightSlides[idx] ? String(adminBannerRightSlides[idx].productId || '') : '';
+            const products = (state.products || []).filter((p) => p && String(p.id) !== STORE_CONFIG_ROW_ID);
+            const filtered = !q
+                ? products
+                : products.filter((p) =>
+                    String(p.name || '').toLowerCase().includes(q) ||
+                    String(p.sku || '').toLowerCase().includes(q) ||
+                    String(p.id) === currentVal
+                );
+            sel.innerHTML = ['<option value="">-- ជ្រើសរើសទំនិញពេលចុច --</option>']
+                .concat(filtered.map((p) => {
+                    const label = `${p.sku ? p.sku + ' — ' : ''}${p.name || ''} ($${Number(p.price || 0).toFixed(2)})`;
+                    const selected = String(p.id) === currentVal ? ' selected' : '';
+                    return `<option value="${escapeAttr(p.id)}"${selected}>${escapeHtml(label)}</option>`;
+                })).join('');
+        }
+
+        async function handleAdminBannerSlideFileUpload(e, idx) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const mime = String(file.type || '').toLowerCase();
+            const isVideo = mime.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name || '');
+
+            if (isVideo) {
+                if (file.size > 15 * 1024 * 1024) {
+                    showToast('សូមជ្រើសរើសវីដេអូទំហំតូចជាង 15MB');
+                    e.target.value = '';
+                    return;
+                }
+                showToast(`កំពុង Upload វីដេអូ Slide #${idx + 1} ទៅ Cloudflare R2...`);
+                try {
+                    const formData = new FormData();
+                    const ext = (file.name && file.name.split('.').pop()) ? file.name.split('.').pop().toLowerCase() : 'mp4';
+                    const rand = Math.random().toString(36).slice(2, 8);
+                    formData.append('file', file, `banner_slide_${Date.now()}_${rand}.${ext}`);
+                    formData.append('folder', 'banners');
+                    const res = await fetch(R2_UPLOAD_WORKER_URL, { method: 'POST', body: formData });
+                    const data = await res.json().catch(() => null);
+                    if (res.ok && data && data.url && adminBannerRightSlides[idx]) {
+                        adminBannerRightSlides[idx].imageUrl = String(data.url);
+                        adminBannerRightSlides[idx].mediaType = 'video';
+                        renderAdminBannerRightSlidesList();
+                        showToast(`បាន Upload វីដេអូ Slide #${idx + 1} រួចរាល់ — ចុច «រក្សាទុកក្របមុខ» ដើម្បីអនុវត្ត`);
+                    } else {
+                        showToast('មិនអាច Upload វីដេអូបានទេ សូមសាកល្បងម្តងទៀត');
+                    }
+                } catch (err) {
+                    console.warn('Video upload error:', err);
+                    showToast('មានបញ្ហាក្នុងការ Upload វីដេអូ');
+                }
+                e.target.value = '';
+                return;
+            }
+
+            const uploadedUrl = await uploadImageToSupabase(file, 'banner');
+            if (uploadedUrl && adminBannerRightSlides[idx]) {
+                adminBannerRightSlides[idx].imageUrl = uploadedUrl;
+                adminBannerRightSlides[idx].mediaType = 'image';
+                renderAdminBannerRightSlidesList();
+                showToast(`បាន Upload រូប Slide #${idx + 1} រួចរាល់ — ចុច «រក្សាទុកក្របមុខ» ដើម្បីអនុវត្ត`);
+            }
+            e.target.value = '';
         }
 
         async function resetBannerSettings() {
