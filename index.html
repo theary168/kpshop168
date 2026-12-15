@@ -886,6 +886,9 @@
                                 <span id="cartPromoLabel">បញ្ចុះតម្លៃកូដ (Promo Code):</span>
                                 <span id="cartPromoDiscount" class="font-bold">-$0.00</span>
                             </div>
+                            <p id="cartMixedFlashNote" class="hidden text-[11px] text-amber-300/90 leading-snug">
+                                * ប្រូម៉ូសិនអនុវត្តតែលើទំនិញតម្លៃធម្មតាប៉ុណ្ណោះ (មិនរាប់បញ្ចូលទំនិញ Flash Sale)
+                            </p>
                             <div class="flex justify-between text-base font-extrabold text-gold-300 pt-2 border-t border-zinc-800">
                                 <span>តម្លៃត្រូវបង់សរុប:</span>
                                 <span id="cartTotal">$0.00</span>
@@ -1683,6 +1686,32 @@
                     </div>
                 </div>
                 <div id="prodCostPriceSlot"></div>
+
+                <!-- Optional Per-Product Flash Sale Settings -->
+                <div class="p-3 rounded-2xl bg-rose-950/15 border border-rose-500/30 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="prodFlashSaleToggle" class="text-xs font-extrabold text-rose-300 flex items-center gap-1.5 cursor-pointer">
+                            <span>⚡ Flash Sale (បញ្ចុះតម្លៃកំណត់ម៉ោង)</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                            <input id="prodFlashSaleToggle" type="checkbox" onchange="toggleProdFlashSaleFields()" class="sr-only peer">
+                            <span class="relative w-9 h-5 bg-zinc-700 rounded-full peer peer-checked:bg-rose-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></span>
+                            <span class="text-[11px] font-bold text-zinc-300">បើកប្រើ</span>
+                        </label>
+                    </div>
+                    <div id="prodFlashSaleFields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div>
+                            <label for="prodFlashDiscountInput" class="block text-[11px] font-bold text-zinc-300 mb-1">បញ្ចុះតម្លៃ (%)</label>
+                            <input id="prodFlashDiscountInput" type="number" min="1" max="99" step="1" placeholder="ឧ. 35"
+                                   class="w-full px-3 py-2 rounded-xl bg-surface border border-rose-500/35 text-xs text-white focus:outline-none focus:border-rose-400">
+                        </div>
+                        <div>
+                            <label for="prodFlashEndTimeInput" class="block text-[11px] font-bold text-zinc-300 mb-1">ម៉ោងបញ្ចប់ (Flash Sale End Time)</label>
+                            <input id="prodFlashEndTimeInput" type="datetime-local"
+                                   class="w-full px-3 py-2 rounded-xl bg-surface border border-rose-500/35 text-xs text-white focus:outline-none focus:border-rose-400">
+                        </div>
+                    </div>
+                </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
                     <div class="sm:col-span-2 space-y-2">
@@ -3550,11 +3579,20 @@
                         sizes: Array.isArray(product.sizes) ? product.sizes : [],
                         status: normalizedStatus,
                         titleBadge: (product.titleBadge && product.titleBadge.text) ? { text: String(product.titleBadge.text), style: product.titleBadge.style || 'pink' } : null,
+                        flash_discount_percent: Math.max(0, Math.min(99, Number(product.flash_discount_percent || 0))),
+                        flash_end_time: String(product.flash_end_time || ''),
                         [PRODUCT_SORT_META_KEY]: sortIdx >= 0 ? sortIdx : 0
                     }),
-                    image_url: (product.images && product.images[0]) || ''
+                    image_url: (product.images && product.images[0]) || '',
+                    flash_discount_percent: Math.max(0, Math.min(99, Number(product.flash_discount_percent || 0))),
+                    flash_end_time: product.flash_end_time ? String(product.flash_end_time) : null
                 };
-                const { error } = await supabaseClient.from('products').upsert(payload, { onConflict: 'id' });
+                let { error } = await supabaseClient.from('products').upsert(payload, { onConflict: 'id' });
+                if (error && /column|does not exist|schema cache|flash_/i.test(error.message || '')) {
+                    const { flash_discount_percent, flash_end_time, ...fallbackPayload } = payload;
+                    const retryRes = await supabaseClient.from('products').upsert(fallbackPayload, { onConflict: 'id' });
+                    error = retryRes.error;
+                }
                 if (error) {
                     console.warn('upsertProductCloud error:', error);
                     showToast(error.message || 'មិនអាចរក្សាទុកទំនិញទៅ Supabase បានទេ');
@@ -3625,7 +3663,7 @@
             }
         }
 
-        const PUBLIC_PRODUCT_COLUMNS = 'id, sku, name, price, original_price, stock, category, image_url, description, is_featured, created_at';
+        const PUBLIC_PRODUCT_COLUMNS = 'id, sku, name, price, original_price, stock, category, image_url, description, is_featured, flash_discount_percent, flash_end_time, created_at';
         const PUBLIC_PRODUCT_COLUMNS_FALLBACK = 'id, sku, name, price, stock, category, image_url, description, created_at';
 
         async function loadAdminProductCostsFromSupabase() {
@@ -3781,6 +3819,8 @@
                         let titleBadgeVal = null;
                         let colorsArr = [];
                         let sizesArr = [];
+                        let flashDiscountVal = Math.max(0, Math.min(99, Number(row.flash_discount_percent || 0)));
+                        let flashEndTimeVal = String(row.flash_end_time || '');
                         try {
                             const parsed = JSON.parse(row.description);
                             if (parsed && typeof parsed === 'object') {
@@ -3812,6 +3852,12 @@
                                         style: parsed.titleBadge.style || 'pink'
                                     };
                                 }
+                                if (!flashDiscountVal && Number(parsed.flash_discount_percent || 0) > 0) {
+                                    flashDiscountVal = Math.max(0, Math.min(99, Number(parsed.flash_discount_percent)));
+                                }
+                                if (!flashEndTimeVal && parsed.flash_end_time) {
+                                    flashEndTimeVal = String(parsed.flash_end_time);
+                                }
                             }
                         } catch (_) {}
 
@@ -3836,6 +3882,8 @@
                             colors: colorsArr.length > 0 ? colorsArr : (existingLocal && Array.isArray(existingLocal.colors) ? existingLocal.colors : []),
                             sizes: sizesArr.length > 0 ? sizesArr : (existingLocal && Array.isArray(existingLocal.sizes) ? existingLocal.sizes : []),
                             titleBadge: titleBadgeVal,
+                            flash_discount_percent: flashDiscountVal,
+                            flash_end_time: flashEndTimeVal,
                             description: descText,
                             images: imgs.length > 0 ? imgs : ['https://placehold.co/600x600/1c1c24/e5be52?text=Aura+Decor'],
                             _sortOrder: sortOrder
@@ -4526,6 +4574,67 @@
             });
         }
 
+        function getActiveFlashSale(product) {
+            if (!product) return { active: false, percent: 0, endMs: 0, basePrice: 0, flashPrice: 0 };
+            const basePrice = Number(product.price || 0);
+            const pct = Math.max(0, Math.min(99, Number(product.flash_discount_percent || 0)));
+            const rawEnd = product.flash_end_time ? new Date(product.flash_end_time).getTime() : 0;
+            if (pct > 0 && Number.isFinite(rawEnd) && rawEnd > Date.now()) {
+                const flashPrice = Math.max(0, Number((basePrice * (1 - pct / 100)).toFixed(2)));
+                return {
+                    active: true,
+                    percent: Math.round(pct),
+                    endMs: rawEnd,
+                    basePrice,
+                    flashPrice
+                };
+            }
+            return { active: false, percent: 0, endMs: 0, basePrice, flashPrice: basePrice };
+        }
+
+        function getEffectiveProductUnitPrice(product) {
+            return getActiveFlashSale(product).flashPrice;
+        }
+
+        function formatFlashCountdownHMS(msRemaining) {
+            const totalSec = Math.max(0, Math.floor(Number(msRemaining || 0) / 1000));
+            const hrs = Math.floor(totalSec / 3600);
+            const mins = Math.floor((totalSec % 3600) / 60);
+            const secs = totalSec % 60;
+            return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        let flashSaleCountdownInterval = null;
+        function ensureFlashSaleCountdownTicker() {
+            if (flashSaleCountdownInterval) return;
+            flashSaleCountdownInterval = setInterval(() => {
+                const badges = document.querySelectorAll('[data-flash-badge][data-flash-end]');
+                if (!badges || badges.length === 0) return;
+                let anyExpired = false;
+                const now = Date.now();
+                badges.forEach((badgeEl) => {
+                    const endMs = Number(badgeEl.getAttribute('data-flash-end') || 0);
+                    const remaining = endMs - now;
+                    if (remaining <= 0) {
+                        anyExpired = true;
+                    } else {
+                        const timerEl = badgeEl.querySelector('[data-flash-timer]');
+                        if (timerEl) {
+                            timerEl.textContent = formatFlashCountdownHMS(remaining);
+                        }
+                    }
+                });
+                if (anyExpired) {
+                    renderProductsGrid();
+                    if (state.detailProductId) updateDetailPriceSummary();
+                    if (Array.isArray(state.cart) && state.cart.length > 0) {
+                        syncCartFlashSalePrices();
+                        renderCartView();
+                    }
+                }
+            }, 1000);
+        }
+
         function renderProductsGrid() {
             const grid = document.getElementById('productGrid');
             const emptyBox = document.getElementById('emptyProductsBox');
@@ -4562,8 +4671,9 @@
             emptyBox.classList.add('hidden');
             grid.innerHTML = filtered.map((p, index) => {
                 const mainImg = (p.images && p.images[0]) || 'https://placehold.co/600x600/1c1c24/e5be52?text=Aura+Decor';
-                const unitPrice = Number(p.price || 0);
-                const crossPrice = Number(p.crossPrice || 0);
+                const flash = getActiveFlashSale(p);
+                const unitPrice = flash.active ? flash.flashPrice : Number(p.price || 0);
+                const crossPrice = flash.active ? Math.max(flash.basePrice, Number(p.crossPrice || 0)) : Number(p.crossPrice || 0);
                 const hasCross = crossPrice > unitPrice;
                 const soldCount = getProductSoldCount(p);
                 const bundle2UnitPrice = Math.max(0, unitPrice - 1.5);
@@ -4611,12 +4721,21 @@
                             <div class="space-y-0.5">
                                 <div class="flex items-baseline justify-between gap-1.5">
                                     <div class="flex items-baseline gap-1.5 min-w-0">
-                                        <span class="text-sm sm:text-base font-extrabold text-gold-400">$${unitPrice.toFixed(2)}</span>
+                                        <span class="text-sm sm:text-base font-extrabold ${flash.active ? 'text-rose-400' : 'text-gold-400'}">$${unitPrice.toFixed(2)}</span>
                                         ${hasCross ? `<span class="text-[11px] sm:text-xs font-semibold text-zinc-500 line-through">$${crossPrice.toFixed(2)}</span>` : ''}
                                     </div>
                                     ${soldCount > 0 ? `<span class="text-[11px] sm:text-xs font-semibold text-zinc-400 whitespace-nowrap shrink-0">${formatSoldCountDisplay(soldCount)}</span>` : ''}
                                 </div>
-                                <p class="text-[10px] font-bold text-emerald-400 truncate">2:$${bundle2UnitPrice.toFixed(2)} • 3+:$${bundle3UnitPrice.toFixed(2)}</p>
+                                <div class="flex items-center justify-between gap-1.5 min-w-0">
+                                    <p class="text-[10px] font-bold text-emerald-400 truncate">2:$${bundle2UnitPrice.toFixed(2)} • 3+:$${bundle3UnitPrice.toFixed(2)}</p>
+                                    ${flash.active ? `
+                                        <span data-flash-badge="${escapeAttr(p.id)}" data-flash-end="${flash.endMs}"
+                                              class="inline-flex items-center rounded-full overflow-hidden border border-rose-500/80 shadow-sm shrink-0 text-[9px] font-extrabold leading-none">
+                                            <span class="bg-rose-600 text-white px-1.5 py-0.5 whitespace-nowrap">⚡ ${flash.percent}% off</span>
+                                            <span data-flash-timer="${escapeAttr(p.id)}" class="bg-white text-rose-600 px-1.5 py-0.5 font-mono tabular-nums whitespace-nowrap">${formatFlashCountdownHMS(flash.endMs - Date.now())}</span>
+                                        </span>
+                                    ` : ''}
+                                </div>
                             </div>
                             <div class="flex items-center justify-end gap-1.5">
                                 <button type="button" onclick="event.stopPropagation(); quickAddToCart('${escapeAttr(p.id)}')"
@@ -4633,6 +4752,7 @@
                     </div>
                 `;
             }).join('');
+            ensureFlashSaleCountdownTicker();
         }
 
         let detailGalleryImages = [];
@@ -4773,11 +4893,13 @@
             document.getElementById('detailTitle').innerHTML = `${renderProductTitleBadgeHtml(prod)}${escapeHtml(prod.name)}`;
             const stickyTitleEl = document.getElementById('detailStickyHeaderTitle');
             if (stickyTitleEl) stickyTitleEl.textContent = prod.name || 'Digital Menu & ព័ត៌មានលម្អិត';
-            document.getElementById('detailPrice').textContent = `$${Number(prod.price || 0).toFixed(2)}`;
+            const detailFlash = getActiveFlashSale(prod);
+            const detailActiveUnitPrice = detailFlash.active ? detailFlash.flashPrice : Number(prod.price || 0);
+            document.getElementById('detailPrice').textContent = `$${detailActiveUnitPrice.toFixed(2)}`;
             const crossEl = document.getElementById('detailCrossPrice');
-            const crossVal = Number(prod.crossPrice || 0);
+            const crossVal = detailFlash.active ? Math.max(detailFlash.basePrice, Number(prod.crossPrice || 0)) : Number(prod.crossPrice || 0);
             if (crossEl) {
-                if (crossVal > Number(prod.price || 0)) {
+                if (crossVal > detailActiveUnitPrice) {
                     crossEl.textContent = `$${crossVal.toFixed(2)}`;
                     crossEl.classList.remove('hidden');
                 } else {
@@ -6058,7 +6180,7 @@
             if (!prod) return;
 
             const qty = state.detailQty;
-            const unitPrice = Number(prod.price || 0);
+            const unitPrice = getEffectiveProductUnitPrice(prod);
             const perItemOff = getPerItemPromoDiscount(qty);
             const discountedUnitPrice = Math.max(0, unitPrice - perItemOff);
             const originalTotal = unitPrice * qty;
@@ -6562,7 +6684,7 @@
                     sku: prod.sku,
                     selectedColor: chosenColor,
                     selectedSize: chosenSize,
-                    price: Number(prod.price || 0),
+                    price: getEffectiveProductUnitPrice(prod),
                     image: (prod.images && prod.images[0]) || 'https://placehold.co/200x200/1c1c24/e5be52?text=Aura',
                     image_url: (prod.images && prod.images[0]) || 'https://placehold.co/200x200/1c1c24/e5be52?text=Aura',
                     qty: qty
@@ -6602,33 +6724,95 @@
             }
         }
 
-        function calculateCartTotals() {
-            const totalQty = state.cart.reduce((sum, item) => sum + item.qty, 0);
-            const subtotal = state.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-            const bundleDiscount = totalQty * getPerItemPromoDiscount(totalQty);
-            const afterBundle = Math.max(0, subtotal - bundleDiscount);
-            const activeRule = lookupPromoCode(state.appliedPromoCode, totalQty);
-            const promoDiscount = computePromoCodeDiscount(state.appliedPromoCode, afterBundle, totalQty);
+        function syncCartFlashSalePrices() {
+            if (!Array.isArray(state.cart) || state.cart.length === 0) return false;
+            let changed = false;
+            state.cart.forEach((item) => {
+                const prod = (state.products || []).find((p) => String(p.id) === String(item.productId));
+                if (!prod) return;
+                const livePrice = getEffectiveProductUnitPrice(prod);
+                if (Number(item.price || 0) !== livePrice) {
+                    item.price = livePrice;
+                    changed = true;
+                }
+            });
+            if (changed) {
+                saveStateDeferred(STORAGE_KEYS.CART, state.cart, 200);
+            }
+            return changed;
+        }
+
+        function isCartItemActiveFlashSale(item) {
+            if (!item) return false;
+            const prod = (state.products || []).find((p) => String(p.id) === String(item.productId || item.id));
+            return Boolean(prod && getActiveFlashSale(prod).active);
+        }
+
+        function computeMixedCartBreakdown(items, promoCodeStr) {
+            let flashQty = 0;
+            let regularQty = 0;
+            let flashSubtotal = 0;
+            let regularSubtotal = 0;
+
+            (items || []).forEach((item) => {
+                if (!item) return;
+                const qty = Math.max(1, Number(item.qty || 1));
+                const prod = (state.products || []).find((p) => String(p.id) === String(item.productId || item.id));
+                const flash = prod ? getActiveFlashSale(prod) : { active: false };
+                const unitPrice = flash.active ? flash.flashPrice : Number(item.price || (prod && prod.price) || 0);
+                const lineTotal = unitPrice * qty;
+                if (flash.active) {
+                    flashQty += qty;
+                    flashSubtotal += lineTotal;
+                } else {
+                    regularQty += qty;
+                    regularSubtotal += lineTotal;
+                }
+            });
+
+            const totalQty = flashQty + regularQty;
+            const subtotal = Number((flashSubtotal + regularSubtotal).toFixed(2));
+            const regularPerItemDiscount = getPerItemPromoDiscount(regularQty);
+            const bundleDiscount = Number((regularQty * regularPerItemDiscount).toFixed(2));
+            const regularAfterBundle = Math.max(0, Number((regularSubtotal - bundleDiscount).toFixed(2)));
+            const activeRule = regularAfterBundle > 0 ? lookupPromoCode(promoCodeStr, regularQty) : null;
+            const promoDiscount = regularAfterBundle > 0
+                ? computePromoCodeDiscount(promoCodeStr, regularAfterBundle, regularQty)
+                : 0;
+            const regularFinal = Math.max(0, Number((regularAfterBundle - promoDiscount).toFixed(2)));
             const discount = Number((bundleDiscount + promoDiscount).toFixed(2));
-            const total = Math.max(0, Number((afterBundle - promoDiscount).toFixed(2)));
+            const total = Math.max(0, Number((flashSubtotal + regularFinal).toFixed(2)));
+
             return {
                 totalQty,
+                flashQty,
+                regularQty,
+                flashSubtotal,
+                regularSubtotal,
+                regularPerItemDiscount,
                 subtotal,
                 bundleDiscount,
                 promoCode: activeRule ? activeRule.code : '',
                 promoLabel: activeRule ? activeRule.label : '',
                 promoDiscount,
                 discount,
-                total
+                total,
+                isMixedCart: flashQty > 0 && regularQty > 0
             };
         }
 
+        function calculateCartTotals() {
+            syncCartFlashSalePrices();
+            return computeMixedCartBreakdown(state.cart, state.appliedPromoCode);
+        }
+
         function renderCartTotalsOnly() {
-            const { subtotal, bundleDiscount, promoCode, promoLabel, promoDiscount, total } = calculateCartTotals();
+            const { subtotal, bundleDiscount, promoCode, promoLabel, promoDiscount, total, isMixedCart } = calculateCartTotals();
             const subEl = document.getElementById('cartSubtotal');
             const bundleEl = document.getElementById('cartBundleDiscount');
             const promoLblEl = document.getElementById('cartPromoLabel');
             const promoValEl = document.getElementById('cartPromoDiscount');
+            const mixedNoteEl = document.getElementById('cartMixedFlashNote');
             const totalEl = document.getElementById('cartTotal');
 
             if (subEl) subEl.textContent = `$${subtotal.toFixed(2)}`;
@@ -6639,6 +6823,13 @@
                     : 'បញ្ចុះតម្លៃកូដ (Promo Code):';
             }
             if (promoValEl) promoValEl.textContent = `-$${promoDiscount.toFixed(2)}`;
+            if (mixedNoteEl) {
+                if (isMixedCart) {
+                    mixedNoteEl.classList.remove('hidden');
+                } else {
+                    mixedNoteEl.classList.add('hidden');
+                }
+            }
             if (totalEl) totalEl.textContent = `$${total.toFixed(2)}`;
         }
 
@@ -6700,10 +6891,12 @@
                 }
             }
 
-            const perItemDiscount = getPerItemPromoDiscount(totalQty);
+            const { regularPerItemDiscount } = calculateCartTotals();
 
             listEl.innerHTML = state.cart.map((item, idx) => {
-                const effectiveUnit = Math.max(0, Number(item.price || 0) - perItemDiscount);
+                const isFlashItem = isCartItemActiveFlashSale(item);
+                const itemBundleDiscount = isFlashItem ? 0 : regularPerItemDiscount;
+                const effectiveUnit = Math.max(0, Number(item.price || 0) - itemBundleDiscount);
                 const lineTotal = effectiveUnit * item.qty;
                 const origLineTotal = Number(item.price || 0) * item.qty;
                 const variantBadge = formatVariantDisplay(item.selectedColor, item.selectedSize);
@@ -6714,12 +6907,15 @@
                              onerror="this.src='https://placehold.co/200x200/1c1c24/e5be52?text=Aura'"
                              class="w-16 h-16 rounded-xl object-cover bg-surface shrink-0">
                         <div class="flex-1 min-w-0 space-y-1">
-                            <p class="text-[10px] font-bold text-gold-300">${escapeHtml(item.sku || '')}</p>
+                            <div class="flex items-center gap-1.5">
+                                <p class="text-[10px] font-bold text-gold-300">${escapeHtml(item.sku || '')}</p>
+                                ${isFlashItem ? `<span class="px-1.5 py-0.5 rounded-full bg-rose-600/20 border border-rose-500/40 text-rose-300 text-[9px] font-extrabold">⚡ Flash Sale</span>` : ''}
+                            </div>
                             <h4 class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(item.name)}</h4>
                             ${variantBadge ? `<p class="text-[11px] font-bold text-gold-300/90 truncate">${escapeHtml(variantBadge)}</p>` : ''}
                             <div id="cartRowUnit-${idx}" class="flex items-center gap-2 text-xs">
-                                <span class="font-extrabold text-gold-400">$${effectiveUnit.toFixed(2)}</span>
-                                ${perItemDiscount > 0 ? `<span class="text-zinc-500 line-through">$${Number(item.price || 0).toFixed(2)}</span>` : ''}
+                                <span class="font-extrabold ${isFlashItem ? 'text-rose-400' : 'text-gold-400'}">$${effectiveUnit.toFixed(2)}</span>
+                                ${itemBundleDiscount > 0 ? `<span class="text-zinc-500 line-through">$${Number(item.price || 0).toFixed(2)}</span>` : ''}
                             </div>
                         </div>
                         <div class="flex flex-col items-end gap-2 shrink-0">
@@ -6733,7 +6929,7 @@
                             </div>
                             <div id="cartRowLine-${idx}" class="text-xs font-extrabold text-white">
                                 $${lineTotal.toFixed(2)}
-                                ${perItemDiscount > 0 ? `<span class="text-[10px] text-zinc-500 line-through ml-1">$${origLineTotal.toFixed(2)}</span>` : ''}
+                                ${itemBundleDiscount > 0 ? `<span class="text-[10px] text-zinc-500 line-through ml-1">$${origLineTotal.toFixed(2)}</span>` : ''}
                             </div>
                         </div>
                     </div>
@@ -6743,10 +6939,12 @@
             renderCartTotalsOnly();
         }
 
-        function updateCartItemRowDom(index, perItemDiscount) {
+        function updateCartItemRowDom(index, regularPerItemDiscount) {
             const item = state.cart[index];
             if (!item) return;
-            const effectiveUnit = Math.max(0, Number(item.price || 0) - perItemDiscount);
+            const isFlashItem = isCartItemActiveFlashSale(item);
+            const itemDiscount = isFlashItem ? 0 : regularPerItemDiscount;
+            const effectiveUnit = Math.max(0, Number(item.price || 0) - itemDiscount);
             const lineTotal = effectiveUnit * item.qty;
             const origLineTotal = Number(item.price || 0) * item.qty;
 
@@ -6755,19 +6953,19 @@
             const lineEl = document.getElementById(`cartRowLine-${index}`);
             if (qtyEl) qtyEl.textContent = String(item.qty);
             if (unitEl) {
-                unitEl.innerHTML = `<span class="font-extrabold text-gold-400">$${effectiveUnit.toFixed(2)}</span>` +
-                    (perItemDiscount > 0 ? `<span class="text-zinc-500 line-through">$${Number(item.price || 0).toFixed(2)}</span>` : '');
+                unitEl.innerHTML = `<span class="font-extrabold ${isFlashItem ? 'text-rose-400' : 'text-gold-400'}">$${effectiveUnit.toFixed(2)}</span>` +
+                    (itemDiscount > 0 ? `<span class="text-zinc-500 line-through">$${Number(item.price || 0).toFixed(2)}</span>` : '');
             }
             if (lineEl) {
                 lineEl.innerHTML = `$${lineTotal.toFixed(2)}` +
-                    (perItemDiscount > 0 ? `<span class="text-[10px] text-zinc-500 line-through ml-1">$${origLineTotal.toFixed(2)}</span>` : '');
+                    (itemDiscount > 0 ? `<span class="text-[10px] text-zinc-500 line-through ml-1">$${origLineTotal.toFixed(2)}</span>` : '');
             }
         }
 
         function updateCartItemQty(index, delta) {
             if (!state.cart[index]) return;
-            const prevTotalQty = state.cart.reduce((s, it) => s + it.qty, 0);
-            const prevDiscount = getPerItemPromoDiscount(prevTotalQty);
+            const prevRegularQty = state.cart.reduce((s, it) => s + (isCartItemActiveFlashSale(it) ? 0 : it.qty), 0);
+            const prevDiscount = getPerItemPromoDiscount(prevRegularQty);
 
             state.cart[index].qty += delta;
             if (state.cart[index].qty <= 0) {
@@ -6778,8 +6976,8 @@
                 return;
             }
 
-            const newTotalQty = state.cart.reduce((s, it) => s + it.qty, 0);
-            const newDiscount = getPerItemPromoDiscount(newTotalQty);
+            const newRegularQty = state.cart.reduce((s, it) => s + (isCartItemActiveFlashSale(it) ? 0 : it.qty), 0);
+            const newDiscount = getPerItemPromoDiscount(newRegularQty);
 
             if (newDiscount !== prevDiscount) {
                 for (let i = 0; i < state.cart.length; i++) {
@@ -7746,13 +7944,12 @@
                             image_url: item.image_url || item.image || ''
                         }));
 
-                    const subtotal = enrichedItems.reduce((s, it) => s + Number(it.price) * Number(it.qty), 0);
-                    const totalQty = enrichedItems.reduce((s, it) => s + Number(it.qty || 1), 0);
-                    const bundleDiscount = totalQty * getPerItemPromoDiscount(totalQty);
-                    const afterBundle = Math.max(0, subtotal - bundleDiscount);
-                    const promoDiscount = computePromoCodeDiscount(activePromoCode, afterBundle, totalQty);
-                    const appliedDiscount = Number((bundleDiscount + promoDiscount).toFixed(2));
-                    const finalTotal = Math.max(0, Number((afterBundle - promoDiscount).toFixed(2)));
+                    const mixedBreakdown = computeMixedCartBreakdown(enrichedItems, activePromoCode);
+                    const subtotal = mixedBreakdown.subtotal;
+                    const bundleDiscount = mixedBreakdown.bundleDiscount;
+                    const promoDiscount = mixedBreakdown.promoDiscount;
+                    const appliedDiscount = mixedBreakdown.discount;
+                    const finalTotal = mixedBreakdown.total;
 
                     createdOrder = {
                         id: serverRow.id || orderId,
@@ -11563,6 +11760,7 @@
                 state.formColors = Array.isArray(prod.colors) ? [...prod.colors] : [];
                 state.formSizes = Array.isArray(prod.sizes) ? [...prod.sizes] : [];
                 state.formTitleBadge = (prod.titleBadge && prod.titleBadge.text) ? { ...prod.titleBadge } : null;
+                setProdFlashSaleFormValues(prod.flash_discount_percent, prod.flash_end_time);
             } else {
                 document.getElementById('productFormTitle').textContent = 'បន្ថែមទំនិញថ្មី';
                 document.getElementById('editProductId').value = '';
@@ -11574,6 +11772,7 @@
                 state.formColors = [];
                 state.formSizes = [];
                 state.formTitleBadge = null;
+                setProdFlashSaleFormValues(0, '');
             }
             renderProdCategoryMultiSelect();
             renderAdminCategoryManager();
@@ -11625,6 +11824,38 @@
                     })
                     .catch(() => {});
             }
+        }
+
+        function toLocalDatetimeInputValue(isoStr) {
+            if (!isoStr) return '';
+            const d = new Date(isoStr);
+            if (Number.isNaN(d.getTime())) return '';
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        function toggleProdFlashSaleFields() {
+            const toggle = document.getElementById('prodFlashSaleToggle');
+            const box = document.getElementById('prodFlashSaleFields');
+            if (!toggle || !box) return;
+            if (toggle.checked) {
+                box.classList.remove('hidden');
+            } else {
+                box.classList.add('hidden');
+            }
+        }
+
+        function setProdFlashSaleFormValues(percent, endTime) {
+            const toggle = document.getElementById('prodFlashSaleToggle');
+            const pctInput = document.getElementById('prodFlashDiscountInput');
+            const endInput = document.getElementById('prodFlashEndTimeInput');
+            const pct = Math.max(0, Math.min(99, Number(percent || 0)));
+            const localEnd = toLocalDatetimeInputValue(endTime);
+            const hasFlash = pct > 0 && Boolean(localEnd);
+            if (toggle) toggle.checked = hasFlash;
+            if (pctInput) pctInput.value = hasFlash ? String(pct) : '';
+            if (endInput) endInput.value = hasFlash ? localEnd : '';
+            toggleProdFlashSaleFields();
         }
 
         function addProdVariantOption(kind) {
@@ -11788,6 +12019,20 @@
                 : ['https://placehold.co/600x600/1c1c24/e5be52?text=Aura+Decor'];
             const colors = Array.isArray(state.formColors) ? [...state.formColors] : [];
             const sizes = Array.isArray(state.formSizes) ? [...state.formSizes] : [];
+            const flashToggleEl = document.getElementById('prodFlashSaleToggle');
+            const flashPctEl = document.getElementById('prodFlashDiscountInput');
+            const flashEndEl = document.getElementById('prodFlashEndTimeInput');
+            let flashDiscountPercent = 0;
+            let flashEndTime = '';
+            if (flashToggleEl && flashToggleEl.checked) {
+                const rawPct = Math.max(0, Math.min(99, Math.round(Number(flashPctEl ? flashPctEl.value : 0) || 0)));
+                const rawEndStr = String(flashEndEl ? flashEndEl.value : '').trim();
+                const parsedEnd = rawEndStr ? new Date(rawEndStr) : null;
+                if (rawPct > 0 && parsedEnd && !Number.isNaN(parsedEnd.getTime())) {
+                    flashDiscountPercent = rawPct;
+                    flashEndTime = parsedEnd.toISOString();
+                }
+            }
 
             let savedProduct = null;
             if (existingId) {
@@ -11804,6 +12049,8 @@
                     prod.soldCount = soldCount;
                     prod.category = category;
                     prod.titleBadge = state.formTitleBadge ? { ...state.formTitleBadge } : null;
+                    prod.flash_discount_percent = flashDiscountPercent;
+                    prod.flash_end_time = flashEndTime;
                     prod.status = status;
                     prod.colors = colors;
                     prod.sizes = sizes;
@@ -11822,6 +12069,8 @@
                     soldCount,
                     category,
                     titleBadge: state.formTitleBadge ? { ...state.formTitleBadge } : null,
+                    flash_discount_percent: flashDiscountPercent,
+                    flash_end_time: flashEndTime,
                     status,
                     colors,
                     sizes,
