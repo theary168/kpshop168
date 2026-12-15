@@ -3394,12 +3394,21 @@
                             colors: Array.isArray(prod.colors) ? prod.colors : [],
                             sizes: Array.isArray(prod.sizes) ? prod.sizes : [],
                             status: normalizedStatus,
+                            titleBadge: (prod.titleBadge && prod.titleBadge.text) ? { text: String(prod.titleBadge.text), style: prod.titleBadge.style || 'pink' } : null,
+                            flash_discount_percent: Math.max(0, Math.min(99, Number(prod.flash_discount_percent || 0))),
+                            flash_end_time: String(prod.flash_end_time || ''),
                             [PRODUCT_SORT_META_KEY]: i
                         }),
-                        image_url: (prod.images && prod.images[0]) || ''
+                        image_url: (prod.images && prod.images[0]) || '',
+                        flash_discount_percent: Math.max(0, Math.min(99, Number(prod.flash_discount_percent || 0))),
+                        flash_end_time: prod.flash_end_time ? String(prod.flash_end_time) : null
                     };
 
-                    await supabaseClient.from('products').upsert(payload, { onConflict: 'id' });
+                    let { error } = await supabaseClient.from('products').upsert(payload, { onConflict: 'id' });
+                    if (error && /column|does not exist|schema cache|flash_/i.test(error.message || '')) {
+                        const { flash_discount_percent, flash_end_time, ...fallbackPayload } = payload;
+                        await supabaseClient.from('products').upsert(fallbackPayload, { onConflict: 'id' });
+                    }
                 }
             } catch (err) {
                 console.warn('persistProductOrderCloud error:', err);
@@ -3611,6 +3620,30 @@
                 }
             } catch (err) {
                 console.warn('upsertProductCloud error:', err);
+            }
+        }
+
+        async function updateProductStockOnlyCloud(product) {
+            if (!supabaseClient || !product) return;
+            try {
+                const nextStock = Math.max(0, Number(product.stock || 0));
+                const nextSold = getProductSoldCount(product);
+                let { error } = await supabaseClient
+                    .from('products')
+                    .update({ stock: nextStock, sold_count: nextSold })
+                    .eq('id', String(product.id));
+                if (error && /column|does not exist|schema cache|sold_count/i.test(error.message || '')) {
+                    const retryRes = await supabaseClient
+                        .from('products')
+                        .update({ stock: nextStock })
+                        .eq('id', String(product.id));
+                    error = retryRes.error;
+                }
+                if (error) {
+                    console.warn('updateProductStockOnlyCloud error:', error);
+                }
+            } catch (err) {
+                console.warn('updateProductStockOnlyCloud error:', err);
             }
         }
 
@@ -3851,6 +3884,9 @@
                                         text: String(parsed.titleBadge.text).trim(),
                                         style: parsed.titleBadge.style || 'pink'
                                     };
+                                } else if (parsed.sticker || parsed.promo_badge) {
+                                    const rawStk = String(parsed.sticker || parsed.promo_badge).trim();
+                                    if (rawStk) titleBadgeVal = { text: rawStk, style: 'pink' };
                                 }
                                 if (!flashDiscountVal && Number(parsed.flash_discount_percent || 0) > 0) {
                                     flashDiscountVal = Math.max(0, Math.min(99, Number(parsed.flash_discount_percent)));
@@ -3861,6 +3897,14 @@
                             }
                         } catch (_) {}
 
+                        if (!titleBadgeVal && (row.promo_badge || row.sticker || row.title_badge)) {
+                            const rawRowBadge = row.title_badge || row.promo_badge || row.sticker;
+                            if (typeof rawRowBadge === 'object' && rawRowBadge.text) {
+                                titleBadgeVal = { text: String(rawRowBadge.text).trim(), style: rawRowBadge.style || 'pink' };
+                            } else if (typeof rawRowBadge === 'string' && rawRowBadge.trim()) {
+                                titleBadgeVal = { text: rawRowBadge.trim(), style: 'pink' };
+                            }
+                        }
                         const existingLocal = state.products.find((lp) => String(lp.id) === String(row.id));
                         const resolvedStatus = normalizeProductStatus(
                             statusVal || (existingLocal && existingLocal.status),
@@ -11701,7 +11745,7 @@
             saveState(STORAGE_KEYS.PRODUCTS, state.products);
             renderAdminProductsList();
             renderProductsGrid();
-            await upsertProductCloud(prod);
+            await updateProductStockOnlyCloud(prod);
             if (actualChange !== 0) {
                 await persistStoreBrandingCloud();
             }
@@ -12581,7 +12625,7 @@
 
                 await upsertOrderCloud(createdOrder);
                 for (const prod of touchedProducts) {
-                    await upsertProductCloud(prod);
+                    await updateProductStockOnlyCloud(prod);
                 }
                 await persistStoreBrandingCloud();
                 notifyLowStockToTelegram(touchedProducts);
@@ -12919,7 +12963,7 @@
 
             await upsertOrderCloud(ord);
             for (const prod of touchedProducts) {
-                await upsertProductCloud(prod);
+                await updateProductStockOnlyCloud(prod);
             }
             if (touchedProducts.length > 0) {
                 await persistStoreBrandingCloud();
