@@ -3068,11 +3068,18 @@
                 : Number(localMatch.promoDiscount || 0);
             const discount = Number((bundleDiscount + promoDiscount).toFixed(2));
 
+            const deliveryFee = Number(
+                r.delivery_fee ??
+                (isMetaObj && (rawItems.delivery_fee ?? rawItems.shippingFee)) ??
+                localMatch.delivery_fee ??
+                localMatch.shippingFee ??
+                0
+            );
             const subtotal = (isMetaObj && rawItems.subtotal !== undefined) ? Number(rawItems.subtotal) : rawSubtotal;
             const rawDbTotal = Number(r.total || 0);
             const finalTotal = (isMetaObj && rawItems.total !== undefined)
                 ? Number(rawItems.total)
-                : Math.max(0, Number((subtotal - discount).toFixed(2)) || rawDbTotal);
+                : (rawDbTotal || Math.max(0, Number((subtotal - discount + deliveryFee).toFixed(2))));
 
             return {
                 id: r.id,
@@ -3090,7 +3097,8 @@
                 promoCode,
                 promoDiscount,
                 discount,
-                shippingFee: Number((isMetaObj && rawItems.shippingFee !== undefined) ? rawItems.shippingFee : (localMatch.shippingFee || 0)),
+                shippingFee: deliveryFee,
+                delivery_fee: deliveryFee,
                 created_by: String(r.created_by || (isMetaObj && rawItems.created_by) || localMatch.created_by || '').trim(),
                 stockRestocked: Boolean((isMetaObj && rawItems.stockRestocked !== undefined) ? rawItems.stockRestocked : (localMatch.stockRestocked || ['Cancelled', 'Refund'].includes(String(r.status || '').trim()))),
                 total: finalTotal
@@ -3798,7 +3806,8 @@
                     promoCode: order.promoCode || '',
                     promoDiscount: Number(order.promoDiscount || 0),
                     discount: Number(order.discount || 0),
-                    shippingFee: Number(order.shippingFee || 0),
+                    shippingFee: Number(order.delivery_fee ?? order.shippingFee ?? 0),
+                    delivery_fee: Number(order.delivery_fee ?? order.shippingFee ?? 0),
                     created_by: String(order.created_by || '').trim(),
                     stockRestocked: Boolean(order.stockRestocked),
                     items: order.items || []
@@ -8340,6 +8349,7 @@
 
             const bundleAmt = Number(order.bundleDiscount ?? order.discount ?? 0);
             const promoAmt = Number(order.promoDiscount || 0);
+            const deliveryFee = Number(order.delivery_fee ?? order.shippingFee ?? 0);
 
             document.getElementById('receiptBody').innerHTML = `
                 <div class="p-3 rounded-2xl bg-zinc-50 space-y-1">
@@ -8357,9 +8367,9 @@
                         <span>តម្លៃដើម៖</span>
                         <span>$${Number(order.subtotal).toFixed(2)}</span>
                     </div>
-                    <div class="flex justify-between text-emerald-600 font-bold">
+                    <div class="flex justify-between ${deliveryFee > 0 ? 'text-zinc-700' : 'text-emerald-600'} font-bold">
                         <span>ដឹកជញ្ជូន (ខេត្ត &amp; ភ្នំពេញ)៖</span>
-                        <span>FREE ($0.00)</span>
+                        <span>${deliveryFee > 0 ? `$${deliveryFee.toFixed(2)}` : 'FREE ($0.00)'}</span>
                     </div>
                     <div class="flex justify-between text-emerald-600">
                         <span>បញ្ចុះតម្លៃចំនួន៖</span>
@@ -8428,7 +8438,8 @@
             if (order.promoCode) {
                 lines.push(`កូដប្រូម៉ូសិន (${order.promoCode})៖ -$${promoAmt.toFixed(2)}`);
             }
-            lines.push(`ដឹកជញ្ជូន៖ FREE ($0.00)`);
+            const deliveryFee = Number(order.delivery_fee ?? order.shippingFee ?? 0);
+            lines.push(`ដឹកជញ្ជូន៖ ${deliveryFee > 0 ? `$${deliveryFee.toFixed(2)}` : 'FREE ($0.00)'}`);
             lines.push(`💰 សរុបត្រូវបង់៖ $${Number(order.total).toFixed(2)}`);
             lines.push(`------------------------`);
             lines.push(`🙏 អរគុណសម្រាប់ការគាំទ្រ Aura Decor!`);
@@ -8613,8 +8624,9 @@
 
             const bundleAmt = Number(order.bundleDiscount ?? order.discount ?? 0);
             const promoAmt = Number(order.promoDiscount || 0);
+            const deliveryAmt = Number(order.delivery_fee ?? order.shippingFee ?? 0);
             const hasPromo = Boolean(order.promoCode);
-            const totalsBoxH = hasPromo ? 154 : 122;
+            const totalsBoxH = (hasPromo ? 154 : 122) + (deliveryAmt > 0 ? 30 : 0);
 
             const headerH = 140;
             const totalContentHeight =
@@ -8826,6 +8838,16 @@
                 ctx.fillText(`កូដ (${order.promoCode}):`, totalsBoxX + 16, ty, totalsBoxW * 0.56);
                 ctx.textAlign = 'right';
                 ctx.fillText(`-$${promoAmt.toFixed(2)}`, totalsBoxX + totalsBoxW - 16, ty, totalsBoxW * 0.34);
+                ctx.textAlign = 'left';
+            }
+
+            if (deliveryAmt > 0) {
+                ty += 30;
+                ctx.fillStyle = '#0F172A';
+                ctx.font = `600 15px ${fontFamily}`;
+                ctx.fillText('ថ្លៃដឹកជញ្ជូន:', totalsBoxX + 16, ty, totalsBoxW * 0.56);
+                ctx.textAlign = 'right';
+                ctx.fillText(`$${deliveryAmt.toFixed(2)}`, totalsBoxX + totalsBoxW - 16, ty, totalsBoxW * 0.34);
                 ctx.textAlign = 'left';
             }
 
@@ -10280,7 +10302,7 @@
                             </div>
                         ` : ''}
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800/80 text-xs">
-                            <span class="text-zinc-400">ទូទាត់៖ <strong class="text-zinc-200">${escapeHtml(ord.paymentMethod)}</strong> • <span class="text-emerald-400 font-bold">ដឹកហ្វ្រី</span></span>
+                            <span class="text-zinc-400">ទូទាត់៖ <strong class="text-zinc-200">${escapeHtml(ord.paymentMethod)}</strong> • ${Number(ord.delivery_fee ?? ord.shippingFee ?? 0) > 0 ? `<span class="text-sky-300 font-bold">ដឹកជញ្ជូន $${Number(ord.delivery_fee ?? ord.shippingFee ?? 0).toFixed(2)}</span>` : '<span class="text-emerald-400 font-bold">ដឹកហ្វ្រី</span>'}</span>
                             <div class="flex items-center gap-2 sm:gap-3">
                                 <span class="text-sm font-extrabold text-gold-300">$${Number(ord.total).toFixed(2)}</span>
                                 <button type="button" onclick='openReceiptModal(${JSON.stringify(ord).replace(/'/g, "&#39;")})'
@@ -11634,7 +11656,7 @@
             setVal('ownerEditInvCustAddress', ord.customerAddress || '');
             setVal('ownerEditInvPayment', ord.paymentMethod || 'ABA / KHQR');
             setVal('ownerEditInvStatus', normalizeOrderStatusKey(ord.status) === 'Pending' && String(ord.status || '').toLowerCase() === 'refund' ? 'Refund' : (String(ord.status || '').trim().toLowerCase() === 'refund' ? 'Refund' : normalizeOrderStatusKey(ord.status)));
-            setVal('ownerEditInvShippingFee', Number(ord.shippingFee || 0));
+            setVal('ownerEditInvShippingFee', Number(ord.delivery_fee ?? ord.shippingFee ?? 0));
             setVal('ownerEditInvDiscount', Number(ord.discount || 0));
 
             const addSel = document.getElementById('ownerEditInvAddProdSelect');
@@ -11836,22 +11858,35 @@
                     promoDiscount: 0,
                     discount: nextDiscount,
                     shippingFee: nextShippingFee,
+                    delivery_fee: nextShippingFee,
                     created_by: String(ord.created_by || '').trim(),
                     stockRestocked: willBeRestocked,
                     items: nextItems
                 };
 
                 if (supabaseClient) {
-                    const { error: orderUpdateErr } = await supabaseClient
+                    const baseUpdatePayload = {
+                        customer_name: customerName,
+                        customer_phone: customerPhone,
+                        items: updatedMeta,
+                        total: total,
+                        status: newStatus
+                    };
+                    let { error: orderUpdateErr } = await supabaseClient
                         .from('orders')
                         .update({
-                            customer_name: customerName,
-                            customer_phone: customerPhone,
-                            items: updatedMeta,
-                            total: total,
-                            status: newStatus
+                            ...baseUpdatePayload,
+                            delivery_fee: nextShippingFee
                         })
                         .eq('id', String(ord.id));
+
+                    if (orderUpdateErr && String(orderUpdateErr.message || '').toLowerCase().includes('delivery_fee')) {
+                        const fallbackRes = await supabaseClient
+                            .from('orders')
+                            .update(baseUpdatePayload)
+                            .eq('id', String(ord.id));
+                        orderUpdateErr = fallbackRes.error;
+                    }
 
                     if (orderUpdateErr) {
                         alert(orderUpdateErr.message || 'មិនអាចរក្សាទុកការកែប្រែវិក្កយបត្របានទេ!');
@@ -11881,6 +11916,7 @@
                 ord.promoDiscount = 0;
                 ord.discount = nextDiscount;
                 ord.shippingFee = nextShippingFee;
+                ord.delivery_fee = nextShippingFee;
                 ord.total = total;
                 ord.adminNote = nextAdminNote;
 
@@ -13947,6 +13983,7 @@
                                 <ul class="list-disc list-inside text-zinc-300 space-y-1">${itemsHtml}</ul>
                                 <p class="pt-1 font-extrabold text-gold-300">
                                     សរុប៖ $${Number(ord.total).toFixed(2)}
+                                    ${Number(ord.delivery_fee ?? ord.shippingFee ?? 0) > 0 ? `<span class="text-[11px] font-bold text-sky-300 ml-1">(ដឹក +$${Number(ord.delivery_fee ?? ord.shippingFee ?? 0).toFixed(2)})</span>` : ''}
                                     ${ord.promoCode ? `<span class="text-[11px] font-bold text-amber-300 ml-1">[Code: ${escapeHtml(ord.promoCode)}]</span>` : ''}
                                 </p>
                             </div>
