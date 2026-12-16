@@ -1946,7 +1946,7 @@
                               class="w-full px-3.5 py-2 rounded-xl bg-surface border border-zinc-700 text-xs sm:text-sm text-white focus:outline-none focus:border-gold-400"></textarea>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-zinc-300 mb-1">វិធីទូទាត់ប្រាក់</label>
                         <select id="adminInvPayment"
@@ -1970,6 +1970,12 @@
                     <div>
                         <label class="block text-xs font-bold text-zinc-300 mb-1">បញ្ចុះតម្លៃបន្ថែម ($ USD)</label>
                         <input id="adminInvExtraDiscount" type="number" step="0.01" min="0" value="0"
+                               oninput="renderAdminInvTotals()"
+                               class="w-full px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-300 mb-1">🚚 ថ្លៃដឹកជញ្ជូន (Delivery Fee $)</label>
+                        <input id="adminInvDeliveryFee" type="number" step="0.5" min="0" value="0"
                                oninput="renderAdminInvTotals()"
                                class="w-full px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
                     </div>
@@ -2001,6 +2007,10 @@
                     <div class="flex justify-between text-amber-300">
                         <span>បញ្ចុះតម្លៃបន្ថែម:</span>
                         <span id="adminInvExtraDiscountDisplay" class="font-bold">-$0.00</span>
+                    </div>
+                    <div class="flex justify-between text-sky-300">
+                        <span>ថ្លៃដឹកជញ្ជូន (Delivery Fee):</span>
+                        <span id="adminInvDeliveryFeeDisplay" class="font-bold">$0.00</span>
                     </div>
                     <div class="flex justify-between text-sm font-extrabold text-gold-300 pt-1.5 border-t border-zinc-800">
                         <span>សរុបត្រូវបង់:</span>
@@ -3820,13 +3830,18 @@
                     total: Number(order.total || 0),
                     status: order.status || 'To Ship'
                 };
-                const payloadWithStaff = {
+                const delivFee = Number(order.delivery_fee ?? order.shippingFee ?? 0);
+                const payloadWithExtras = {
                     ...payload,
-                    created_by: String(order.created_by || '').trim()
+                    created_by: String(order.created_by || '').trim(),
+                    delivery_fee: delivFee
                 };
-                const { error: upErr } = await supabaseClient.from('orders').upsert(payloadWithStaff, { onConflict: 'id' });
-                if (upErr && String(upErr.message || '').toLowerCase().includes('created_by')) {
-                    await supabaseClient.from('orders').upsert(payload, { onConflict: 'id' });
+                const { error: upErr } = await supabaseClient.from('orders').upsert(payloadWithExtras, { onConflict: 'id' });
+                if (upErr) {
+                    const msg = String(upErr.message || '').toLowerCase();
+                    if (msg.includes('created_by') || msg.includes('delivery_fee')) {
+                        await supabaseClient.from('orders').upsert(payload, { onConflict: 'id' });
+                    }
                 }
             } catch (err) {
                 console.warn('upsertOrderCloud error:', err);
@@ -13676,19 +13691,22 @@
             const afterBundle = Math.max(0, subtotal - bundleDiscount);
             const rawExtra = Math.max(0, Number(document.getElementById('adminInvExtraDiscount')?.value || 0));
             const extraDiscount = Math.min(afterBundle, rawExtra);
-            const total = Math.max(0, Number((afterBundle - extraDiscount).toFixed(2)));
-            return { totalQty, subtotal, bundleDiscount, extraDiscount, total };
+            const deliveryFee = Math.max(0, Number(document.getElementById('adminInvDeliveryFee')?.value || 0));
+            const total = Math.max(0, Number((afterBundle - extraDiscount + deliveryFee).toFixed(2)));
+            return { totalQty, subtotal, bundleDiscount, extraDiscount, deliveryFee, total };
         }
 
         function renderAdminInvTotals() {
-            const { subtotal, bundleDiscount, extraDiscount, total } = computeAdminInvTotals();
+            const { subtotal, bundleDiscount, extraDiscount, deliveryFee, total } = computeAdminInvTotals();
             const subEl = document.getElementById('adminInvSubtotal');
             const bunEl = document.getElementById('adminInvBundleDiscount');
             const extEl = document.getElementById('adminInvExtraDiscountDisplay');
+            const delivEl = document.getElementById('adminInvDeliveryFeeDisplay');
             const totEl = document.getElementById('adminInvTotal');
             if (subEl) subEl.textContent = `$${subtotal.toFixed(2)}`;
             if (bunEl) bunEl.textContent = `-$${bundleDiscount.toFixed(2)}`;
             if (extEl) extEl.textContent = `-$${extraDiscount.toFixed(2)}`;
+            if (delivEl) delivEl.textContent = `$${deliveryFee.toFixed(2)}`;
             if (totEl) totEl.textContent = `$${total.toFixed(2)}`;
         }
 
@@ -13736,7 +13754,7 @@
             }
 
             try {
-                const { subtotal, bundleDiscount, extraDiscount, total } = computeAdminInvTotals();
+                const { subtotal, bundleDiscount, extraDiscount, deliveryFee, total } = computeAdminInvTotals();
                 const discount = Number((bundleDiscount + extraDiscount).toFixed(2));
                 const orderId = 'ORD-' + Date.now().toString().slice(-6);
                 const createdAt = new Date().toLocaleString('km-KH');
@@ -13774,7 +13792,8 @@
                     promoCode: extraDiscount > 0 ? 'ADMIN-DISC' : '',
                     promoDiscount: extraDiscount,
                     discount,
-                    shippingFee: 0,
+                    shippingFee: deliveryFee,
+                    delivery_fee: deliveryFee,
                     total
                 };
 
