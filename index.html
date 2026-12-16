@@ -8364,7 +8364,7 @@
                 </div>
                 <div class="space-y-1 pt-2">
                     <div class="flex justify-between text-zinc-500">
-                        <span>តម្លៃដើម៖</span>
+                        <span>តម្លៃទំនិញសរុប៖</span>
                         <span>$${Number(order.subtotal).toFixed(2)}</span>
                     </div>
                     <div class="flex justify-between ${deliveryFee > 0 ? 'text-zinc-700' : 'text-emerald-600'} font-bold">
@@ -8388,7 +8388,7 @@
                 </div>
                 <div class="pt-2.5 mt-1 border-t border-dashed border-zinc-200 text-center space-y-0.5 text-[11px] text-zinc-500">
                     <p class="font-bold text-zinc-700">អរគុណសម្រាប់ការគាំទ្រហាង Aura Decor 🙏</p>
-                    <p>ទំនាក់ទំនងហាង៖ <span class="font-semibold text-zinc-700">096 221 3223</span> • ដឹកហ្វ្រី ២៥ ខេត្ត-ក្រុង</p>
+                    <p>ទំនាក់ទំនងហាង៖ <span class="font-semibold text-zinc-700">096 221 3223</span>${deliveryFee > 0 ? '' : ' • ដឹកហ្វ្រី ២៥ ខេត្ត-ក្រុង'}</p>
                 </div>
             `;
 
@@ -8433,7 +8433,7 @@
                 lines.push(`• ${skuPrefix}${it.name}${varSuffix} x${it.qty} = $${(Number(it.price) * Number(it.qty)).toFixed(2)}`);
             });
             lines.push(`------------------------`);
-            lines.push(`តម្លៃដើម៖ $${Number(order.subtotal).toFixed(2)}`);
+            lines.push(`តម្លៃទំនិញសរុប៖ $${Number(order.subtotal).toFixed(2)}`);
             lines.push(`បញ្ចុះតម្លៃចំនួន៖ -$${bundleAmt.toFixed(2)}`);
             if (order.promoCode) {
                 lines.push(`កូដប្រូម៉ូសិន (${order.promoCode})៖ -$${promoAmt.toFixed(2)}`);
@@ -8616,7 +8616,7 @@
             const footerNoteMaxW = innerW - 56;
             const footerNoteLines = wrapCanvasText(
                 measureCtx,
-                'ទំនាក់ទំនងហាង៖ 096 221 3223 • ពិនិត្យទំនិញមុនទូទាត់ • ដឹកហ្វ្រី ២៥ ខេត្ត-ក្រុង',
+                `ទំនាក់ទំនងហាង៖ 096 221 3223 • ពិនិត្យទំនិញមុនទូទាត់${Number(order.delivery_fee ?? order.shippingFee ?? 0) > 0 ? '' : ' • ដឹកហ្វ្រី ២៥ ខេត្ត-ក្រុង'}`,
                 footerNoteMaxW,
                 footerFont
             );
@@ -8818,7 +8818,7 @@
             let ty = y + 30;
             ctx.fillStyle = '#475569';
             ctx.font = `600 15px ${fontFamily}`;
-            ctx.fillText('តម្លៃដើមសរុប:', totalsBoxX + 16, ty, totalsBoxW * 0.56);
+            ctx.fillText('តម្លៃទំនិញសរុប:', totalsBoxX + 16, ty, totalsBoxW * 0.56);
             ctx.textAlign = 'right';
             ctx.fillStyle = '#0F172A';
             ctx.fillText(`$${Number(order.subtotal || 0).toFixed(2)}`, totalsBoxX + totalsBoxW - 16, ty, totalsBoxW * 0.34);
