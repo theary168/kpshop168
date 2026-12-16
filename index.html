@@ -2193,6 +2193,29 @@
         </div>
     </div>
 
+    <!-- TRANSFER DELIVERY NOTE MODAL (PRINTABLE) -->
+    <div id="transferDeliveryNoteModal" onclick="if(event.target === this) closeTransferDeliveryNoteModal()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white text-zinc-900 rounded-3xl max-w-xl w-full p-5 sm:p-7 space-y-4 my-auto shadow-2xl border border-zinc-200">
+            <div class="flex items-center justify-between border-b border-zinc-200 pb-3">
+                <h3 class="text-sm sm:text-base font-extrabold text-zinc-900">📄 ប័ណ្ណផ្ទេរស្តុករវាងសាខា (Transfer Delivery Note)</h3>
+                <button type="button" onclick="closeTransferDeliveryNoteModal()" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-600">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="transferDeliveryNoteBody" class="bg-white text-zinc-900 rounded-2xl border border-zinc-200 p-4 sm:p-5 space-y-4">
+                <!-- Populated dynamically -->
+            </div>
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-zinc-200">
+                <button type="button" onclick="closeTransferDeliveryNoteModal()" class="px-4 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-bold">
+                    បិទ (Close)
+                </button>
+                <button type="button" onclick="printTransferDeliveryNote()" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition">
+                    <span>🖨️ Print / រក្សាទុកប័ណ្ណ</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ADMIN LOGIN MODAL (EMAIL + PASSWORD) -->
     <div id="adminGateModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-charcoal border border-gold-500/30 rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
@@ -11326,11 +11349,27 @@
                         </div>
                         <div class="flex items-center gap-3 shrink-0">
                             <div class="text-right text-xs">
-                                <span class="text-zinc-400">ស្តុក៖</span>
-                                <span class="font-bold text-zinc-300">${Number(log.previousStock || 0)}</span>
-                                <i class="fa-solid fa-arrow-right text-[10px] text-zinc-500 mx-1"></i>
-                                <span class="font-extrabold text-white">${Number(log.newStock || 0)}</span>
+                                ${(() => {
+                                    let prevDisp = Number(log.previousStock || 0);
+                                    let newDisp = Number(log.newStock || 0);
+                                    if (isTransfer && prevDisp === 0 && newDisp === 0) {
+                                        const matchedProd = (state.products || []).find((pr) => (
+                                            (log.productId && String(pr.id) === String(log.productId)) ||
+                                            (log.sku && String(pr.sku || '') === String(log.sku))
+                                        ));
+                                        const fallbackStock = matchedProd ? Number(matchedProd.stock || 0) : 0;
+                                        prevDisp = fallbackStock;
+                                        newDisp = fallbackStock;
+                                    }
+                                    return `
+                                        <span class="text-zinc-400">${isTransfer ? 'ស្តុកសរុប៖' : 'ស្តុក៖'}</span>
+                                        <span class="font-bold text-zinc-300">${prevDisp}</span>
+                                        <i class="fa-solid fa-arrow-right text-[10px] text-zinc-500 mx-1"></i>
+                                        <span class="font-extrabold text-white">${newDisp}</span>
+                                    `;
+                                })()}
                             </div>
+                            ${isTransfer ? `<button type="button" onclick="openTransferDeliveryNoteFromLog('${escapeAttr(log.id)}')" class="px-2.5 py-1 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-300 text-[11px] font-extrabold whitespace-nowrap transition">📄 ប័ណ្ណផ្ទេរ</button>` : ''}
                             <span class="min-w-[44px] text-center px-2.5 py-1 rounded-xl border text-xs font-extrabold ${badgeCls}">
                                 ${chText}
                             </span>
@@ -13264,6 +13303,8 @@
                     action: 'Transfer',
                     qty_change: Number(qty),
                     quantity: Number(qty),
+                    previous_stock: Number(prod.stock || 0),
+                    new_stock: Number(prod.stock || 0),
                     remain_stock: Number(prod.stock || 0),
                     note: transferNote,
                     created_by: session?.user?.email || 'Admin'
@@ -13282,12 +13323,160 @@
 
                 closeStockTransferModal();
                 showToast(`ផ្ទេរស្តុក៖ ${fromBranch} ➔ ${toBranch} (${qty} គ្រឿង)`);
+                const now = new Date();
+                const trfId = `TRF-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getTime()).slice(-4)}`;
+                openTransferDeliveryNoteModal({
+                    transferId: trfId,
+                    dateTime: now.toLocaleString('km-KH'),
+                    transferredBy: session?.user?.email || 'Admin',
+                    fromBranch,
+                    toBranch,
+                    sku: prod.sku || '',
+                    productName: prod.name || '',
+                    shelfLocation: prod.shelf_location || '-',
+                    qty
+                });
             } finally {
                 if (btn) {
                     btn.disabled = false;
                     btn.innerHTML = origHtml;
                 }
             }
+        }
+
+        function openTransferDeliveryNoteModal(info) {
+            const body = document.getElementById('transferDeliveryNoteBody');
+            if (!body) return;
+            const trfId = String(info?.transferId || `TRF-${Date.now().toString().slice(-6)}`);
+            const dateTime = String(info?.dateTime || new Date().toLocaleString('km-KH'));
+            const transferredBy = String(info?.transferredBy || 'Admin');
+            const fromBranch = String(info?.fromBranch || '-');
+            const toBranch = String(info?.toBranch || '-');
+            const sku = String(info?.sku || '-');
+            const productName = String(info?.productName || '-');
+            const shelfLocation = String(info?.shelfLocation || '-');
+            const qty = Math.max(0, Number(info?.qty || 0));
+
+            body.innerHTML = `
+                <div class="text-center border-b border-dashed border-zinc-300 pb-3 space-y-1">
+                    <div class="text-lg font-black tracking-wider text-zinc-900">AURA DECOR</div>
+                    <div class="text-xs font-extrabold uppercase tracking-wide text-sky-700">ប័ណ្ណផ្ទេរស្តុករវាងសាខា / Transfer Delivery Note</div>
+                    <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-zinc-600 pt-1">
+                        <span>លេខប័ណ្ណ (Transfer ID): <strong class="font-mono text-zinc-900">${escapeHtml(trfId)}</strong></span>
+                        <span>ថ្ងៃខែ/ម៉ោង: <strong class="text-zinc-900">${escapeHtml(dateTime)}</strong></span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs bg-zinc-50 border border-zinc-200 rounded-2xl p-3">
+                    <div>
+                        <div class="text-[11px] text-zinc-500 font-bold">អ្នកផ្ទេរចេញ (Transferred By)</div>
+                        <div class="font-extrabold text-zinc-900 break-all">${escapeHtml(transferredBy)}</div>
+                    </div>
+                    <div>
+                        <div class="text-[11px] text-zinc-500 font-bold">ទិសដៅផ្ទេរ (Route)</div>
+                        <div class="font-extrabold text-sky-700">${escapeHtml(fromBranch)} ➔ ${escapeHtml(toBranch)}</div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto rounded-2xl border border-zinc-200">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-zinc-100 text-zinc-700 border-b border-zinc-200">
+                                <th class="py-2 px-3 font-extrabold">SKU</th>
+                                <th class="py-2 px-3 font-extrabold">ឈ្មោះទំនិញ (Product)</th>
+                                <th class="py-2 px-3 font-extrabold">ទីតាំងធ្នើរ</th>
+                                <th class="py-2 px-3 font-extrabold text-right">ចំនួនផ្ទេរ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="py-2.5 px-3 font-mono font-bold text-zinc-800 whitespace-nowrap">${escapeHtml(sku || '-')}</td>
+                                <td class="py-2.5 px-3 font-bold text-zinc-900">${escapeHtml(productName)}</td>
+                                <td class="py-2.5 px-3 text-zinc-700 whitespace-nowrap">${escapeHtml(shelfLocation || '-')}</td>
+                                <td class="py-2.5 px-3 text-right font-extrabold text-sky-700 whitespace-nowrap">${qty} គ្រឿង</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5 pt-2 text-center">
+                    <div class="border border-zinc-300 rounded-xl p-2.5 flex flex-col justify-between min-h-[82px]">
+                        <div class="text-[10px] font-extrabold text-zinc-700">អ្នកបញ្ចេញស្តុក (Sender)</div>
+                        <div class="border-t border-dotted border-zinc-400 pt-1 text-[10px] text-zinc-400">ហត្ថលេខា &amp; ថ្ងៃខែ</div>
+                    </div>
+                    <div class="border border-zinc-300 rounded-xl p-2.5 flex flex-col justify-between min-h-[82px]">
+                        <div class="text-[10px] font-extrabold text-zinc-700">អ្នកដឹកជញ្ជូន (Driver)</div>
+                        <div class="border-t border-dotted border-zinc-400 pt-1 text-[10px] text-zinc-400">ហត្ថលេខា &amp; ថ្ងៃខែ</div>
+                    </div>
+                    <div class="border border-zinc-300 rounded-xl p-2.5 flex flex-col justify-between min-h-[82px]">
+                        <div class="text-[10px] font-extrabold text-zinc-700">អ្នករាប់ទទួលនៅសាខា (Receiver)</div>
+                        <div class="border-t border-dotted border-zinc-400 pt-1 text-[10px] text-zinc-400">ហត្ថលេខា &amp; ថ្ងៃខែ</div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('transferDeliveryNoteModal')?.classList.remove('hidden');
+        }
+
+        function closeTransferDeliveryNoteModal() {
+            document.getElementById('transferDeliveryNoteModal')?.classList.add('hidden');
+        }
+
+        function openTransferDeliveryNoteFromLog(logId) {
+            const log = (state.stockLogs || []).find((l) => String(l.id) === String(logId));
+            if (!log) return;
+            const noteText = String(log.note || log.reason || '');
+            const match = noteText.match(/ផ្ទេរស្តុក[៖:]\s*(.+?)\s*(?:➔|->|→)\s*(.+?)\s*\((\d+)/);
+            const fromBranch = match ? match[1].trim() : '-';
+            const toBranch = match ? match[2].trim() : '-';
+            const parsedQty = match && match[3] ? Number(match[3]) : Math.abs(Number(log.change || 0));
+            const prod = (state.products || []).find((pr) => (
+                (log.productId && String(pr.id) === String(log.productId)) ||
+                (log.sku && String(pr.sku || '') === String(log.sku))
+            ));
+            const idPart = String(log.id || '').replace(/[^a-zA-Z0-9]/g, '').slice(-6).toUpperCase() || Date.now().toString().slice(-6);
+            openTransferDeliveryNoteModal({
+                transferId: `TRF-${idPart}`,
+                dateTime: log.createdAt || '',
+                transferredBy: log.actor || 'Admin',
+                fromBranch,
+                toBranch,
+                sku: log.sku || prod?.sku || '-',
+                productName: log.productName || prod?.name || '-',
+                shelfLocation: prod?.shelf_location || '-',
+                qty: parsedQty
+            });
+        }
+
+        function printTransferDeliveryNote() {
+            const body = document.getElementById('transferDeliveryNoteBody');
+            if (!body) return;
+            const printWin = window.open('', '_blank', 'width=820,height=920');
+            if (!printWin) {
+                window.print();
+                return;
+            }
+            printWin.document.write(`<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<title>Transfer Delivery Note - AURA DECOR</title>
+<script src="https://cdn.tailwindcss.com"><\/script>
+<style>
+  @page { size: A5 landscape; margin: 10mm; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: #fff; color: #18181b; padding: 16px; }
+</style>
+</head>
+<body>
+  <div class="max-w-2xl mx-auto border border-zinc-300 rounded-2xl p-5 space-y-4">
+    ${body.innerHTML}
+  </div>
+  <script>
+    window.onload = function() { setTimeout(function() { window.print(); }, 350); };
+  <\/script>
+</body>
+</html>`);
+            printWin.document.close();
         }
 
         async function adjustStock(productId, delta) {
