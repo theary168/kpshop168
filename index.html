@@ -2054,6 +2054,89 @@
         </div>
     </div>
 
+    <!-- OWNER EDIT INVOICE MODAL -->
+    <div id="ownerEditInvoiceModal" onclick="if(event.target === this) closeOwnerEditInvoiceModal()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="bg-charcoal border border-gold-500/40 rounded-3xl max-w-2xl w-full p-5 sm:p-6 space-y-4 my-auto shadow-2xl">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <div>
+                    <h3 class="text-base font-extrabold text-gold-300">✏️ កែវិក្កយបត្រ (Edit Invoice — Owner Only)</h3>
+                    <p id="ownerEditInvSubtitle" class="text-xs text-zinc-400"></p>
+                </div>
+                <button type="button" onclick="closeOwnerEditInvoiceModal()" class="w-8 h-8 rounded-full bg-surface hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="saveOwnerEditInvoice(event)" class="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                    <div>
+                        <label class="block text-[11px] font-bold text-zinc-400 mb-1">ឈ្មោះអតិថិជន *</label>
+                        <input id="ownerEditInvCustName" type="text" required class="w-full px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-white focus:outline-none focus:border-gold-400">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-zinc-400 mb-1">លេខទូរស័ព្ទ *</label>
+                        <input id="ownerEditInvCustPhone" type="text" required class="w-full px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-white focus:outline-none focus:border-gold-400">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-[11px] font-bold text-zinc-400 mb-1">ទីតាំងដឹកជញ្ជូន *</label>
+                        <input id="ownerEditInvCustAddress" type="text" required class="w-full px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-white focus:outline-none focus:border-gold-400">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-zinc-400 mb-1">វិធីទូទាត់</label>
+                        <input id="ownerEditInvPayment" type="text" class="w-full px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-white focus:outline-none focus:border-gold-400">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-zinc-400 mb-1">ស្ថានភាព</label>
+                        <select id="ownerEditInvStatus" class="w-full px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-gold-300 font-bold focus:outline-none focus:border-gold-400">
+                            <option value="Pending">រង់ចាំបញ្ជាក់ (Pending)</option>
+                            <option value="To Ship">រៀបចំឥវ៉ាន់ (To Ship)</option>
+                            <option value="To Receive">កំពុងដឹកជញ្ជូន (To Receive)</option>
+                            <option value="Completed">បានទទួលជោគជ័យ (Completed)</option>
+                            <option value="Cancelled">បានបោះបង់ (Cancelled)</option>
+                            <option value="Refund">បង្វិលប្រាក់ (Refund)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-2 pt-2 border-t border-zinc-800">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label class="text-xs font-extrabold text-gold-300">បញ្ជីទំនិញក្នុងវិក្កយបត្រ</label>
+                        <div class="flex items-center gap-1.5 w-full sm:w-auto">
+                            <select id="ownerEditInvAddProdSelect" class="flex-1 sm:w-64 px-2.5 py-1.5 rounded-xl bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400"></select>
+                            <button type="button" onclick="addOwnerEditInvItem()" class="px-3 py-1.5 rounded-xl bg-gold-500/20 hover:bg-gold-500/30 border border-gold-400/40 text-gold-300 text-xs font-extrabold shrink-0 transition">
+                                ➕ បន្ថែម
+                            </button>
+                        </div>
+                    </div>
+                    <div id="ownerEditInvItemsList" class="space-y-2"></div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-zinc-800 text-xs">
+                    <div>
+                        <label class="block text-[11px] font-bold text-zinc-400 mb-1">ថ្លៃដឹកជញ្ជូន (Delivery Fee $)</label>
+                        <input id="ownerEditInvShippingFee" type="number" step="0.01" min="0" value="0" oninput="recalcOwnerEditInvSummary()"
+                               class="w-full px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-white font-bold focus:outline-none focus:border-gold-400">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-zinc-400 mb-1">បញ្ចុះតម្លៃសរុប (Discount $)</label>
+                        <input id="ownerEditInvDiscount" type="number" step="0.01" min="0" value="0" oninput="recalcOwnerEditInvSummary()"
+                               class="w-full px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-amber-300 font-bold focus:outline-none focus:border-gold-400">
+                    </div>
+                </div>
+
+                <div id="ownerEditInvSummaryBar" class="p-3.5 rounded-2xl bg-surface/90 border border-gold-500/30 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-zinc-800">
+                    <button type="button" onclick="closeOwnerEditInvoiceModal()" class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold">
+                        បោះបង់
+                    </button>
+                    <button id="ownerEditInvSaveBtn" type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold shadow-lg shadow-gold-500/20 transition">
+                        <i class="fa-solid fa-check mr-1"></i> រក្សាទុកការកែប្រែ
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- ADMIN LOGIN MODAL (EMAIL + PASSWORD) -->
     <div id="adminGateModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-charcoal border border-gold-500/30 rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
@@ -3007,7 +3090,7 @@
                 promoCode,
                 promoDiscount,
                 discount,
-                shippingFee: 0,
+                shippingFee: Number((isMetaObj && rawItems.shippingFee !== undefined) ? rawItems.shippingFee : (localMatch.shippingFee || 0)),
                 created_by: String(r.created_by || (isMetaObj && rawItems.created_by) || localMatch.created_by || '').trim(),
                 stockRestocked: Boolean((isMetaObj && rawItems.stockRestocked !== undefined) ? rawItems.stockRestocked : (localMatch.stockRestocked || ['Cancelled', 'Refund'].includes(String(r.status || '').trim()))),
                 total: finalTotal
@@ -11502,6 +11585,12 @@
                             ${orderProfit < 0 ? '-' : ''}$${Math.abs(orderProfit).toFixed(2)}
                         </strong>
                     </div>
+                    ${state.adminRole === 'owner' ? `
+                        <button type="button" onclick="openOwnerEditInvoiceModal('${escapeAttr(ord.id)}')"
+                                class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold flex items-center gap-1 shadow-sm transition">
+                            <span>✏️ កែវិក្កយបត្រ</span>
+                        </button>
+                    ` : ''}
                 </div>
             `;
 
@@ -11510,6 +11599,322 @@
 
         function closeOwnerProfitOrderDetailModal() {
             document.getElementById('ownerProfitOrderDetailModal')?.classList.add('hidden');
+        }
+
+        let ownerEditingOrderId = null;
+        let ownerEditInvoiceDraftItems = [];
+
+        function openOwnerEditInvoiceModal(orderId) {
+            if (state.adminRole !== 'owner') {
+                showToast('មុខងារនេះសម្រាប់តែ Owner ប៉ុណ្ណោះ!');
+                return;
+            }
+            const ord = (state.orders || []).find((o) => String(o.id) === String(orderId));
+            if (!ord) {
+                showToast('រកមិនឃើញវិក្កយបត្រនេះទេ');
+                return;
+            }
+            ownerEditingOrderId = String(ord.id);
+            ownerEditInvoiceDraftItems = (ord.items || []).map((it) => ({
+                productId: String(it.productId || it.product_id || it.id || ''),
+                name: String(it.name || 'ទំនិញ'),
+                sku: String(it.sku || ''),
+                price: Math.max(0, Number(it.price || 0)),
+                qty: Math.max(1, Number(it.qty ?? it.quantity ?? 1)),
+                selectedColor: it.selectedColor || '',
+                selectedSize: it.selectedSize || '',
+                image_url: it.image_url || it.image || ''
+            }));
+
+            const subEl = document.getElementById('ownerEditInvSubtitle');
+            if (subEl) subEl.textContent = `${ord.id} • ${ord.createdAt || ''}`;
+            const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+            setVal('ownerEditInvCustName', ord.customerName || '');
+            setVal('ownerEditInvCustPhone', ord.customerPhone || '');
+            setVal('ownerEditInvCustAddress', ord.customerAddress || '');
+            setVal('ownerEditInvPayment', ord.paymentMethod || 'ABA / KHQR');
+            setVal('ownerEditInvStatus', normalizeOrderStatusKey(ord.status) === 'Pending' && String(ord.status || '').toLowerCase() === 'refund' ? 'Refund' : (String(ord.status || '').trim().toLowerCase() === 'refund' ? 'Refund' : normalizeOrderStatusKey(ord.status)));
+            setVal('ownerEditInvShippingFee', Number(ord.shippingFee || 0));
+            setVal('ownerEditInvDiscount', Number(ord.discount || 0));
+
+            const addSel = document.getElementById('ownerEditInvAddProdSelect');
+            if (addSel) {
+                const prods = (state.products || []).filter((p) => p && p.id !== STORE_CONFIG_ROW_ID);
+                addSel.innerHTML = prods.map((p) => {
+                    const skuTag = p.sku ? `[${p.sku}] ` : '';
+                    return `<option value="${escapeAttr(p.id)}">${escapeHtml(skuTag + p.name)} — $${Number(p.price || 0).toFixed(2)} (ស្តុក: ${Number(p.stock || 0)})</option>`;
+                }).join('');
+            }
+
+            renderOwnerEditInvItemsList();
+            recalcOwnerEditInvSummary();
+            document.getElementById('ownerEditInvoiceModal')?.classList.remove('hidden');
+        }
+
+        function closeOwnerEditInvoiceModal() {
+            document.getElementById('ownerEditInvoiceModal')?.classList.add('hidden');
+            ownerEditingOrderId = null;
+            ownerEditInvoiceDraftItems = [];
+        }
+
+        function renderOwnerEditInvItemsList() {
+            const listEl = document.getElementById('ownerEditInvItemsList');
+            if (!listEl) return;
+            if (ownerEditInvoiceDraftItems.length === 0) {
+                listEl.innerHTML = '<p class="text-xs text-rose-400 text-center py-3 bg-surface/60 rounded-xl border border-rose-500/30">សូមបន្ថែមទំនិញយ៉ាងតិច ១ មុខ!</p>';
+                return;
+            }
+            listEl.innerHTML = ownerEditInvoiceDraftItems.map((it, idx) => {
+                const prodMatch = (state.products || []).find((p) => String(p.id) === String(it.productId));
+                const thumb = it.image_url || (prodMatch && (prodMatch.image_url || prodMatch.image)) || 'https://placehold.co/60x60/1c1c24/e5be52?text=Aura';
+                const lineTotal = (Number(it.price || 0) * Number(it.qty || 1)).toFixed(2);
+                return `
+                    <div class="p-2.5 rounded-2xl bg-surface/80 border border-zinc-800 flex flex-wrap sm:flex-nowrap items-center gap-2.5 text-xs">
+                        <img src="${escapeAttr(thumb)}" alt="${escapeAttr(it.name)}" class="w-10 h-10 rounded-xl object-cover border border-zinc-700 shrink-0 bg-zinc-900">
+                        <div class="flex-1 min-w-[140px]">
+                            <p class="font-extrabold text-white truncate">${escapeHtml(it.name)}</p>
+                            ${it.sku ? `<p class="text-[10px] text-zinc-400 font-mono">${escapeHtml(it.sku)}</p>` : ''}
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <label class="text-[10px] text-zinc-400">តម្លៃ($)</label>
+                            <input type="number" step="0.01" min="0" value="${Number(it.price || 0)}"
+                                   oninput="updateOwnerEditInvItemField(${idx}, 'price', this.value)"
+                                   class="w-20 px-2 py-1 rounded-lg bg-charcoal border border-zinc-700 text-xs font-bold text-gold-300 focus:outline-none focus:border-gold-400">
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <label class="text-[10px] text-zinc-400">ចំនួន</label>
+                            <input type="number" min="1" value="${Math.max(1, Number(it.qty || 1))}"
+                                   oninput="updateOwnerEditInvItemField(${idx}, 'qty', this.value)"
+                                   class="w-16 px-2 py-1 rounded-lg bg-charcoal border border-zinc-700 text-xs font-bold text-white focus:outline-none focus:border-gold-400">
+                        </div>
+                        <span id="ownerEditInvLineTotal-${idx}" class="w-16 text-right font-extrabold text-emerald-400 shrink-0">$${lineTotal}</span>
+                        <button type="button" onclick="removeOwnerEditInvItem(${idx})" title="ដកទំនិញ"
+                                class="px-2 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900 border border-rose-500/30 text-rose-300 text-[11px] shrink-0">
+                            🗑️
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateOwnerEditInvItemField(idx, field, val) {
+            const item = ownerEditInvoiceDraftItems[idx];
+            if (!item) return;
+            if (field === 'price') item.price = Math.max(0, Number(val || 0));
+            if (field === 'qty') item.qty = Math.max(1, parseInt(val || '1', 10) || 1);
+            const ltEl = document.getElementById(`ownerEditInvLineTotal-${idx}`);
+            if (ltEl) ltEl.textContent = `$${(Number(item.price || 0) * Number(item.qty || 1)).toFixed(2)}`;
+            recalcOwnerEditInvSummary();
+        }
+
+        function removeOwnerEditInvItem(idx) {
+            ownerEditInvoiceDraftItems.splice(idx, 1);
+            renderOwnerEditInvItemsList();
+            recalcOwnerEditInvSummary();
+        }
+
+        function addOwnerEditInvItem() {
+            const sel = document.getElementById('ownerEditInvAddProdSelect');
+            const pid = sel ? String(sel.value || '') : '';
+            const prod = (state.products || []).find((p) => String(p.id) === pid);
+            if (!prod) return;
+            const existing = ownerEditInvoiceDraftItems.find((it) => String(it.productId) === pid);
+            if (existing) {
+                existing.qty = Number(existing.qty || 1) + 1;
+            } else {
+                ownerEditInvoiceDraftItems.push({
+                    productId: String(prod.id),
+                    name: prod.name || 'ទំនិញ',
+                    sku: prod.sku || '',
+                    price: Math.max(0, Number(prod.price || 0)),
+                    qty: 1,
+                    selectedColor: '',
+                    selectedSize: '',
+                    image_url: (Array.isArray(prod.images) && prod.images[0]) || prod.image_url || prod.image || ''
+                });
+            }
+            renderOwnerEditInvItemsList();
+            recalcOwnerEditInvSummary();
+        }
+
+        function recalcOwnerEditInvSummary() {
+            const subtotal = ownerEditInvoiceDraftItems.reduce((s, it) => s + (Math.max(0, Number(it.price || 0)) * Math.max(1, Number(it.qty || 1))), 0);
+            const shippingFee = Math.max(0, Number(document.getElementById('ownerEditInvShippingFee')?.value || 0));
+            const discount = Math.max(0, Number(document.getElementById('ownerEditInvDiscount')?.value || 0));
+            const total = Math.max(0, Number((subtotal - discount + shippingFee).toFixed(2)));
+            const bar = document.getElementById('ownerEditInvSummaryBar');
+            if (bar) {
+                bar.innerHTML = `
+                    <span>សរុបទំនិញ៖ <strong class="text-white">$${subtotal.toFixed(2)}</strong></span>
+                    <span>បញ្ចុះតម្លៃ៖ <strong class="text-amber-300">-$${discount.toFixed(2)}</strong></span>
+                    <span>ថ្លៃដឹក៖ <strong class="text-sky-300">+$${shippingFee.toFixed(2)}</strong></span>
+                    <span>សរុបចុងក្រោយ៖ <strong class="text-gold-300 text-sm">$${total.toFixed(2)}</strong></span>
+                `;
+            }
+            return { subtotal, discount, shippingFee, total };
+        }
+
+        async function saveOwnerEditInvoice(e) {
+            if (e) e.preventDefault();
+            if (state.adminRole !== 'owner' || !ownerEditingOrderId) return;
+            if (ownerEditInvoiceDraftItems.length === 0) {
+                showToast('សូមបន្ថែមទំនិញយ៉ាងតិច ១ មុខ!');
+                return;
+            }
+
+            const ord = (state.orders || []).find((o) => String(o.id) === String(ownerEditingOrderId));
+            if (!ord) return;
+
+            const customerName = String(document.getElementById('ownerEditInvCustName')?.value || '').trim();
+            const customerPhone = String(document.getElementById('ownerEditInvCustPhone')?.value || '').trim();
+            const customerAddress = String(document.getElementById('ownerEditInvCustAddress')?.value || '').trim();
+            const paymentMethod = String(document.getElementById('ownerEditInvPayment')?.value || ord.paymentMethod || '').trim();
+            const newStatus = String(document.getElementById('ownerEditInvStatus')?.value || ord.status || 'To Ship').trim();
+
+            if (!customerName || !customerPhone || !customerAddress) {
+                showToast('សូមបំពេញឈ្មោះ លេខទូរស័ព្ទ និងទីតាំងអតិថិជន!');
+                return;
+            }
+
+            const restockStatuses = ['Cancelled', 'Refund'];
+            const wasRestocked = Boolean(ord.stockRestocked) || restockStatuses.includes(String(ord.status || '').trim());
+            const willBeRestocked = restockStatuses.includes(newStatus);
+
+            const oldQtyMap = new Map();
+            (ord.items || []).forEach((it) => {
+                const pid = String(it.productId || it.product_id || it.id || '');
+                if (pid) oldQtyMap.set(pid, (oldQtyMap.get(pid) || 0) + Math.max(1, Number(it.qty ?? it.quantity ?? 1)));
+            });
+            const newQtyMap = new Map();
+            ownerEditInvoiceDraftItems.forEach((it) => {
+                const pid = String(it.productId || '');
+                if (pid) newQtyMap.set(pid, (newQtyMap.get(pid) || 0) + Math.max(1, Number(it.qty || 1)));
+            });
+
+            const allPids = new Set([...oldQtyMap.keys(), ...newQtyMap.keys()]);
+            const stockDeltas = new Map();
+            for (const pid of allPids) {
+                const oldQ = wasRestocked ? 0 : (oldQtyMap.get(pid) || 0);
+                const newQ = willBeRestocked ? 0 : (newQtyMap.get(pid) || 0);
+                const delta = newQ - oldQ; // > 0 means deduct more stock; < 0 means return stock
+                if (delta > 0) {
+                    const prod = (state.products || []).find((p) => String(p.id) === pid);
+                    if (!prod || Number(prod.stock || 0) < delta) {
+                        showToast(`ស្តុកទំនិញ «${prod ? prod.name : pid}» មិនគ្រប់គ្រាន់ទេ!`);
+                        return;
+                    }
+                }
+                if (delta !== 0) stockDeltas.set(pid, delta);
+            }
+
+            const btn = document.getElementById('ownerEditInvSaveBtn');
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> កំពុងរក្សាទុក...';
+            }
+
+            try {
+                const { subtotal, discount, shippingFee, total } = recalcOwnerEditInvSummary();
+                const nextSubtotal = Number(subtotal.toFixed(2));
+                const nextDiscount = Number(discount.toFixed(2));
+                const nextShippingFee = Number(shippingFee.toFixed(2));
+                const nextItems = ownerEditInvoiceDraftItems.map((it) => ({ ...it }));
+                const editStamp = new Date().toLocaleString('km-KH');
+                const auditTag = `[កែដោយ Owner នៅថ្ងៃ ${editStamp}]`;
+                const prevNote = String(ord.adminNote || '').trim();
+                const nextAdminNote = prevNote ? `${prevNote} ${auditTag}` : auditTag;
+
+                const updatedMeta = {
+                    createdAt: ord.createdAt || '',
+                    customerAddress,
+                    paymentMethod,
+                    adminNote: nextAdminNote,
+                    subtotal: nextSubtotal,
+                    bundleDiscount: nextDiscount,
+                    promoCode: ord.promoCode || '',
+                    promoDiscount: 0,
+                    discount: nextDiscount,
+                    shippingFee: nextShippingFee,
+                    created_by: String(ord.created_by || '').trim(),
+                    stockRestocked: willBeRestocked,
+                    items: nextItems
+                };
+
+                if (supabaseClient) {
+                    const { error: orderUpdateErr } = await supabaseClient
+                        .from('orders')
+                        .update({
+                            customer_name: customerName,
+                            customer_phone: customerPhone,
+                            items: updatedMeta,
+                            total: total,
+                            status: newStatus
+                        })
+                        .eq('id', String(ord.id));
+
+                    if (orderUpdateErr) {
+                        alert(orderUpdateErr.message || 'មិនអាចរក្សាទុកការកែប្រែវិក្កយបត្របានទេ!');
+                        return;
+                    }
+                }
+
+                const touchedProducts = [];
+                stockDeltas.forEach((delta, pid) => {
+                    const prod = (state.products || []).find((p) => String(p.id) === pid);
+                    if (prod) {
+                        prod.stock = Math.max(0, Number(prod.stock || 0) - delta);
+                        prod.soldCount = Math.max(0, getProductSoldCount(prod) + delta);
+                        touchedProducts.push(prod);
+                    }
+                });
+
+                ord.customerName = customerName;
+                ord.customerPhone = customerPhone;
+                ord.customerAddress = customerAddress;
+                ord.paymentMethod = paymentMethod;
+                ord.status = newStatus;
+                ord.stockRestocked = willBeRestocked;
+                ord.items = nextItems;
+                ord.subtotal = nextSubtotal;
+                ord.bundleDiscount = nextDiscount;
+                ord.promoDiscount = 0;
+                ord.discount = nextDiscount;
+                ord.shippingFee = nextShippingFee;
+                ord.total = total;
+                ord.adminNote = nextAdminNote;
+
+                saveState(STORAGE_KEYS.ORDERS, state.orders);
+
+                if (touchedProducts.length > 0) {
+                    saveState(STORAGE_KEYS.PRODUCTS, state.products);
+                    for (const prod of touchedProducts) {
+                        await updateProductStockOnlyCloud(prod);
+                    }
+                    await persistStoreBrandingCloud();
+                    renderProductsGrid();
+                    renderAdminProductsList();
+                }
+
+                renderOrderStatusTabs();
+                updateMeOrderBadge();
+                renderAdminOrdersList();
+                renderAdminProfitLossSection(false);
+                renderCustomerOrdersView();
+
+                const editedId = ord.id;
+                const detailModalOpen = !document.getElementById('ownerProfitOrderDetailModal')?.classList.contains('hidden');
+                closeOwnerEditInvoiceModal();
+                if (detailModalOpen) {
+                    openOwnerProfitOrderDetailModal(editedId);
+                }
+                showToast(`បានកែប្រែវិក្កយបត្រ ${editedId} និងធ្វើបច្ចុប្បន្នភាពស្តុករួចរាល់!`);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                }
+            }
         }
 
         function renderAdminProfitLossSection(fetchFromCloud = false) {
@@ -13500,7 +13905,13 @@
                                     អ្នកលក់ (Staff): ${escapeHtml(ord.created_by || 'Online')}
                                 </span>
                             </div>
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                ${state.adminRole === 'owner' ? `
+                                    <button type="button" onclick="openOwnerEditInvoiceModal('${escapeAttr(ord.id)}')"
+                                            class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold flex items-center gap-1 shadow-sm transition">
+                                        <span>✏️ កែវិក្កយបត្រ</span>
+                                    </button>
+                                ` : ''}
                                 <button type="button" onclick="openAdminOrderInvoice('${escapeAttr(ord.id)}')"
                                         class="px-3 py-1.5 rounded-xl bg-gold-500/20 hover:bg-gold-500/30 border border-gold-400/40 text-gold-300 text-xs font-extrabold flex items-center gap-1 transition">
                                     <i class="fa-solid fa-file-invoice"></i>
