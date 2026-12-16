@@ -10985,10 +10985,30 @@
                 ? new Date(createdRaw).toLocaleString('km-KH')
                 : '';
             const rawType = String(row.type || row.action || '').trim();
+            const rawTypeLower = rawType.toLowerCase();
             const rawRef = String(row.reference_id ?? row.order_id ?? row.referenceId ?? '').trim();
             const rawNote = String(row.note || row.reason || 'Stock Update');
-            const ch = Number(row.qty_change ?? row.quantity ?? row.change_amount ?? row.change ?? row.delta ?? 0);
-            const isTransfer = rawType.toLowerCase() === 'transfer' || rawRef.toUpperCase() === 'TRANSFER' || rawNote.includes('ផ្ទេរស្តុក');
+            const rawNoteLower = rawNote.toLowerCase();
+            const rawSigned = Number(row.change_amount ?? row.qty_change ?? row.change ?? row.delta ?? row.quantity ?? 0);
+            const rawQty = Number(row.qty_change ?? row.quantity ?? row.change_amount ?? row.change ?? row.delta ?? 0);
+
+            const isTransfer = rawTypeLower === 'transfer' || rawNote.includes('ផ្ទេរស្តុក');
+            const isOut = !isTransfer && (
+                rawTypeLower === 'stock out' ||
+                rawNoteLower.includes('stock out') ||
+                rawNoteLower.includes('order') ||
+                rawSigned < 0
+            );
+            const isIn = !isTransfer && !isOut && (
+                rawTypeLower === 'stock in' ||
+                rawSigned > 0
+            );
+
+            const logCategory = isTransfer ? 'transfer' : (isOut ? 'out' : (isIn ? 'in' : (rawQty < 0 ? 'out' : 'in')));
+            const normalizedChange = logCategory === 'out'
+                ? -Math.abs(rawQty)
+                : (logCategory === 'in' ? Math.abs(rawQty) : Math.abs(rawQty));
+
             return {
                 id: String(row.id || ''),
                 createdAt: formattedDate || String(createdRaw),
@@ -10996,15 +11016,17 @@
                 productId: String(row.product_id ?? row.productId ?? ''),
                 sku: String(row.sku || ''),
                 productName: String(row.product_name ?? row.productName ?? ''),
-                type: isTransfer ? 'Transfer' : (rawType || (ch > 0 ? 'In' : 'Out')),
+                type: isTransfer ? 'Transfer' : (logCategory === 'out' ? 'Stock Out' : 'Stock In'),
+                logCategory,
                 isTransfer,
-                change: ch,
+                change: normalizedChange,
+                change_amount: rawSigned,
                 previousStock: Number(row.previous_stock ?? row.old_stock ?? row.previousStock ?? 0),
-                newStock: Number(row.new_stock ?? row.newStock ?? 0),
+                newStock: Number(row.new_stock ?? row.remain_stock ?? row.newStock ?? 0),
                 note: rawNote,
                 reason: rawNote,
                 referenceId: rawRef,
-                actor: String(row.actor || 'System')
+                actor: String(row.actor || row.created_by || 'System')
             };
         }
 
@@ -11112,10 +11134,9 @@
             const fromDate = state.adminStockLogFromDate || '';
             const toDate = state.adminStockLogToDate || '';
             return (state.stockLogs || []).filter((log) => {
-                const ch = Number(log.change || 0);
-                if (typeFilter === 'in' && (log.isTransfer || ch <= 0)) return false;
-                if (typeFilter === 'out' && (log.isTransfer || ch >= 0)) return false;
-                if (typeFilter === 'transfer' && !log.isTransfer) return false;
+                if (typeFilter === 'in' && log.logCategory !== 'in') return false;
+                if (typeFilter === 'out' && log.logCategory !== 'out') return false;
+                if (typeFilter === 'transfer' && log.logCategory !== 'transfer') return false;
                 if (!matchesAdminDateFilter(getLocalIsoDateFromRecord(log), dateMode, fromDate, toDate)) return false;
                 if (!q) return true;
                 return (
@@ -11272,20 +11293,25 @@
 
             const rowsHtml = filtered.map((log) => {
                 const ch = Number(log.change || 0);
-                const isTransfer = Boolean(log.isTransfer);
-                const isPlus = ch > 0;
+                const cat = log.logCategory || (log.isTransfer ? 'transfer' : (ch < 0 ? 'out' : 'in'));
+                const isTransfer = cat === 'transfer';
+                const isOut = cat === 'out';
                 const badgeCls = isTransfer
-                    ? 'bg-indigo-950/85 border-indigo-500/50 text-indigo-300'
-                    : (isPlus
-                        ? 'bg-emerald-950/80 border-emerald-500/40 text-emerald-300'
-                        : 'bg-rose-950/80 border-rose-500/40 text-rose-300');
-                const chText = isTransfer ? (ch > 0 ? `🔄 ${ch}` : '🔄') : (isPlus ? `+${ch}` : String(ch));
+                    ? 'bg-sky-950/85 border-sky-500/50 text-sky-300'
+                    : (isOut
+                        ? 'bg-rose-950/80 border-rose-500/40 text-rose-300'
+                        : 'bg-emerald-950/80 border-emerald-500/40 text-emerald-300');
+                const chText = isTransfer
+                    ? (Math.abs(ch) > 0 ? `🔄 ${Math.abs(ch)}` : '🔄')
+                    : (isOut ? `-${Math.abs(ch)}` : `+${Math.abs(ch)}`);
                 const typeBadgeHtml = isTransfer
-                    ? `<span class="px-2 py-0.5 rounded-full bg-indigo-950/90 border border-indigo-400/50 text-indigo-300 text-[10px] font-extrabold">🔄 ផ្ទេរស្តុក</span>`
-                    : '';
+                    ? `<span class="px-2 py-0.5 rounded-full bg-sky-950/90 border border-sky-400/50 text-sky-300 text-[10px] font-extrabold">🔄 ផ្ទេរស្តុក</span>`
+                    : (isOut
+                        ? `<span class="px-2 py-0.5 rounded-full bg-rose-950/90 border border-rose-500/45 text-rose-300 text-[10px] font-extrabold">➖ ចេញពីស្តុក</span>`
+                        : `<span class="px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-500/45 text-emerald-300 text-[10px] font-extrabold">➕ ចូលស្តុក</span>`);
 
                 return `
-                    <div class="p-3.5 sm:p-4 rounded-2xl bg-charcoal border ${isTransfer ? 'border-indigo-500/30' : 'border-zinc-800'} flex flex-wrap items-center justify-between gap-3">
+                    <div class="p-3.5 sm:p-4 rounded-2xl bg-charcoal border ${isTransfer ? 'border-sky-500/30' : 'border-zinc-800'} flex flex-wrap items-center justify-between gap-3">
                         <div class="space-y-1 min-w-0 flex-1">
                             <div class="flex items-center gap-2 flex-wrap">
                                 ${log.sku ? `<span class="px-2 py-0.5 rounded bg-gold-500/15 text-gold-300 font-mono text-[10px] font-bold">[${escapeHtml(log.sku)}]</span>` : ''}
@@ -12729,12 +12755,13 @@
         }
 
         function downloadProductsCsv() {
+            const branches = getActiveBranches();
             const headers = [
                 'SKU',
                 'Product Name (ឈ្មោះទំនិញ)',
                 'Category (ប្រភេទ)',
                 'Shelf Location (ទីតាំងធ្នើរ)',
-                'Branch Stock Breakdown (ស្តុកតាមសាខា)',
+                ...branches,
                 'Total Remain Stock (ស្តុកនៅសល់សរុប)',
                 'Retail Price (តម្លៃលក់)',
                 'Cost Price (តម្លៃដើម)',
@@ -12742,19 +12769,11 @@
                 'Sold (ចំនួនលក់)',
                 'Last Updated (ថ្ងៃកែប្រែចុងក្រោយ)'
             ];
-            const branches = getActiveBranches();
             const filteredRows = getFilteredAdminProducts();
             const rows = filteredRows.map(({ p }) => {
-                const branchMap = getProductBranchStocksMap(p);
-                const breakdownParts = [];
-                branches.forEach((b) => {
-                    breakdownParts.push(`${b}: ${Number(branchMap[b] || 0)}`);
-                });
-                Object.keys(branchMap).forEach((k) => {
-                    if (!branches.includes(k) && Number(branchMap[k] || 0) > 0) {
-                        breakdownParts.push(`${k}: ${Number(branchMap[k] || 0)}`);
-                    }
-                });
+                const branchCols = branches.map((branchName) => (
+                    Number(p.branch_stocks?.[branchName] ?? (branchName === 'ឃ្លាំងរួម' ? p.stock : 0))
+                ));
                 const totalStock = Number(p.stock || 0);
                 const costVal = Number(adminCostMap[String(p.id)] || 0);
                 const totalStockValue = totalStock * costVal;
@@ -12763,7 +12782,7 @@
                     p.name || '',
                     p.category === '__POS_ONLY__' ? 'POS / Invoice Only' : (p.category || ''),
                     p.shelf_location || '',
-                    breakdownParts.join(' | '),
+                    ...branchCols,
                     totalStock,
                     Number(p.price || 0).toFixed(2),
                     costVal.toFixed(2),
@@ -13228,77 +13247,38 @@
                 await upsertProductCloud(prod);
 
                 const totalStock = Number(prod.stock || 0);
-                let actorEmail = state.adminRole || 'Admin';
+                let session = null;
                 if (supabaseClient) {
                     try {
                         const { data: sessData } = await supabaseClient.auth.getSession();
-                        if (sessData?.session?.user?.email) {
-                            actorEmail = String(sessData.session.user.email).trim();
-                        }
+                        session = sessData?.session || null;
                     } catch (_) {}
                 }
 
-                const transferNote = `ផ្ទេរស្តុក៖ ${fromBranch} ➔ ${toBranch} (${qty} គ្រឿង) • ស្តុកសរុបនៅសល់៖ ${totalStock} (${actorEmail})`;
-                const fullLogPayload = {
+                const transferNote = `🔄 ផ្ទេរស្តុក៖ ${fromBranch} ➔ ${toBranch} (${qty} គ្រឿង)`;
+                const transferLogPayload = {
                     product_id: String(prod.id),
-                    sku: prod.sku || '',
                     product_name: prod.name || '',
+                    sku: prod.sku || '',
                     type: 'Transfer',
                     action: 'Transfer',
-                    quantity: qty,
-                    qty_change: qty,
-                    change_amount: qty,
-                    previous_stock: total,
-                    new_stock: totalStock,
+                    qty_change: Number(qty),
+                    quantity: Number(qty),
+                    remain_stock: Number(prod.stock || 0),
                     note: transferNote,
-                    reason: transferNote,
-                    reference_id: 'TRANSFER',
-                    actor: actorEmail
+                    created_by: session?.user?.email || 'Admin'
                 };
 
-                let insertedLogRow = null;
                 if (supabaseClient) {
-                    try {
-                        let { data: insData, error: insErr } = await supabaseClient
-                            .from('stock_logs')
-                            .insert([fullLogPayload])
-                            .select();
-                        if (insErr && /column|does not exist|schema cache/i.test(String(insErr.message || ''))) {
-                            const fallbackPayload = {
-                                product_id: String(prod.id),
-                                sku: prod.sku || '',
-                                product_name: prod.name || '',
-                                change_amount: qty,
-                                previous_stock: total,
-                                new_stock: totalStock,
-                                reason: transferNote,
-                                reference_id: 'TRANSFER',
-                                actor: actorEmail
-                            };
-                            const retryRes = await supabaseClient
-                                .from('stock_logs')
-                                .insert([fallbackPayload])
-                                .select();
-                            insData = retryRes.data;
-                            insErr = retryRes.error;
-                        }
-                        if (insErr) {
-                            console.warn('stock_logs transfer insert warning:', insErr);
-                        } else if (Array.isArray(insData) && insData[0]) {
-                            insertedLogRow = insData[0];
-                        }
-                    } catch (logErr) {
-                        console.warn('stock_logs transfer insert warning:', logErr);
+                    const { error: logInsertErr } = await supabaseClient
+                        .from('stock_logs')
+                        .insert(transferLogPayload);
+                    if (logInsertErr) {
+                        alert(logInsertErr.message || 'មិនអាចរក្សាទុក Stock Log បានទេ');
+                    } else {
+                        await loadStockLogsFromSupabase(false);
                     }
                 }
-
-                const mappedLog = mapStockLogRow(insertedLogRow || {
-                    ...fullLogPayload,
-                    id: `local-transfer-${Date.now()}`,
-                    created_at: new Date().toISOString()
-                });
-                state.stockLogs = [mappedLog, ...(Array.isArray(state.stockLogs) ? state.stockLogs : [])];
-                renderAdminStockLogsSection(false);
 
                 closeStockTransferModal();
                 showToast(`ផ្ទេរស្តុក៖ ${fromBranch} ➔ ${toBranch} (${qty} គ្រឿង)`);
