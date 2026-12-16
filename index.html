@@ -1713,6 +1713,24 @@
                     </div>
                 </div>
 
+                <!-- Warehouse-Only / POS Invoice Toggle & Internal Shelf Location -->
+                <div class="p-3 rounded-2xl bg-sky-950/15 border border-sky-500/30 space-y-2.5">
+                    <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                        <input id="prodPosOnlyToggle" type="checkbox" onchange="toggleProdPosOnlyMode()"
+                               class="mt-0.5 w-4 h-4 rounded accent-sky-400 cursor-pointer shrink-0">
+                        <span class="text-xs font-extrabold text-sky-300 leading-snug">
+                            📦 ប្រើតែក្នុងស្តុក &amp; ចេញ Invoice (លាក់ពីទំព័រមុខ / មិនបាច់ដាក់រូបភាព)
+                        </span>
+                    </label>
+                    <div>
+                        <label for="prodShelfLocationInput" class="block text-[11px] font-bold text-zinc-300 mb-1">
+                            📍 ទីតាំងធ្នើរ / ទូរ (Warehouse Shelf/Bin Location — Admin Only)
+                        </label>
+                        <input id="prodShelfLocationInput" type="text" placeholder="ឧ. ទូរ A-02, ធ្នើរទី 3"
+                               class="w-full px-3 py-2 rounded-xl bg-surface border border-sky-500/35 text-xs text-white focus:outline-none focus:border-sky-400">
+                    </div>
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
                     <div class="sm:col-span-2 space-y-2">
                         <div class="flex items-center justify-between gap-2">
@@ -3397,16 +3415,20 @@
                             titleBadge: (prod.titleBadge && prod.titleBadge.text) ? { text: String(prod.titleBadge.text), style: prod.titleBadge.style || 'pink' } : null,
                             flash_discount_percent: Math.max(0, Math.min(99, Number(prod.flash_discount_percent || 0))),
                             flash_end_time: String(prod.flash_end_time || ''),
+                            is_hidden: Boolean(prod.is_hidden || String(prod.category || '').trim() === '__POS_ONLY__'),
+                            shelf_location: String(prod.shelf_location || '').trim(),
                             [PRODUCT_SORT_META_KEY]: i
                         }),
                         image_url: (prod.images && prod.images[0]) || '',
                         flash_discount_percent: Math.max(0, Math.min(99, Number(prod.flash_discount_percent || 0))),
-                        flash_end_time: prod.flash_end_time ? String(prod.flash_end_time) : null
+                        flash_end_time: prod.flash_end_time ? String(prod.flash_end_time) : null,
+                        is_hidden: Boolean(prod.is_hidden || String(prod.category || '').trim() === '__POS_ONLY__'),
+                        shelf_location: String(prod.shelf_location || '').trim()
                     };
 
                     let { error } = await supabaseClient.from('products').upsert(payload, { onConflict: 'id' });
-                    if (error && /column|does not exist|schema cache|flash_/i.test(error.message || '')) {
-                        const { flash_discount_percent, flash_end_time, ...fallbackPayload } = payload;
+                    if (error && /column|does not exist|schema cache|flash_|is_hidden|shelf_location/i.test(error.message || '')) {
+                        const { flash_discount_percent, flash_end_time, is_hidden, shelf_location, ...fallbackPayload } = payload;
                         await supabaseClient.from('products').upsert(fallbackPayload, { onConflict: 'id' });
                     }
                 }
@@ -3590,15 +3612,20 @@
                         titleBadge: (product.titleBadge && product.titleBadge.text) ? { text: String(product.titleBadge.text), style: product.titleBadge.style || 'pink' } : null,
                         flash_discount_percent: Math.max(0, Math.min(99, Number(product.flash_discount_percent || 0))),
                         flash_end_time: String(product.flash_end_time || ''),
+                        is_hidden: Boolean(product.is_hidden || String(product.category || '').trim() === '__POS_ONLY__'),
+                        shelf_location: String(product.shelf_location || '').trim(),
+                        updated_at: String(product.updated_at || new Date().toISOString()),
                         [PRODUCT_SORT_META_KEY]: sortIdx >= 0 ? sortIdx : 0
                     }),
                     image_url: (product.images && product.images[0]) || '',
                     flash_discount_percent: Math.max(0, Math.min(99, Number(product.flash_discount_percent || 0))),
-                    flash_end_time: product.flash_end_time ? String(product.flash_end_time) : null
+                    flash_end_time: product.flash_end_time ? String(product.flash_end_time) : null,
+                    is_hidden: Boolean(product.is_hidden || String(product.category || '').trim() === '__POS_ONLY__'),
+                    shelf_location: String(product.shelf_location || '').trim()
                 };
                 let { error } = await supabaseClient.from('products').upsert(payload, { onConflict: 'id' });
-                if (error && /column|does not exist|schema cache|flash_/i.test(error.message || '')) {
-                    const { flash_discount_percent, flash_end_time, ...fallbackPayload } = payload;
+                if (error && /column|does not exist|schema cache|flash_|is_hidden|shelf_location/i.test(error.message || '')) {
+                    const { flash_discount_percent, flash_end_time, is_hidden, shelf_location, ...fallbackPayload } = payload;
                     const retryRes = await supabaseClient.from('products').upsert(fallbackPayload, { onConflict: 'id' });
                     error = retryRes.error;
                 }
@@ -3696,7 +3723,7 @@
             }
         }
 
-        const PUBLIC_PRODUCT_COLUMNS = 'id, sku, name, price, original_price, stock, category, image_url, description, is_featured, flash_discount_percent, flash_end_time, created_at';
+        const PUBLIC_PRODUCT_COLUMNS = 'id, sku, name, price, original_price, stock, category, image_url, description, is_featured, flash_discount_percent, flash_end_time, is_hidden, shelf_location, updated_at, created_at';
         const PUBLIC_PRODUCT_COLUMNS_FALLBACK = 'id, sku, name, price, stock, category, image_url, description, created_at';
 
         async function loadAdminProductCostsFromSupabase() {
@@ -3854,6 +3881,9 @@
                         let sizesArr = [];
                         let flashDiscountVal = Math.max(0, Math.min(99, Number(row.flash_discount_percent || 0)));
                         let flashEndTimeVal = String(row.flash_end_time || '');
+                        let isHiddenVal = Boolean(row.is_hidden || String(row.category || '').trim() === '__POS_ONLY__');
+                        let shelfLocationVal = String(row.shelf_location || '').trim();
+                        let parsedUpdatedAtVal = '';
                         try {
                             const parsed = JSON.parse(row.description);
                             if (parsed && typeof parsed === 'object') {
@@ -3894,6 +3924,15 @@
                                 if (!flashEndTimeVal && parsed.flash_end_time) {
                                     flashEndTimeVal = String(parsed.flash_end_time);
                                 }
+                                if (parsed.is_hidden === true) {
+                                    isHiddenVal = true;
+                                }
+                                if (!shelfLocationVal && parsed.shelf_location) {
+                                    shelfLocationVal = String(parsed.shelf_location).trim();
+                                }
+                                if (parsed.updated_at) {
+                                    parsedUpdatedAtVal = String(parsed.updated_at);
+                                }
                             }
                         } catch (_) {}
 
@@ -3928,6 +3967,10 @@
                             titleBadge: titleBadgeVal,
                             flash_discount_percent: flashDiscountVal,
                             flash_end_time: flashEndTimeVal,
+                            is_hidden: isHiddenVal,
+                            shelf_location: shelfLocationVal,
+                            created_at: String(row.created_at || (existingLocal && existingLocal.created_at) || ''),
+                            updated_at: String(row.updated_at || parsedUpdatedAtVal || row.created_at || (existingLocal && existingLocal.updated_at) || ''),
                             description: descText,
                             images: imgs.length > 0 ? imgs : ['https://placehold.co/600x600/1c1c24/e5be52?text=Aura+Decor'],
                             _sortOrder: sortOrder
@@ -4320,7 +4363,7 @@
                 .split(',')
                 .map((s) => s.trim())
                 .filter((s) => {
-                    if (!s || s === 'ទាំងអស់' || s === 'Config' || seen.has(s)) return false;
+                    if (!s || s === 'ទាំងអស់' || s === 'Config' || s === '__POS_ONLY__' || seen.has(s)) return false;
                     seen.add(s);
                     return true;
                 });
@@ -4688,6 +4731,7 @@
             const emptyBox = document.getElementById('emptyProductsBox');
 
             const filtered = state.products.filter((p) => {
+                if (p.is_hidden || String(p.category || '').trim() === '__POS_ONLY__') return false;
                 const matchesCat = state.selectedCategory === 'ទាំងអស់' || parseProductCategories(p.category).includes(state.selectedCategory);
                 const q = state.searchQuery;
                 const matchesSearch = !q ||
@@ -6452,7 +6496,7 @@
             });
 
             ensureSessionProductShuffle(state.products);
-            const sortedProducts = [...(state.products || [])].sort((a, b) => {
+            const sortedProducts = (state.products || []).filter((p) => !p.is_hidden && String(p.category || '').trim() !== '__POS_ONLY__').sort((a, b) => {
                 const aPrioritized = orderedCategories.has(String(a.category || '')) ? 0 : 1;
                 const bPrioritized = orderedCategories.has(String(b.category || '')) ? 0 : 1;
                 if (aPrioritized !== bPrioritized) return aPrioritized - bPrioritized;
@@ -10699,6 +10743,7 @@
             return {
                 id: String(row.id || ''),
                 createdAt: formattedDate || String(createdRaw),
+                created_at_iso: String(createdRaw || ''),
                 productId: String(row.product_id ?? row.productId ?? ''),
                 sku: String(row.sku || ''),
                 productName: String(row.product_name ?? row.productName ?? ''),
@@ -10753,13 +10798,72 @@
             renderAdminStockLogsSection(false);
         }
 
+        function getLocalIsoDateFromRecord(rec) {
+            const rawIso = String(rec?.created_at_iso || rec?.created_at || '');
+            if (rawIso) {
+                const d = new Date(rawIso);
+                if (!Number.isNaN(d.getTime())) {
+                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                }
+            }
+            const fallback = String(rec?.createdAt || '');
+            if (fallback) {
+                const d2 = new Date(fallback);
+                if (!Number.isNaN(d2.getTime())) {
+                    return `${d2.getFullYear()}-${String(d2.getMonth() + 1).padStart(2, '0')}-${String(d2.getDate()).padStart(2, '0')}`;
+                }
+            }
+            return '';
+        }
+
+        function matchesAdminDateFilter(isoDateStr, mode, fromDate, toDate) {
+            const m = mode || 'all';
+            if (m === 'all') return true;
+            if (!isoDateStr) return false;
+            const todayStr = getTodayIsoDateLocal();
+            if (m === 'today') return isoDateStr === todayStr;
+            if (m === 'last30') {
+                const d = new Date();
+                d.setDate(d.getDate() - 29);
+                const start30 = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                return isoDateStr >= start30 && isoDateStr <= todayStr;
+            }
+            if (m === 'month') return isoDateStr.slice(0, 7) === getCurrentMonthIsoLocal();
+            if (m === 'range') {
+                if (fromDate && isoDateStr < fromDate) return false;
+                if (toDate && isoDateStr > toDate) return false;
+                return true;
+            }
+            return true;
+        }
+
+        function setAdminStockLogDateMode(mode) {
+            state.adminStockLogDateMode = mode || 'all';
+            if (mode !== 'range') {
+                state.adminStockLogFromDate = '';
+                state.adminStockLogToDate = '';
+            }
+            renderAdminStockLogsSection(false);
+        }
+
+        function setAdminStockLogDateRange(bound, val) {
+            if (bound === 'from') state.adminStockLogFromDate = String(val || '');
+            if (bound === 'to') state.adminStockLogToDate = String(val || '');
+            state.adminStockLogDateMode = (state.adminStockLogFromDate || state.adminStockLogToDate) ? 'range' : 'all';
+            renderAdminStockLogsSection(false);
+        }
+
         function getFilteredAdminStockLogs() {
             const q = state.adminStockLogSearch || '';
             const typeFilter = state.adminStockLogTypeFilter || 'All';
+            const dateMode = state.adminStockLogDateMode || 'all';
+            const fromDate = state.adminStockLogFromDate || '';
+            const toDate = state.adminStockLogToDate || '';
             return (state.stockLogs || []).filter((log) => {
                 const ch = Number(log.change || 0);
                 if (typeFilter === 'in' && ch <= 0) return false;
                 if (typeFilter === 'out' && ch >= 0) return false;
+                if (!matchesAdminDateFilter(getLocalIsoDateFromRecord(log), dateMode, fromDate, toDate)) return false;
                 if (!q) return true;
                 return (
                     String(log.sku || '').toLowerCase().includes(q) ||
@@ -10861,6 +10965,43 @@
                                 </button>
                             `;
                         }).join('')}
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800/80">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[11px] font-bold text-zinc-400 mr-1">📅 ច្រោះតាមថ្ងៃខែ៖</span>
+                            ${[
+                                { key: 'all', label: 'ទាំងអស់ (All)' },
+                                { key: 'today', label: 'ថ្ងៃនេះ (Today)' },
+                                { key: 'last30', label: '១ ខែចុងក្រោយ (Last 30 Days)' },
+                                { key: 'month', label: 'ខែនេះ (This Month)' }
+                            ].map((opt) => {
+                                const active = (state.adminStockLogDateMode || 'all') === opt.key;
+                                return `
+                                    <button type="button" onclick="setAdminStockLogDateMode('${opt.key}')"
+                                            class="px-2.5 py-1 rounded-full text-[11px] font-extrabold transition ${
+                                                active
+                                                    ? 'bg-sky-500 text-obsidian'
+                                                    : 'bg-surface hover:bg-zinc-800 text-zinc-300 border border-zinc-700'
+                                            }">
+                                        ${opt.label}
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                            <label class="flex items-center gap-1.5 text-zinc-300 font-bold">
+                                <span>ចាប់ពីថ្ងៃទី</span>
+                                <input type="date" value="${escapeAttr(state.adminStockLogFromDate || '')}"
+                                       onchange="setAdminStockLogDateRange('from', this.value)"
+                                       class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                            </label>
+                            <label class="flex items-center gap-1.5 text-zinc-300 font-bold">
+                                <span>ដល់ថ្ងៃទី</span>
+                                <input type="date" value="${escapeAttr(state.adminStockLogToDate || '')}"
+                                       onchange="setAdminStockLogDateRange('to', this.value)"
+                                       class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                            </label>
+                        </div>
                     </div>
                 </div>
             `;
@@ -11397,7 +11538,59 @@
                 </div>
             ` : '';
 
-            const listHtml = state.products.map((p, idx) => {
+            const adminSearchBarHtml = `
+                <div class="rounded-2xl bg-charcoal border border-zinc-800 p-3 space-y-2.5">
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-xs"></i>
+                        <input id="adminProdSearchInput" type="text"
+                               value="${escapeAttr(state.adminProdSearch || '')}"
+                               oninput="setAdminProdSearch(this.value)"
+                               placeholder="ស្វែងរកទំនិញតាម ឈ្មោះ, SKU, ប្រភេទ ឬ ទីតាំងធ្នើរ (📍 ទូរ/ធ្នើរ)..."
+                               class="w-full pl-9 pr-4 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800/80">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[11px] font-bold text-zinc-400 mr-1">📅 ច្រោះតាមថ្ងៃខែសម្រាប់រាប់ស្តុក៖</span>
+                            ${[
+                                { key: 'all', label: 'ទាំងអស់ (All)' },
+                                { key: 'today', label: 'ថ្ងៃនេះ (Today)' },
+                                { key: 'last30', label: '១ ខែចុងក្រោយ (Last 30 Days)' },
+                                { key: 'month', label: 'ខែនេះ (This Month)' }
+                            ].map((opt) => {
+                                const active = (state.adminProdDateMode || 'all') === opt.key;
+                                return `
+                                    <button type="button" onclick="setAdminProdDateMode('${opt.key}')"
+                                            class="px-2.5 py-1 rounded-full text-[11px] font-extrabold transition ${
+                                                active
+                                                    ? 'bg-sky-500 text-obsidian'
+                                                    : 'bg-surface hover:bg-zinc-800 text-zinc-300 border border-zinc-700'
+                                            }">
+                                        ${opt.label}
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                            <label class="flex items-center gap-1.5 text-zinc-300 font-bold">
+                                <span>ចាប់ពីថ្ងៃទី</span>
+                                <input type="date" value="${escapeAttr(state.adminProdFromDate || '')}"
+                                       onchange="setAdminProdDateRange('from', this.value)"
+                                       class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                            </label>
+                            <label class="flex items-center gap-1.5 text-zinc-300 font-bold">
+                                <span>ដល់ថ្ងៃទី</span>
+                                <input type="date" value="${escapeAttr(state.adminProdToDate || '')}"
+                                       onchange="setAdminProdDateRange('to', this.value)"
+                                       class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const filteredAdminItems = getFilteredAdminProducts();
+
+            const listHtml = filteredAdminItems.map(({ p, idx }) => {
                 const mainImg = (p.images && p.images[0]) || 'https://placehold.co/200x200/1c1c24/e5be52?text=Aura';
                 const unitPrice = Number(p.price || 0);
                 const crossPrice = Number(p.crossPrice || 0);
@@ -11428,8 +11621,10 @@
                                  class="w-14 h-14 rounded-xl object-cover bg-surface shrink-0">
                             <div class="min-w-0">
                                 <div class="flex items-center gap-1.5 flex-wrap">
-                                    <span class="text-[10px] font-bold text-gold-300">${escapeHtml(p.sku || '')} • ${escapeHtml(p.category || '')}</span>
+                                    <span class="text-[10px] font-bold text-gold-300">${escapeHtml(p.sku || '')} • ${escapeHtml(p.category === '__POS_ONLY__' ? 'POS / Invoice Only' : (p.category || ''))}</span>
                                     <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${statusBadgeCls}">${escapeHtml(statusLabel)}</span>
+                                    ${(p.is_hidden || p.category === '__POS_ONLY__') ? `<span class="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 text-[10px] font-bold">📦 លាក់ពីទំព័រមុខ</span>` : ''}
+                                    ${p.shelf_location ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[10px] font-bold">📍 ទីតាំង៖ ${escapeHtml(p.shelf_location)}</span>` : ''}
                                     ${Number(p.stock || 0) < LOW_STOCK_THRESHOLD ? `<span class="px-2 py-0.5 rounded-full bg-rose-600/90 text-white text-[10px] font-extrabold animate-pulse">${Number(p.stock || 0) === 0 ? 'អស់ស្តុក (0)' : `ស្តុកជិតអស់ (${Number(p.stock || 0)})`}</span>` : ''}
                                 </div>
                                 <h4 class="text-xs sm:text-sm font-bold text-white truncate mt-0.5">${escapeHtml(p.name)}</h4>
@@ -11438,6 +11633,7 @@
                                     ${crossPrice > unitPrice ? `<span class="text-zinc-500 line-through ml-1">$${crossPrice.toFixed(2)}</span>` : ''}
                                     • ស្តុក៖ <strong class="${Number(p.stock || 0) < LOW_STOCK_THRESHOLD ? 'text-rose-400' : 'text-zinc-200'}">${Number(p.stock || 0)}</strong>
                                     • លក់៖ <strong class="text-emerald-400">${soldCount}</strong>
+                                    ${formatProductLastUpdatedDisplay(p) ? `• 🕒 ថ្ងៃកែប្រែ / រាប់ស្តុក៖ <strong class="text-sky-300">${escapeHtml(formatProductLastUpdatedDisplay(p))}</strong>` : ''}
                                 </p>
                                 ${varSummary ? `<p class="text-[10px] text-gold-300/80 truncate mt-0.5">${escapeHtml(varSummary)}</p>` : ''}
                             </div>
@@ -11472,7 +11668,7 @@
                 `;
             }).join('');
 
-            container.innerHTML = toolbarHtml + lowStockBannerHtml + `<div class="space-y-3">${listHtml}</div>`;
+            container.innerHTML = toolbarHtml + lowStockBannerHtml + adminSearchBarHtml + `<div class="space-y-3">${listHtml || '<div class="text-center py-8 text-xs text-zinc-400">រកមិនឃើញទំនិញទេ</div>'}</div>`;
         }
 
         function csvEscapeCell(val) {
@@ -11497,23 +11693,89 @@
             }
         }
 
+        function getProductLastUpdatedRaw(p) {
+            return String((p && (p.updated_at || p.created_at)) || '').trim();
+        }
+
+        function formatProductLastUpdatedDisplay(p) {
+            const raw = getProductLastUpdatedRaw(p);
+            if (!raw) return '';
+            const d = new Date(raw);
+            if (Number.isNaN(d.getTime())) return raw;
+            return d.toLocaleString('km-KH');
+        }
+
+        function setAdminProdDateMode(mode) {
+            state.adminProdDateMode = mode || 'all';
+            if (mode !== 'range') {
+                state.adminProdFromDate = '';
+                state.adminProdToDate = '';
+            }
+            renderAdminProductsList();
+        }
+
+        function setAdminProdDateRange(bound, val) {
+            if (bound === 'from') state.adminProdFromDate = String(val || '');
+            if (bound === 'to') state.adminProdToDate = String(val || '');
+            state.adminProdDateMode = (state.adminProdFromDate || state.adminProdToDate) ? 'range' : 'all';
+            renderAdminProductsList();
+        }
+
+        function getFilteredAdminProducts() {
+            const adminProdQ = String(state.adminProdSearch || '').trim().toLowerCase();
+            const dateMode = state.adminProdDateMode || 'all';
+            const fromDate = state.adminProdFromDate || '';
+            const toDate = state.adminProdToDate || '';
+            return (state.products || [])
+                .map((p, idx) => ({ p, idx }))
+                .filter(({ p }) => {
+                    const isoDate = getLocalIsoDateFromRecord({ created_at_iso: getProductLastUpdatedRaw(p) });
+                    if (!matchesAdminDateFilter(isoDate, dateMode, fromDate, toDate)) return false;
+                    if (!adminProdQ) return true;
+                    return (
+                        String(p.name || '').toLowerCase().includes(adminProdQ) ||
+                        String(p.sku || '').toLowerCase().includes(adminProdQ) ||
+                        String(p.category || '').toLowerCase().includes(adminProdQ) ||
+                        String(p.shelf_location || '').toLowerCase().includes(adminProdQ)
+                    );
+                });
+        }
+
         function downloadProductsCsv() {
-            const headers = ['ID', 'SKU', 'Name', 'Category', 'Status', 'Price', 'CrossPrice', 'Stock', 'SoldCount', 'Colors', 'Sizes', 'Description', 'Images'];
-            const rows = (state.products || []).map((p) => [
-                p.id || '',
-                p.sku || '',
-                p.name || '',
-                p.category || '',
-                normalizeProductStatus(p.status, p.stock),
-                Number(p.price || 0).toFixed(2),
-                Number(p.crossPrice || 0).toFixed(2),
-                Number(p.stock || 0),
-                getProductSoldCount(p),
-                Array.isArray(p.colors) ? p.colors.join('|') : '',
-                Array.isArray(p.sizes) ? p.sizes.join('|') : '',
-                p.description || '',
-                Array.isArray(p.images) ? p.images.join('|') : ''
-            ].map(csvEscapeCell).join(','));
+            const headers = [
+                'ID',
+                'SKU',
+                'Product Name (ឈ្មោះទំនិញ)',
+                'Category (ប្រភេទ)',
+                'Shelf Location (ទីតាំងធ្នើរ)',
+                'Status (ស្ថានភាព)',
+                'Retail Price (តម្លៃលក់)',
+                'Cost Price (តម្លៃដើម)',
+                'Stock (ស្តុក)',
+                'Sold (ចំនួនលក់)',
+                'Last Updated (ថ្ងៃកែប្រែចុងក្រោយ)'
+            ];
+            const isOwner = state.adminRole === 'owner' && state.adminAuthenticated;
+            const filteredRows = getFilteredAdminProducts();
+            const rows = filteredRows.map(({ p }) => {
+                const rawCost = isOwner
+                    ? (adminCostMap[String(p.id)] !== undefined ? adminCostMap[String(p.id)] : state.ownerCostPriceMap[String(p.id)])
+                    : undefined;
+                const costStr = rawCost !== undefined ? Number(rawCost || 0).toFixed(2) : '';
+                return [
+                    p.id || '',
+                    p.sku || '',
+                    p.name || '',
+                    p.category === '__POS_ONLY__' ? 'POS / Invoice Only' : (p.category || ''),
+                    p.shelf_location || '',
+                    normalizeProductStatus(p.status, p.stock),
+                    Number(p.price || 0).toFixed(2),
+                    costStr,
+                    Number(p.stock || 0),
+                    getProductSoldCount(p),
+                    formatProductLastUpdatedDisplay(p)
+                ].map(csvEscapeCell).join(',');
+            });
 
             const csvContent = '\uFEFF' + [headers.map(csvEscapeCell).join(','), ...rows].join('\r\n');
             const stamp = new Date().toISOString().slice(0, 10);
@@ -11744,8 +12006,7 @@
             const nextStock = Math.max(0, prevStock + delta);
             const actualChange = nextStock - prevStock;
             prod.stock = nextStock;
-            if (actualChange !== 0) {
-            }
+            prod.updated_at = new Date().toISOString();
             saveState(STORAGE_KEYS.PRODUCTS, state.products);
             renderAdminProductsList();
             renderProductsGrid();
@@ -11809,6 +12070,7 @@
                 state.formSizes = Array.isArray(prod.sizes) ? [...prod.sizes] : [];
                 state.formTitleBadge = (prod.titleBadge && prod.titleBadge.text) ? { ...prod.titleBadge } : null;
                 setProdFlashSaleFormValues(prod.flash_discount_percent, prod.flash_end_time);
+                setProdWarehouseFormValues(prod.is_hidden || prod.category === '__POS_ONLY__', prod.shelf_location);
             } else {
                 document.getElementById('productFormTitle').textContent = 'បន្ថែមទំនិញថ្មី';
                 document.getElementById('editProductId').value = '';
@@ -11821,6 +12083,7 @@
                 state.formSizes = [];
                 state.formTitleBadge = null;
                 setProdFlashSaleFormValues(0, '');
+                setProdWarehouseFormValues(false, '');
             }
             renderProdCategoryMultiSelect();
             renderAdminCategoryManager();
@@ -11880,6 +12143,47 @@
             if (Number.isNaN(d.getTime())) return '';
             const pad = (n) => String(n).padStart(2, '0');
             return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        let adminProdSearchDebounceTimer = null;
+        function setAdminProdSearch(val) {
+            state.adminProdSearch = String(val || '');
+            clearTimeout(adminProdSearchDebounceTimer);
+            adminProdSearchDebounceTimer = setTimeout(() => {
+                const activeEl = document.getElementById('adminProdSearchInput');
+                const selStart = activeEl ? activeEl.selectionStart : null;
+                renderAdminProductsList();
+                const nextEl = document.getElementById('adminProdSearchInput');
+                if (nextEl) {
+                    nextEl.focus();
+                    if (selStart !== null && typeof nextEl.setSelectionRange === 'function') {
+                        nextEl.setSelectionRange(selStart, selStart);
+                    }
+                }
+            }, 180);
+        }
+
+        function toggleProdPosOnlyMode() {
+            const isPos = Boolean(document.getElementById('prodPosOnlyToggle')?.checked);
+            const descEl = document.getElementById('prodDescInput');
+            const imgUrlEl = document.getElementById('prodImageUrlInput');
+            if (descEl) {
+                descEl.required = false;
+                descEl.placeholder = isPos
+                    ? '(ស្រេចចិត្ត) ចំណាំសម្រាប់ស្តុក / Invoice...'
+                    : 'បញ្ចូលទំហំ ទម្ងន់ អត្ថន័យហុងស៊ុយ ឬព័ត៌មានលម្អិត...';
+            }
+            if (imgUrlEl) {
+                imgUrlEl.required = false;
+            }
+        }
+
+        function setProdWarehouseFormValues(isHidden, shelfLocation) {
+            const toggle = document.getElementById('prodPosOnlyToggle');
+            const shelfInput = document.getElementById('prodShelfLocationInput');
+            if (toggle) toggle.checked = Boolean(isHidden);
+            if (shelfInput) shelfInput.value = String(shelfLocation || '').trim();
+            toggleProdPosOnlyMode();
         }
 
         function toggleProdFlashSaleFields() {
@@ -12054,17 +12358,20 @@
             const crossPrice = Math.max(0, parseFloat(document.getElementById('prodCrossPriceInput').value) || 0);
             const stock = parseInt(document.getElementById('prodStockInput').value, 10) || 0;
             const soldCount = Math.max(0, parseInt(document.getElementById('prodSoldCountInput').value, 10) || 0);
+            const isPosOnly = Boolean(document.getElementById('prodPosOnlyToggle')?.checked);
+            const shelfLocation = String(document.getElementById('prodShelfLocationInput')?.value || '').trim();
             const selectedCats = Array.isArray(state.formCategories) ? state.formCategories.filter(Boolean) : [];
-            if (selectedCats.length === 0) {
+            if (!isPosOnly && selectedCats.length === 0) {
                 showToast('សូមជ្រើសរើសប្រភេទទំនិញយ៉ាងតិច ១!');
                 return;
             }
-            const category = selectedCats.join(', ');
+            const category = selectedCats.length > 0 ? selectedCats.join(', ') : '__POS_ONLY__';
             const status = normalizeProductStatus(document.getElementById('prodStatusInput').value, stock);
             const description = document.getElementById('prodDescInput').value.trim();
+            const posPlaceholderImg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='24' fill='%2318181f'/%3E%3Cpath d='M100 46l44 22v64l-44 22-44-22V68l44-22zm0 11L66 74l34 17 34-17-34-17zm-34 27v42l29 14V98L66 84zm68 0l-29 14v42l29-14V84z' fill='%2338bdf8' fill-opacity='0.75'/%3E%3C/svg%3E";
             const images = state.formImages.length > 0
                 ? [...state.formImages]
-                : ['https://placehold.co/600x600/1c1c24/e5be52?text=Aura+Decor'];
+                : [isPosOnly ? posPlaceholderImg : 'https://placehold.co/600x600/1c1c24/e5be52?text=Aura+Decor'];
             const colors = Array.isArray(state.formColors) ? [...state.formColors] : [];
             const sizes = Array.isArray(state.formSizes) ? [...state.formSizes] : [];
             const flashToggleEl = document.getElementById('prodFlashSaleToggle');
@@ -12099,6 +12406,9 @@
                     prod.titleBadge = state.formTitleBadge ? { ...state.formTitleBadge } : null;
                     prod.flash_discount_percent = flashDiscountPercent;
                     prod.flash_end_time = flashEndTime;
+                    prod.is_hidden = isPosOnly;
+                    prod.shelf_location = shelfLocation;
+                    prod.updated_at = new Date().toISOString();
                     prod.status = status;
                     prod.colors = colors;
                     prod.sizes = sizes;
@@ -12119,6 +12429,10 @@
                     titleBadge: state.formTitleBadge ? { ...state.formTitleBadge } : null,
                     flash_discount_percent: flashDiscountPercent,
                     flash_end_time: flashEndTime,
+                    is_hidden: isPosOnly,
+                    shelf_location: shelfLocation,
+                    created_at: new Date().toISOString(),
+                    updated_at: new Date().toISOString(),
                     status,
                     colors,
                     sizes,
@@ -12690,27 +13004,47 @@
                             `;
                         }).join('')}
                     </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800/80">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[11px] font-bold text-zinc-400 mr-1">📅 ច្រោះតាមថ្ងៃខែ៖</span>
+                            ${[
+                                { key: 'all', label: 'ទាំងអស់ (All)' },
+                                { key: 'today', label: 'ថ្ងៃនេះ (Today)' },
+                                { key: 'last30', label: '១ ខែចុងក្រោយ (Last 30 Days)' },
+                                { key: 'month', label: 'ខែនេះ (This Month)' }
+                            ].map((opt) => {
+                                const active = (state.adminOrderDateMode || 'all') === opt.key;
+                                return `
+                                    <button type="button" onclick="setAdminOrderDateMode('${opt.key}')"
+                                            class="px-2.5 py-1 rounded-full text-[11px] font-extrabold transition ${
+                                                active
+                                                    ? 'bg-sky-500 text-obsidian'
+                                                    : 'bg-surface hover:bg-zinc-800 text-zinc-300 border border-zinc-700'
+                                            }">
+                                        ${opt.label}
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                            <label class="flex items-center gap-1.5 text-zinc-300 font-bold">
+                                <span>ចាប់ពីថ្ងៃទី</span>
+                                <input type="date" value="${escapeAttr(state.adminOrderFromDate || '')}"
+                                       onchange="setAdminOrderDateRange('from', this.value)"
+                                       class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                            </label>
+                            <label class="flex items-center gap-1.5 text-zinc-300 font-bold">
+                                <span>ដល់ថ្ងៃទី</span>
+                                <input type="date" value="${escapeAttr(state.adminOrderToDate || '')}"
+                                       onchange="setAdminOrderDateRange('to', this.value)"
+                                       class="px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                            </label>
+                        </div>
+                    </div>
                 </div>
             `;
 
-            const q = state.adminOrderSearch || '';
-            const filtered = state.orders.filter((ord) => {
-                const normStatus = normalizeOrderStatusKey(ord.status);
-                const matchesStatus = state.adminOrderStatusFilter === 'All' || normStatus === state.adminOrderStatusFilter;
-                if (!matchesStatus) return false;
-                if (!q) return true;
-                const itemsHaystack = (ord.items || [])
-                    .map((i) => `${i.name || ''} ${i.sku || ''}`)
-                    .join(' ')
-                    .toLowerCase();
-                return (
-                    String(ord.id || '').toLowerCase().includes(q) ||
-                    String(ord.customerName || '').toLowerCase().includes(q) ||
-                    String(ord.customerPhone || '').toLowerCase().includes(q) ||
-                    String(ord.customerAddress || '').toLowerCase().includes(q) ||
-                    itemsHaystack.includes(q)
-                );
-            });
+            const filtered = getFilteredAdminOrders();
 
             if (filtered.length === 0) {
                 container.innerHTML = filterBarHtml + `
@@ -12728,7 +13062,9 @@
                     const skuTag = skuLabel ? `<span class="px-1.5 py-0.5 rounded bg-gold-500/15 text-gold-300 font-mono text-[10px] font-bold">[${escapeHtml(skuLabel)}]</span>` : '';
                     const varStr = formatVariantDisplay(i.selectedColor, i.selectedSize);
                     const varTag = varStr ? `<span class="text-[10px] font-bold text-amber-300 ml-1">(${escapeHtml(varStr)})</span>` : '';
-                    return `<li class="flex items-center gap-1.5 flex-wrap">${skuTag}<span>${escapeHtml(i.name)} (x${i.qty}) — $${(i.price * i.qty).toFixed(2)}</span>${varTag}</li>`;
+                    const shelfLoc = (prodMatch && prodMatch.shelf_location) ? String(prodMatch.shelf_location).trim() : '';
+                    const shelfTag = shelfLoc ? `<span class="px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-400/35 text-sky-300 text-[10px] font-bold">📍 ទីតាំង៖ ${escapeHtml(shelfLoc)}</span>` : '';
+                    return `<li class="flex items-center gap-1.5 flex-wrap">${skuTag}<span>${escapeHtml(i.name)} (x${i.qty}) — $${(i.price * i.qty).toFixed(2)}</span>${varTag}${shelfTag}</li>`;
                 }).join('');
 
                 const custCount = getCustomerOrdersCount(ord.customerPhone, ord.customerName);
@@ -12807,12 +13143,32 @@
             container.innerHTML = filterBarHtml + `<div class="space-y-3">${cardsHtml}</div>`;
         }
 
+        function setAdminOrderDateMode(mode) {
+            state.adminOrderDateMode = mode || 'all';
+            if (mode !== 'range') {
+                state.adminOrderFromDate = '';
+                state.adminOrderToDate = '';
+            }
+            renderAdminOrdersList();
+        }
+
+        function setAdminOrderDateRange(bound, val) {
+            if (bound === 'from') state.adminOrderFromDate = String(val || '');
+            if (bound === 'to') state.adminOrderToDate = String(val || '');
+            state.adminOrderDateMode = (state.adminOrderFromDate || state.adminOrderToDate) ? 'range' : 'all';
+            renderAdminOrdersList();
+        }
+
         function getFilteredAdminOrders() {
             const q = state.adminOrderSearch || '';
+            const dateMode = state.adminOrderDateMode || 'all';
+            const fromDate = state.adminOrderFromDate || '';
+            const toDate = state.adminOrderToDate || '';
             return (state.orders || []).filter((ord) => {
                 const normStatus = normalizeOrderStatusKey(ord.status);
                 const matchesStatus = state.adminOrderStatusFilter === 'All' || normStatus === state.adminOrderStatusFilter;
                 if (!matchesStatus) return false;
+                if (!matchesAdminDateFilter(getOrderLocalIsoDate(ord), dateMode, fromDate, toDate)) return false;
                 if (!q) return true;
                 const itemsHaystack = (ord.items || [])
                     .map((i) => `${i.name || ''} ${i.sku || ''}`)
@@ -12839,6 +13195,7 @@
                 'Payment Method',
                 'Status',
                 'Items',
+                'Shelf Location (ទីតាំងធ្នើរ)',
                 'Subtotal ($)',
                 'Bundle Discount ($)',
                 'Promo Code',
@@ -12848,11 +13205,16 @@
             ];
 
             const csvRows = rowsToExport.map((ord) => {
+                const shelfParts = [];
                 const itemsStr = (ord.items || []).map((i) => {
+                    const prodMatch = (state.products || []).find((p) => String(p.id) === String(i.productId || i.id));
+                    const shelfLoc = (prodMatch && prodMatch.shelf_location) ? String(prodMatch.shelf_location).trim() : '';
                     const sku = i.sku ? `[${i.sku}] ` : '';
                     const v = formatVariantDisplay(i.selectedColor, i.selectedSize);
-                    return `${sku}${i.name}${v ? ` (${v})` : ''} x${i.qty}`;
+                    if (shelfLoc) shelfParts.push(`${sku || i.name + ' '}📍 ${shelfLoc}`);
+                    return `${sku}${i.name}${v ? ` (${v})` : ''} x${i.qty}${shelfLoc ? ` [📍 ${shelfLoc}]` : ''}`;
                 }).join(' | ');
+                const shelfSummary = shelfParts.join(' | ');
 
                 return [
                     ord.id || '',
@@ -12863,6 +13225,7 @@
                     ord.paymentMethod || '',
                     ord.status || '',
                     itemsStr,
+                    shelfSummary,
                     Number(ord.subtotal || 0).toFixed(2),
                     Number(ord.bundleDiscount ?? ord.discount ?? 0).toFixed(2),
                     ord.promoCode || '',
