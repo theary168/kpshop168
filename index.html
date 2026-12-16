@@ -2038,6 +2038,22 @@
         </div>
     </div>
 
+    <!-- OWNER PROFIT ORDER DETAIL MODAL -->
+    <div id="ownerProfitOrderDetailModal" onclick="if(event.target === this) closeOwnerProfitOrderDetailModal()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="bg-charcoal border border-gold-500/35 rounded-3xl max-w-2xl w-full p-5 sm:p-6 space-y-4 my-auto shadow-2xl">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <div>
+                    <h3 id="ownerProfitOrderDetailTitle" class="text-base font-extrabold text-gold-300">ព័ត៌មានលម្អិតវិក្កយបត្រ (Invoice Detail)</h3>
+                    <p id="ownerProfitOrderDetailSubtitle" class="text-xs text-zinc-400"></p>
+                </div>
+                <button type="button" onclick="closeOwnerProfitOrderDetailModal()" class="w-8 h-8 rounded-full bg-surface hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="ownerProfitOrderDetailBody" class="space-y-4 max-h-[72vh] overflow-y-auto pr-1"></div>
+        </div>
+    </div>
+
     <!-- ADMIN LOGIN MODAL (EMAIL + PASSWORD) -->
     <div id="adminGateModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-charcoal border border-gold-500/30 rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
@@ -2665,6 +2681,8 @@
             adminRole: null,
             ownerCostPriceMap: {},
             ownerOrderProfits: [],
+            ownerExpenses: [],
+            ownerExpenseListExpanded: true,
             profitFilterMode: 'today',
             profitFilterDate: '',
             profitFilterMonth: '',
@@ -11115,10 +11133,168 @@
                     state.orders = allOrderRows.map(mapOrderRowToState);
                     saveState(STORAGE_KEYS.ORDERS, state.orders);
                 }
+                await loadOwnerExpensesFromSupabase();
                 renderAdminProfitLossSection(false);
                 if (showFeedback) showToast('បានធ្វើបច្ចុប្បន្នភាពរបាយការណ៍ចំណេញ-ខាតរួចរាល់!');
             } catch (err) {
                 console.warn('loadOrderProfitsFromSupabase exception:', err);
+            }
+        }
+
+        async function loadOwnerExpensesFromSupabase() {
+            if (state.adminRole !== 'owner') {
+                state.ownerExpenses = [];
+                return;
+            }
+            initSupabaseClient();
+            if (!supabaseClient) return;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('expenses')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+                if (!error && Array.isArray(data)) {
+                    state.ownerExpenses = data;
+                } else if (error) {
+                    console.warn('loadOwnerExpensesFromSupabase error:', error);
+                }
+            } catch (err) {
+                console.warn('loadOwnerExpensesFromSupabase exception:', err);
+            }
+        }
+
+        function getExpenseLocalIsoDate(exp) {
+            const rawDate = String(exp?.expense_date || exp?.date || '').trim();
+            if (/^\d{4}-\d{2}-\d{2}/.test(rawDate)) {
+                return rawDate.slice(0, 10);
+            }
+            const rawIso = String(exp?.created_at || '');
+            if (rawIso) {
+                const d = new Date(rawIso);
+                if (!Number.isNaN(d.getTime())) {
+                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                }
+            }
+            return getTodayIsoDateLocal();
+        }
+
+        function getFilteredOwnerExpenses() {
+            if (state.adminRole !== 'owner') return [];
+            const mode = state.profitFilterMode || 'today';
+            const todayStr = getTodayIsoDateLocal();
+            const targetDate = state.profitFilterDate || todayStr;
+            const targetMonth = state.profitFilterMonth || getCurrentMonthIsoLocal();
+
+            return (state.ownerExpenses || []).filter((exp) => {
+                if (!exp) return false;
+                const localDate = getExpenseLocalIsoDate(exp);
+                if (mode === 'today') return localDate === todayStr;
+                if (mode === 'date') return localDate === targetDate;
+                if (mode === 'month') return localDate.slice(0, 7) === targetMonth;
+                return true;
+            });
+        }
+
+        async function saveOwnerExpense(e) {
+            if (e) e.preventDefault();
+            if (state.adminRole !== 'owner') return;
+            const category = String(document.getElementById('ownerExpenseCategory')?.value || '💼 ផ្សេងៗ (Other)').trim();
+            const amount = Number(document.getElementById('ownerExpenseAmount')?.value || 0);
+            const note = String(document.getElementById('ownerExpenseNote')?.value || '').trim();
+            const expenseDate = String(document.getElementById('ownerExpenseDate')?.value || getTodayIsoDateLocal()).trim();
+
+            if (!Number.isFinite(amount) || amount <= 0) {
+                showToast('សូមបញ្ចូលចំនួនទឹកប្រាក់ចំណាយ ($) ឱ្យបានត្រឹមត្រូវ!');
+                return;
+            }
+
+            initSupabaseClient();
+            if (!supabaseClient) {
+                showToast('មិនអាចភ្ជាប់ទៅ Supabase បានទេ');
+                return;
+            }
+
+            const btn = document.getElementById('ownerExpenseSaveBtn');
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            }
+
+            try {
+                let insertedRow = null;
+                let res = await supabaseClient
+                    .from('expenses')
+                    .insert([{ category, amount, note, expense_date: expenseDate }])
+                    .select()
+                    .single();
+
+                if (res.error && String(res.error.message || '').toLowerCase().includes('expense_date')) {
+                    res = await supabaseClient
+                        .from('expenses')
+                        .insert([{
+                            category,
+                            amount,
+                            note,
+                            created_at: new Date(`${expenseDate}T12:00:00`).toISOString()
+                        }])
+                        .select()
+                        .single();
+                }
+
+                if (res.error) {
+                    showToast(res.error.message || 'មិនអាចរក្សាទុកចំណាយបានទេ');
+                    return;
+                }
+                insertedRow = res.data;
+                if (insertedRow) {
+                    state.ownerExpenses = [insertedRow, ...(state.ownerExpenses || [])];
+                } else {
+                    await loadOwnerExpensesFromSupabase();
+                }
+                renderAdminProfitLossSection(false);
+                showToast('បានកត់ត្រាចំណាយផ្សេងៗរួចរាល់!');
+            } catch (err) {
+                console.warn('saveOwnerExpense error:', err);
+                showToast('មានបញ្ហាក្នុងការរក្សាទុកចំណាយ');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                }
+            }
+        }
+
+        async function deleteOwnerExpense(expenseId) {
+            if (state.adminRole !== 'owner' || !expenseId) return;
+            initSupabaseClient();
+            if (!supabaseClient) return;
+            try {
+                const { error } = await supabaseClient
+                    .from('expenses')
+                    .delete()
+                    .eq('id', expenseId);
+                if (error) {
+                    showToast(error.message || 'មិនអាចលុបចំណាយបានទេ');
+                    return;
+                }
+                state.ownerExpenses = (state.ownerExpenses || []).filter((ex) => String(ex.id) !== String(expenseId));
+                renderAdminProfitLossSection(false);
+                showToast('បានលុបចំណាយរួចរាល់!');
+            } catch (err) {
+                console.warn('deleteOwnerExpense error:', err);
+            }
+        }
+
+        function toggleOwnerExpenseList(countHint) {
+            const nextExpanded = !(state.ownerExpenseListExpanded !== false);
+            state.ownerExpenseListExpanded = nextExpanded;
+            const wrap = document.getElementById('ownerExpenseListWrap');
+            const btn = document.getElementById('ownerExpenseToggleBtn');
+            if (wrap) wrap.classList.toggle('hidden', !nextExpanded);
+            if (btn) {
+                const cnt = typeof countHint === 'number' ? countHint : getFilteredOwnerExpenses().length;
+                btn.textContent = nextExpanded ? 'បង្រួម ▲' : `មើលបញ្ជី (${cnt}) ▼`;
             }
         }
 
@@ -11227,6 +11403,115 @@
             showToast(`បាន Download របាយការណ៍ចំណេញ-ខាត (${rows.length} ប្រតិបត្តិការ) រួចរាល់!`);
         }
 
+        function openOwnerProfitOrderDetailModal(orderId) {
+            if (state.adminRole !== 'owner') return;
+            const modal = document.getElementById('ownerProfitOrderDetailModal');
+            const titleEl = document.getElementById('ownerProfitOrderDetailTitle');
+            const subEl = document.getElementById('ownerProfitOrderDetailSubtitle');
+            const bodyEl = document.getElementById('ownerProfitOrderDetailBody');
+            if (!modal || !bodyEl) return;
+
+            const ord = (state.orders || []).find((o) => String(o.id) === String(orderId));
+            if (!ord) {
+                showToast('រកមិនឃើញព័ត៌មានវិក្កយបត្រនេះទេ');
+                return;
+            }
+
+            const statusLabel = getOrderStatusLabel(ord.status || 'Pending');
+            if (titleEl) titleEl.textContent = `វិក្កយបត្រ ${ord.id}`;
+            if (subEl) subEl.textContent = `${ord.createdAt || ''} • ស្ថានភាព៖ ${statusLabel}`;
+
+            const items = Array.isArray(ord.items) ? ord.items : [];
+            let totalItemCost = 0;
+            let totalItemRev = 0;
+
+            const itemsRowsHtml = items.map((it) => {
+                const pid = String(it?.product_id || it?.productId || it?.id || '');
+                const prodMatch = (state.products || []).find((p) => String(p.id) === pid);
+                const thumb = it?.image_url || it?.image || (prodMatch && (prodMatch.image_url || prodMatch.image)) || 'https://placehold.co/80x80/1c1c24/e5be52?text=Aura';
+                const qty = Math.max(1, Number(it?.quantity ?? it?.qty ?? 1));
+                const unitPrice = Math.max(0, Number(it?.price || 0));
+                const unitCost = Math.max(0, Number(adminCostMap[pid] || 0));
+                const itemRev = unitPrice * qty;
+                const itemCost = unitCost * qty;
+                const itemProfit = itemRev - itemCost;
+                totalItemRev += itemRev;
+                totalItemCost += itemCost;
+                const varStr = formatVariantDisplay(it?.selectedColor, it?.selectedSize);
+
+                return `
+                    <div class="p-3 rounded-2xl bg-surface/80 border border-zinc-800 flex items-center gap-3">
+                        <img src="${escapeAttr(thumb)}" alt="${escapeAttr(it?.name || 'Product')}" class="w-12 h-12 rounded-xl object-cover border border-zinc-700 shrink-0 bg-zinc-900">
+                        <div class="flex-1 min-w-0 space-y-0.5">
+                            <p class="text-xs font-extrabold text-white truncate">
+                                ${escapeHtml(it?.name || 'ទំនិញ')}
+                                ${varStr ? `<span class="text-[10px] font-bold text-amber-300 ml-1">(${escapeHtml(varStr)})</span>` : ''}
+                            </p>
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-zinc-400">
+                                <span>ចំនួន៖ <strong class="text-white">x${qty}</strong></span>
+                                <span>តម្លៃលក់៖ <strong class="text-gold-300">$${unitPrice.toFixed(2)}</strong></span>
+                                <span>ថ្លៃដើម៖ <strong class="text-zinc-200">$${unitCost.toFixed(2)}</strong></span>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <p class="text-[10px] text-zinc-400">ចំណេញ</p>
+                            <p class="text-xs font-extrabold ${itemProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+                                ${itemProfit < 0 ? '-' : ''}$${Math.abs(itemProfit).toFixed(2)}
+                            </p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const orderRevenue = Number(ord.total ?? totalItemRev);
+            const orderProfit = orderRevenue - totalItemCost;
+            const discountAmt = Number(ord.discount || 0);
+
+            bodyEl.innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3.5 rounded-2xl bg-surface/70 border border-zinc-800 text-xs">
+                    <div class="space-y-1">
+                        <p><span class="text-zinc-400">អតិថិជន៖</span> <strong class="text-white">${escapeHtml(ord.customerName || '-')}</strong></p>
+                        <p><span class="text-zinc-400">ទូរស័ព្ទ៖</span> <strong class="text-white">${escapeHtml(ord.customerPhone || '-')}</strong></p>
+                        <p><span class="text-zinc-400">ទីតាំងដឹក៖</span> <span class="text-zinc-200">${escapeHtml(ord.customerAddress || '-')}</span></p>
+                    </div>
+                    <div class="space-y-1">
+                        <p><span class="text-zinc-400">ការទូទាត់៖</span> <strong class="text-gold-300">${escapeHtml(ord.paymentMethod || '-')}</strong></p>
+                        <p><span class="text-zinc-400">ស្ថានភាព៖</span> <span class="px-2 py-0.5 rounded-full bg-gold-500/15 border border-gold-500/35 text-gold-300 text-[10px] font-extrabold">${escapeHtml(statusLabel)}</span></p>
+                        ${ord.created_by ? `<p><span class="text-zinc-400">អ្នកលក់ (Staff)៖</span> <strong class="text-indigo-300">${escapeHtml(ord.created_by)}</strong></p>` : ''}
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <h4 class="text-xs font-extrabold text-zinc-300">បញ្ជីទំនិញ (${items.length} មុខ)</h4>
+                    ${itemsRowsHtml || '<p class="text-xs text-zinc-500">មិនមានទិន្នន័យទំនិញទេ</p>'}
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-surface/90 border border-gold-500/25 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div>
+                        <span class="text-zinc-400">ចំណូលសរុប (Revenue):</span>
+                        <strong class="text-gold-300 ml-1">$${orderRevenue.toFixed(2)}</strong>
+                        ${discountAmt > 0 ? `<span class="text-[10px] text-amber-300 ml-1">(បញ្ចុះ -$${discountAmt.toFixed(2)})</span>` : ''}
+                    </div>
+                    <div>
+                        <span class="text-zinc-400">ថ្លៃដើមសរុប (Cost):</span>
+                        <strong class="text-zinc-200 ml-1">$${totalItemCost.toFixed(2)}</strong>
+                    </div>
+                    <div>
+                        <span class="text-zinc-400">ចំណេញដុល (Profit):</span>
+                        <strong class="${orderProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'} ml-1">
+                            ${orderProfit < 0 ? '-' : ''}$${Math.abs(orderProfit).toFixed(2)}
+                        </strong>
+                    </div>
+                </div>
+            `;
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeOwnerProfitOrderDetailModal() {
+            document.getElementById('ownerProfitOrderDetailModal')?.classList.add('hidden');
+        }
+
         function renderAdminProfitLossSection(fetchFromCloud = false) {
             const container = document.getElementById('adminSectionProfitLoss');
             if (!container) return;
@@ -11247,16 +11532,20 @@
 
             let totalRevenue = 0;
             let totalCost = 0;
-            let netProfit = 0;
+            let grossProfit = 0;
             rows.forEach((r) => {
                 const { rev, cost, net } = getOwnerProfitRowMetrics(r);
                 totalRevenue += rev;
                 totalCost += cost;
-                netProfit += net;
+                grossProfit += net;
             });
 
-            const marginPct = totalRevenue > 0 ? ((netProfit / totalRevenue) * 100) : 0;
-            const isPositive = netProfit >= 0;
+            const filteredExpenses = getFilteredOwnerExpenses();
+            const totalExpenses = filteredExpenses.reduce((sum, ex) => sum + Math.max(0, Number(ex?.amount || 0)), 0);
+            const finalNetProfit = grossProfit - totalExpenses;
+            const marginPct = totalRevenue > 0 ? ((finalNetProfit / totalRevenue) * 100) : 0;
+            const isGrossPositive = grossProfit >= 0;
+            const isPositive = finalNetProfit >= 0;
 
             const filterBarHtml = `
                 <div class="rounded-3xl bg-charcoal border border-gold-500/25 p-4 space-y-3">
@@ -11358,27 +11647,40 @@
                 .sort((a, b) => a.stock - b.stock);
 
             const summaryCardsHtml = `
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     <div class="p-4 rounded-2xl bg-charcoal border border-zinc-800 space-y-1">
                         <p class="text-[11px] font-bold text-zinc-400">ចំណូលលក់សុទ្ធ (Total Revenue)</p>
                         <p class="text-xl sm:text-2xl font-extrabold text-gold-300">$${totalRevenue.toFixed(2)}</p>
                         <p class="text-[10px] text-zinc-500">${rows.length} ប្រតិបត្តិការ (Active)</p>
                     </div>
                     <div class="p-4 rounded-2xl bg-charcoal border border-zinc-800 space-y-1">
-                        <p class="text-[11px] font-bold text-zinc-400">ថ្លៃដើមសរុប (Total Cost)</p>
+                        <p class="text-[11px] font-bold text-zinc-400">ថ្លៃដើមសរុប (Total Product Cost)</p>
                         <p class="text-xl sm:text-2xl font-extrabold text-zinc-200">$${totalCost.toFixed(2)}</p>
                         <p class="text-[10px] text-zinc-500">គណនាពីថ្លៃដើមទំនិញ</p>
                     </div>
-                    <div class="p-4 rounded-2xl bg-charcoal border ${isPositive ? 'border-emerald-500/40' : 'border-rose-500/40'} space-y-1">
+                    <div class="p-4 rounded-2xl bg-charcoal border ${isGrossPositive ? 'border-sky-500/35' : 'border-rose-500/35'} space-y-1">
+                        <p class="text-[11px] font-bold text-zinc-400">ចំណេញដុល (Gross Profit)</p>
+                        <p class="text-xl sm:text-2xl font-extrabold ${isGrossPositive ? 'text-sky-400' : 'text-rose-400'}">
+                            ${grossProfit < 0 ? '-' : ''}$${Math.abs(grossProfit).toFixed(2)}
+                        </p>
+                        <p class="text-[10px] text-zinc-500">Revenue - Product Cost</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-charcoal border border-amber-500/35 space-y-1">
+                        <p class="text-[11px] font-bold text-amber-300">ចំណាយផ្សេងៗសរុប (Total Expenses)</p>
+                        <p class="text-xl sm:text-2xl font-extrabold text-amber-400">-$${totalExpenses.toFixed(2)}</p>
+                        <p class="text-[10px] text-zinc-500">${filteredExpenses.length} ប្រតិបត្តិការចំណាយ</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-charcoal border ${isPositive ? 'border-emerald-500/50' : 'border-rose-500/50'} space-y-1">
                         <div class="flex items-center justify-between gap-2">
-                            <p class="text-[11px] font-bold text-zinc-400">ប្រាក់ចំណេញសុទ្ធ (Net Profit)</p>
+                            <p class="text-[11px] font-bold text-zinc-300">ប្រាក់ចំណេញសុទ្ធចុងក្រោយ (Final Net Profit)</p>
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isPositive ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/30' : 'bg-rose-950 text-rose-300 border border-rose-500/30'}">
                                 ${marginPct.toFixed(1)}% Margin
                             </span>
                         </div>
                         <p class="text-xl sm:text-2xl font-extrabold ${isPositive ? 'text-emerald-400' : 'text-rose-400'}">
-                            ${netProfit < 0 ? '-' : ''}$${Math.abs(netProfit).toFixed(2)}
+                            ${finalNetProfit < 0 ? '-' : ''}$${Math.abs(finalNetProfit).toFixed(2)}
                         </p>
+                        <p class="text-[10px] text-zinc-500">Gross Profit - Total Expenses</p>
                     </div>
                     <div class="p-4 rounded-2xl bg-charcoal border border-gold-500/40 space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
@@ -11397,6 +11699,77 @@
                                 <span class="font-extrabold text-gold-300">$${totalInventoryRetail.toFixed(2)}</span>
                             </div>
                         </div>
+                    </div>
+                </div>
+            `;
+
+            const expenseDefaultDate = mode === 'date' ? dateVal : todayStr;
+            const expenseListExpanded = state.ownerExpenseListExpanded !== false;
+            const expensesSectionHtml = `
+                <div class="rounded-3xl bg-charcoal border border-amber-500/25 p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-2">
+                        <h4 class="text-xs sm:text-sm font-extrabold text-amber-300">
+                            ➕ បញ្ចូលចំណាយផ្សេងៗ (Add Expense — Boost, Delivery, Other)
+                        </h4>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-bold text-zinc-400">
+                                សរុបតាមថ្ងៃច្រោះ៖ <strong class="text-amber-300">$${totalExpenses.toFixed(2)}</strong>
+                            </span>
+                            <button id="ownerExpenseToggleBtn" type="button" onclick="toggleOwnerExpenseList(${filteredExpenses.length})"
+                                    class="px-2.5 py-1 rounded-lg bg-surface hover:bg-zinc-800 border border-amber-500/35 text-amber-300 text-[11px] font-extrabold transition">
+                                ${expenseListExpanded ? 'បង្រួម ▲' : `មើលបញ្ជី (${filteredExpenses.length}) ▼`}
+                            </button>
+                        </div>
+                    </div>
+                    <form onsubmit="saveOwnerExpense(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                        <select id="ownerExpenseCategory"
+                                class="sm:col-span-3 px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs font-bold text-white focus:outline-none focus:border-gold-400">
+                            <option value="📢 Boost / Ads">📢 Boost / Ads</option>
+                            <option value="🚚 ដឹកជញ្ជូន (Delivery)">🚚 ដឹកជញ្ជូន (Delivery)</option>
+                            <option value="📦 វេចខ្ចប់ (Packaging)">📦 វេចខ្ចប់ (Packaging)</option>
+                            <option value="💼 ផ្សេងៗ (Other)">💼 ផ្សេងៗ (Other)</option>
+                        </select>
+                        <input id="ownerExpenseAmount" type="number" step="0.01" min="0.01" required
+                               placeholder="ទឹកប្រាក់ ($)"
+                               class="sm:col-span-2 px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs font-bold text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                        <input id="ownerExpenseNote" type="text"
+                               placeholder="កំណត់ចំណាំ (ឧ. Boost វីដេអូ...)"
+                               class="sm:col-span-4 px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                        <input id="ownerExpenseDate" type="date" value="${escapeAttr(expenseDefaultDate)}" required
+                               class="sm:col-span-2 px-2.5 py-2 rounded-xl bg-surface border border-zinc-700 text-xs font-bold text-white focus:outline-none focus:border-gold-400">
+                        <button id="ownerExpenseSaveBtn" type="submit"
+                                class="sm:col-span-1 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-obsidian text-xs font-extrabold transition">
+                            Save
+                        </button>
+                    </form>
+                    <div id="ownerExpenseListWrap" class="${expenseListExpanded ? '' : 'hidden'}">
+                    ${filteredExpenses.length === 0 ? `
+                        <p class="text-[11px] text-zinc-500 text-center py-2">មិនទាន់មានកំណត់ត្រាចំណាយផ្សេងៗសម្រាប់កាលបរិច្ឆេទនេះទេ</p>
+                    ` : `
+                        <div class="space-y-1.5" style="max-height: 140px; overflow-y: auto; padding-right: 4px;">
+                            ${filteredExpenses.map((ex) => {
+                                const exDate = getExpenseLocalIsoDate(ex);
+                                const exAmt = Number(ex.amount || 0);
+                                return `
+                                    <div class="px-3 py-2 rounded-xl bg-surface/80 border border-zinc-800 flex items-center justify-between gap-2 text-xs">
+                                        <div class="flex flex-wrap items-center gap-2 min-w-0">
+                                            <span class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-extrabold shrink-0">${escapeHtml(ex.category || 'ផ្សេងៗ')}</span>
+                                            <span class="text-[11px] text-zinc-400 font-mono shrink-0">${escapeHtml(exDate)}</span>
+                                            ${ex.note ? `<span class="text-zinc-200 truncate">${escapeHtml(ex.note)}</span>` : ''}
+                                        </div>
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            <span class="font-extrabold text-amber-300">-$${exAmt.toFixed(2)}</span>
+                                            <button type="button" onclick="deleteOwnerExpense('${escapeAttr(ex.id)}')"
+                                                    title="លុបចំណាយ"
+                                                    class="px-2 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900 border border-rose-500/30 text-rose-300 text-[11px] transition">
+                                                🗑️
+                                            </button>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `}
                     </div>
                 </div>
             `;
@@ -11489,7 +11862,13 @@
                                         return `
                                             <tr class="hover:bg-surface/50 transition">
                                                 <td class="px-4 py-3 text-zinc-300 whitespace-nowrap">${escapeHtml(dateText)}</td>
-                                                <td class="px-4 py-3 font-mono font-bold text-gold-300 whitespace-nowrap">${escapeHtml(refId)}</td>
+                                                <td class="px-4 py-3 font-mono font-bold text-gold-300 whitespace-nowrap">
+                                                    <button type="button"
+                                                            onclick="openOwnerProfitOrderDetailModal('${escapeAttr(refId)}')"
+                                                            class="cursor-pointer hover:underline hover:text-gold-200 transition text-left">
+                                                        ${escapeHtml(refId)}
+                                                    </button>
+                                                </td>
                                                 <td class="px-4 py-3 text-zinc-300 whitespace-nowrap">${escapeHtml(rowType)}</td>
                                                 <td class="px-4 py-3 text-white font-semibold">${escapeHtml(cust)}</td>
                                                 <td class="px-4 py-3 text-right font-bold text-gold-300 whitespace-nowrap">$${rev.toFixed(2)}</td>
@@ -11506,7 +11885,7 @@
                     </div>
                 `;
 
-            container.innerHTML = filterBarHtml + summaryCardsHtml + insightsGridHtml + tableHtml;
+            container.innerHTML = filterBarHtml + summaryCardsHtml + expensesSectionHtml + insightsGridHtml + tableHtml;
         }
 
         function renderAdminProductsList() {
