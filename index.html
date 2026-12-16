@@ -2147,6 +2147,52 @@
         </div>
     </div>
 
+    <!-- WAREHOUSE STOCK TRANSFER MODAL (ADMIN) -->
+    <div id="stockTransferModal" onclick="if(event.target === this) closeStockTransferModal()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-charcoal border border-sky-500/40 rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <div>
+                    <h3 class="text-base font-extrabold text-sky-300">🔄 ផ្ទេរស្តុករវាងឃ្លាំង (Transfer Stock)</h3>
+                    <p id="stockTransferProdTitle" class="text-xs text-zinc-400 truncate mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeStockTransferModal()" class="w-8 h-8 rounded-full bg-surface hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="stockTransferCurrentBox" class="p-3 rounded-2xl bg-surface/80 border border-zinc-800 flex items-center justify-between text-xs"></div>
+            <form onsubmit="submitStockTransfer(event)" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-300 mb-1">ពីសាខា (From Branch)</label>
+                        <select id="stockTransferFromBranch" onchange="updateStockTransferMaxHint()"
+                                class="w-full px-3 py-2.5 rounded-xl bg-surface border border-zinc-700 text-xs font-bold text-white focus:outline-none focus:border-sky-400"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-300 mb-1">ទៅសាខា (To Branch)</label>
+                        <select id="stockTransferToBranch" onchange="updateStockTransferMaxHint()"
+                                class="w-full px-3 py-2.5 rounded-xl bg-surface border border-zinc-700 text-xs font-bold text-white focus:outline-none focus:border-sky-400"></select>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="text-xs font-bold text-zinc-300">ចំនួនផ្ទេរ (Quantity)</label>
+                        <span id="stockTransferMaxHint" class="text-[11px] font-bold text-sky-300"></span>
+                    </div>
+                    <input id="stockTransferQty" type="number" min="1" step="1" value="1" required
+                           class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-zinc-700 text-sm font-extrabold text-white focus:outline-none focus:border-sky-400">
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-zinc-800">
+                    <button type="button" onclick="closeStockTransferModal()" class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold">
+                        បោះបង់
+                    </button>
+                    <button id="stockTransferSubmitBtn" type="submit" class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-obsidian text-xs font-extrabold transition">
+                        🔄 បញ្ជាក់ផ្ទេរស្តុក
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- ADMIN LOGIN MODAL (EMAIL + PASSWORD) -->
     <div id="adminGateModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-charcoal border border-gold-500/30 rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
@@ -2656,8 +2702,10 @@
             REVIEWS: 'aura_decor_reviews_v1',
             SAVED_ITEMS: 'aura_decor_saved_items_v1',
             RECENTLY_VIEWED: 'aura_decor_recently_viewed_v1',
-            CATEGORIES: 'aura_decor_categories_v1'
+            CATEGORIES: 'aura_decor_categories_v1',
+            BRANCHES: 'aura_decor_branches_v1'
         };
+        const DEFAULT_BRANCHES = ['ឃ្លាំងរួម', 'CKD', 'SMC'];
         const DEFAULT_CATEGORIES = ['ហុងស៊ុយ', 'តុបតែងគេហដ្ឋាន', 'អំណោយពិសេស', 'ពន្លឺ & ចង្កៀង'];
         const TITLE_STICKERS_STORAGE_KEY = 'aura_decor_title_stickers_v1';
         const DEFAULT_TITLE_STICKERS = [
@@ -2762,6 +2810,7 @@
             validatedPromoRule: null,
             appliedPromoCode: '',
             categories: [...DEFAULT_CATEGORIES],
+            branches: [...DEFAULT_BRANCHES],
             formCategories: ['ហុងស៊ុយ'],
             customTitleStickers: [],
             formTitleBadge: null,
@@ -3500,7 +3549,8 @@
                         reviews: Array.isArray(state.reviews) ? state.reviews : [],
                         categories: getAllAvailableCategories(),
                         customTitleStickers: Array.isArray(state.customTitleStickers) ? state.customTitleStickers : [],
-                        vipWheelRewards: getVipWheelRewards()
+                        vipWheelRewards: getVipWheelRewards(),
+                        branches: getActiveBranches()
                     }),
                     image_url: state.storeIcon || DEFAULT_STORE_ICON
                 };
@@ -3537,6 +3587,7 @@
                             flash_end_time: String(prod.flash_end_time || ''),
                             is_hidden: Boolean(prod.is_hidden || String(prod.category || '').trim() === '__POS_ONLY__'),
                             shelf_location: String(prod.shelf_location || '').trim(),
+                            branch_stocks: getProductBranchStocksMap(prod),
                             [PRODUCT_SORT_META_KEY]: i
                         }),
                         image_url: (prod.images && prod.images[0]) || '',
@@ -3714,13 +3765,15 @@
             try {
                 const sortIdx = state.products.findIndex((p) => String(p.id) === String(product.id));
                 const normalizedStatus = normalizeProductStatus(product.status, product.stock);
+                const branchStocks = getProductBranchStocksMap(product);
+                const totalStock = Object.values(branchStocks).reduce((s, v) => s + Math.max(0, Number(v || 0)), 0);
                 const payload = {
                     id: String(product.id),
                     sku: product.sku || '',
                     name: product.name || '',
                     category: product.category || '',
                     price: Number(product.price || 0),
-                    stock: Number(product.stock || 0),
+                    stock: totalStock,
                     description: JSON.stringify({
                         desc: product.description || '',
                         images: product.images || [],
@@ -3734,6 +3787,7 @@
                         flash_end_time: String(product.flash_end_time || ''),
                         is_hidden: Boolean(product.is_hidden || String(product.category || '').trim() === '__POS_ONLY__'),
                         shelf_location: String(product.shelf_location || '').trim(),
+                        branch_stocks: branchStocks,
                         updated_at: String(product.updated_at || new Date().toISOString()),
                         [PRODUCT_SORT_META_KEY]: sortIdx >= 0 ? sortIdx : 0
                     }),
@@ -3741,11 +3795,12 @@
                     flash_discount_percent: Math.max(0, Math.min(99, Number(product.flash_discount_percent || 0))),
                     flash_end_time: product.flash_end_time ? String(product.flash_end_time) : null,
                     is_hidden: Boolean(product.is_hidden || String(product.category || '').trim() === '__POS_ONLY__'),
-                    shelf_location: String(product.shelf_location || '').trim()
+                    shelf_location: String(product.shelf_location || '').trim(),
+                    branch_stocks: branchStocks
                 };
                 let { error } = await supabaseClient.from('products').upsert(payload, { onConflict: 'id' });
-                if (error && /column|does not exist|schema cache|flash_|is_hidden|shelf_location/i.test(error.message || '')) {
-                    const { flash_discount_percent, flash_end_time, is_hidden, shelf_location, ...fallbackPayload } = payload;
+                if (error && /column|does not exist|schema cache|flash_|is_hidden|shelf_location|branch_stocks/i.test(error.message || '')) {
+                    const { flash_discount_percent, flash_end_time, is_hidden, shelf_location, branch_stocks, ...fallbackPayload } = payload;
                     const retryRes = await supabaseClient.from('products').upsert(fallbackPayload, { onConflict: 'id' });
                     error = retryRes.error;
                 }
@@ -3967,6 +4022,15 @@
                                         }
                                     }
 
+                                    if (Array.isArray(cfg.branches) && cfg.branches.length > 0) {
+                                        const cleanBranches = Array.from(new Set(cfg.branches.map((b) => String(b || '').trim()).filter(Boolean)));
+                                        if (cleanBranches.length > 0 && JSON.stringify(cleanBranches) !== JSON.stringify(state.branches)) {
+                                            state.branches = cleanBranches;
+                                            saveState(STORAGE_KEYS.BRANCHES, state.branches);
+                                            if (state.activeTab === 'admin' && state.adminTab === 'products') renderAdminProductsList();
+                                        }
+                                    }
+
                                     if (Array.isArray(cfg.categories) && cfg.categories.length > 0) {
                                         const cleanCats = cfg.categories.map((c) => String(c || '').trim()).filter((c) => c && c !== 'ទាំងអស់' && c !== 'Config');
                                         if (cleanCats.length > 0 && JSON.stringify(cleanCats) !== JSON.stringify(state.categories)) {
@@ -4018,6 +4082,7 @@
                         let isHiddenVal = Boolean(row.is_hidden || String(row.category || '').trim() === '__POS_ONLY__');
                         let shelfLocationVal = String(row.shelf_location || '').trim();
                         let parsedUpdatedAtVal = '';
+                        let parsedBranchStocks = null;
                         try {
                             const parsed = JSON.parse(row.description);
                             if (parsed && typeof parsed === 'object') {
@@ -4067,6 +4132,17 @@
                                 if (parsed.updated_at) {
                                     parsedUpdatedAtVal = String(parsed.updated_at);
                                 }
+                                if (parsed.branch_stocks && typeof parsed.branch_stocks === 'object' && !Array.isArray(parsed.branch_stocks)) {
+                                    parsedBranchStocks = parsed.branch_stocks;
+                                } else if (parsed.branch_a_stock !== undefined || parsed.main_stock !== undefined) {
+                                    const branches = getActiveBranches();
+                                    const mainName = branches[0] || 'ឃ្លាំងរួម';
+                                    const secondName = branches[1] || 'CKD';
+                                    parsedBranchStocks = {
+                                        [mainName]: Math.max(0, Number(parsed.main_stock || 0)),
+                                        ...(Number(parsed.branch_a_stock || 0) > 0 ? { [secondName]: Math.max(0, Number(parsed.branch_a_stock || 0)) } : {})
+                                    };
+                                }
                             }
                         } catch (_) {}
 
@@ -4086,6 +4162,12 @@
 
 
 
+                        const rowTotalStock = Math.max(0, Number(row.stock || 0));
+                        const rawBranchMap = (row.branch_stocks && typeof row.branch_stocks === 'object' && !Array.isArray(row.branch_stocks))
+                            ? row.branch_stocks
+                            : (parsedBranchStocks || (existingLocal && existingLocal.branch_stocks) || null);
+                        const resolvedBranchStocks = reconcileBranchStocksWithTotal(rawBranchMap, rowTotalStock);
+
                         mappedProducts.push({
                             id: row.id,
                             sku: row.sku || '',
@@ -4094,7 +4176,8 @@
                             status: resolvedStatus,
                             price: Number(row.price || 0),
                             crossPrice: crossPriceVal,
-                            stock: Number(row.stock || 0),
+                            stock: rowTotalStock,
+                            branch_stocks: resolvedBranchStocks,
                             soldCount: soldCountVal || (existingLocal ? getProductSoldCount(existingLocal) : 0),
                             colors: colorsArr.length > 0 ? colorsArr : (existingLocal && Array.isArray(existingLocal.colors) ? existingLocal.colors : []),
                             sizes: sizesArr.length > 0 ? sizesArr : (existingLocal && Array.isArray(existingLocal.sizes) ? existingLocal.sizes : []),
@@ -12489,7 +12572,8 @@
                                 <p class="text-xs text-zinc-400">
                                     តម្លៃ៖ <strong class="text-gold-400">$${unitPrice.toFixed(2)}</strong>
                                     ${crossPrice > unitPrice ? `<span class="text-zinc-500 line-through ml-1">$${crossPrice.toFixed(2)}</span>` : ''}
-                                    • ស្តុក៖ <strong class="${Number(p.stock || 0) < LOW_STOCK_THRESHOLD ? 'text-rose-400' : 'text-zinc-200'}">${Number(p.stock || 0)}</strong>
+                                    • ស្តុកសរុប៖ <strong class="${Number(p.stock || 0) < LOW_STOCK_THRESHOLD ? 'text-rose-400' : 'text-zinc-200'}">${Number(p.stock || 0)}</strong>
+                                    <span class="text-[11px] text-zinc-400">(${formatBranchStocksInline(p)})</span>
                                     • លក់៖ <strong class="text-emerald-400">${soldCount}</strong>
                                     ${formatProductLastUpdatedDisplay(p) ? `• 🕒 ថ្ងៃកែប្រែ / រាប់ស្តុក៖ <strong class="text-sky-300">${escapeHtml(formatProductLastUpdatedDisplay(p))}</strong>` : ''}
                                 </p>
@@ -12510,6 +12594,9 @@
                             </button>
                             <button type="button" onclick="adjustStock('${escapeAttr(p.id)}', -1)" class="w-8 h-8 rounded-xl bg-surface hover:bg-zinc-700 text-white font-bold text-xs">-</button>
                             <button type="button" onclick="adjustStock('${escapeAttr(p.id)}', 1)" class="w-8 h-8 rounded-xl bg-surface hover:bg-zinc-700 text-white font-bold text-xs">+</button>
+                            <button type="button" onclick="openStockTransferModal('${escapeAttr(p.id)}')" class="px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-300 text-xs font-bold">
+                                🔄 ផ្ទេរស្តុក
+                            </button>
                             <button type="button" onclick="openProductModal('${escapeAttr(p.id)}')" class="px-3 py-2 rounded-xl bg-surface hover:bg-zinc-700 text-gold-300 text-xs font-bold">
                                 កែប្រែ
                             </button>
@@ -12526,7 +12613,32 @@
                 `;
             }).join('');
 
-            container.innerHTML = toolbarHtml + lowStockBannerHtml + adminSearchBarHtml + `<div class="space-y-3">${listHtml || '<div class="text-center py-8 text-xs text-zinc-400">រកមិនឃើញទំនិញទេ</div>'}</div>`;
+            const branchesList = getActiveBranches();
+            const branchesBarHtml = `
+                <div class="rounded-2xl bg-charcoal border border-sky-500/25 p-3 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[11px] font-extrabold text-sky-300 mr-1">🏢 សាខា (Branches):</span>
+                            ${branchesList.map((bName, bIdx) => `
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-zinc-700 text-[11px] font-bold text-zinc-200">
+                                    <span>${escapeHtml(bName)}</span>
+                                    <button type="button" onclick="renameAdminBranch('${escapeAttr(bName)}')" title="ប្តូរឈ្មោះសាខា" class="text-gold-300 hover:text-gold-200 ml-0.5">✏️</button>
+                                    ${branchesList.length > 1 && bIdx > 0 ? `<button type="button" onclick="removeAdminBranch('${escapeAttr(bName)}')" title="លុបសាខា" class="text-rose-400 hover:text-rose-300 font-extrabold ml-0.5">×</button>` : ''}
+                                </span>
+                            `).join('')}
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <input id="adminNewBranchInput" type="text" placeholder="ឈ្មោះសាខាថ្មី (ឧ. BKK)..."
+                                   class="px-2.5 py-1 rounded-lg bg-surface border border-zinc-700 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-sky-400">
+                            <button type="button" onclick="addAdminBranch()"
+                                    class="px-3 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-300 text-xs font-extrabold transition">
+                                + បន្ថែមសាខា
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.innerHTML = toolbarHtml + branchesBarHtml + lowStockBannerHtml + adminSearchBarHtml + `<div class="space-y-3">${listHtml || '<div class="text-center py-8 text-xs text-zinc-400">រកមិនឃើញទំនិញទេ</div>'}</div>`;
         }
 
         function csvEscapeCell(val) {
@@ -12601,35 +12713,44 @@
 
         function downloadProductsCsv() {
             const headers = [
-                'ID',
                 'SKU',
                 'Product Name (ឈ្មោះទំនិញ)',
                 'Category (ប្រភេទ)',
                 'Shelf Location (ទីតាំងធ្នើរ)',
-                'Status (ស្ថានភាព)',
+                'Branch Stock Breakdown (ស្តុកតាមសាខា)',
+                'Total Remain Stock (ស្តុកនៅសល់សរុប)',
                 'Retail Price (តម្លៃលក់)',
                 'Cost Price (តម្លៃដើម)',
-                'Stock (ស្តុក)',
+                'Total Stock Value (តម្លៃដើមស្តុកសរុប)',
                 'Sold (ចំនួនលក់)',
                 'Last Updated (ថ្ងៃកែប្រែចុងក្រោយ)'
             ];
-            const isOwner = state.adminRole === 'owner' && state.adminAuthenticated;
+            const branches = getActiveBranches();
             const filteredRows = getFilteredAdminProducts();
             const rows = filteredRows.map(({ p }) => {
-                const rawCost = isOwner
-                    ? (adminCostMap[String(p.id)] !== undefined ? adminCostMap[String(p.id)] : state.ownerCostPriceMap[String(p.id)])
-                    : undefined;
-                const costStr = rawCost !== undefined ? Number(rawCost || 0).toFixed(2) : '';
+                const branchMap = getProductBranchStocksMap(p);
+                const breakdownParts = [];
+                branches.forEach((b) => {
+                    breakdownParts.push(`${b}: ${Number(branchMap[b] || 0)}`);
+                });
+                Object.keys(branchMap).forEach((k) => {
+                    if (!branches.includes(k) && Number(branchMap[k] || 0) > 0) {
+                        breakdownParts.push(`${k}: ${Number(branchMap[k] || 0)}`);
+                    }
+                });
+                const totalStock = Number(p.stock || 0);
+                const costVal = Number(adminCostMap[String(p.id)] || 0);
+                const totalStockValue = totalStock * costVal;
                 return [
-                    p.id || '',
                     p.sku || '',
                     p.name || '',
                     p.category === '__POS_ONLY__' ? 'POS / Invoice Only' : (p.category || ''),
                     p.shelf_location || '',
-                    normalizeProductStatus(p.status, p.stock),
+                    breakdownParts.join(' | '),
+                    totalStock,
                     Number(p.price || 0).toFixed(2),
-                    costStr,
-                    Number(p.stock || 0),
+                    costVal.toFixed(2),
+                    totalStockValue.toFixed(2),
                     getProductSoldCount(p),
                     formatProductLastUpdatedDisplay(p)
                 ].map(csvEscapeCell).join(',');
@@ -12754,6 +12875,7 @@
                                 price,
                                 crossPrice,
                                 stock,
+                    branch_stocks: reconcileBranchStocksWithTotal(null, stock),
                                 soldCount,
                                 colors: colorsRaw ? colorsRaw.split('|').map((s) => s.trim()).filter(Boolean) : [],
                                 sizes: sizesRaw ? sizesRaw.split('|').map((s) => s.trim()).filter(Boolean) : [],
@@ -12857,6 +12979,268 @@
             showToast('បានរៀបលំដាប់ទំនិញរួចរាល់');
         }
 
+        function getActiveBranches() {
+            const raw = Array.isArray(state.branches) && state.branches.length > 0 ? state.branches : DEFAULT_BRANCHES;
+            const clean = Array.from(new Set(raw.map((b) => String(b || '').trim()).filter(Boolean)));
+            return clean.length > 0 ? clean : [...DEFAULT_BRANCHES];
+        }
+
+        function reconcileBranchStocksWithTotal(rawMap, totalStock) {
+            const branches = getActiveBranches();
+            const mainBranch = branches[0] || 'ឃ្លាំងរួម';
+            const total = Math.max(0, Number(totalStock || 0));
+            const out = {};
+            branches.forEach((b) => { out[b] = 0; });
+
+            if (rawMap && typeof rawMap === 'object') {
+                Object.keys(rawMap).forEach((k) => {
+                    const key = String(k || '').trim();
+                    if (!key) return;
+                    const val = Math.max(0, Math.floor(Number(rawMap[k] || 0)));
+                    if (val > 0 || branches.includes(key)) {
+                        out[key] = val;
+                    }
+                });
+            }
+
+            let sum = Object.values(out).reduce((s, v) => s + v, 0);
+            if (sum < total) {
+                out[mainBranch] = (out[mainBranch] || 0) + (total - sum);
+            } else if (sum > total) {
+                let excess = sum - total;
+                const dedOrder = [mainBranch, ...Object.keys(out).filter((k) => k !== mainBranch)];
+                for (const k of dedOrder) {
+                    if (excess <= 0) break;
+                    const cur = out[k] || 0;
+                    const take = Math.min(cur, excess);
+                    out[k] = cur - take;
+                    excess -= take;
+                }
+            }
+            return out;
+        }
+
+        function getProductBranchStocksMap(prod) {
+            const total = Math.max(0, Number(prod?.stock || 0));
+            return reconcileBranchStocksWithTotal(prod?.branch_stocks, total);
+        }
+
+        function formatBranchStocksInline(prod) {
+            const branches = getActiveBranches();
+            const map = getProductBranchStocksMap(prod);
+            const parts = [];
+            branches.forEach((b, i) => {
+                const qty = Number(map[b] || 0);
+                if (qty > 0 || i === 0) {
+                    parts.push(`${escapeHtml(b)}៖ <strong class="${i === 0 ? 'text-sky-300' : 'text-amber-300'}">${qty}</strong>`);
+                }
+            });
+            Object.keys(map).forEach((k) => {
+                if (!branches.includes(k) && Number(map[k] || 0) > 0) {
+                    parts.push(`${escapeHtml(k)}៖ <strong class="text-amber-300">${Number(map[k])}</strong>`);
+                }
+            });
+            return parts.join(' | ');
+        }
+
+        async function addAdminBranch() {
+            const input = document.getElementById('adminNewBranchInput');
+            const name = String(input?.value || '').trim();
+            if (!name) {
+                showToast('សូមបញ្ចូលឈ្មោះសាខាថ្មី!');
+                return;
+            }
+            const branches = getActiveBranches();
+            if (branches.some((b) => b.toLowerCase() === name.toLowerCase())) {
+                showToast('ឈ្មោះសាខានេះមានរួចហើយ!');
+                return;
+            }
+            state.branches = [...branches, name];
+            saveState(STORAGE_KEYS.BRANCHES, state.branches);
+            if (input) input.value = '';
+            renderAdminProductsList();
+            await persistStoreBrandingCloud();
+            showToast(`បានបន្ថែមសាខា «${name}» រួចរាល់!`);
+        }
+
+        async function renameAdminBranch(oldName) {
+            const branches = getActiveBranches();
+            const newName = String(prompt(`ប្តូរឈ្មោះសាខា «${oldName}» ទៅជា៖`, oldName) || '').trim();
+            if (!newName || newName === oldName) return;
+            if (branches.some((b) => b.toLowerCase() === newName.toLowerCase())) {
+                showToast('ឈ្មោះសាខានេះមានរួចហើយ!');
+                return;
+            }
+            state.branches = branches.map((b) => (b === oldName ? newName : b));
+            saveState(STORAGE_KEYS.BRANCHES, state.branches);
+
+            const touched = [];
+            (state.products || []).forEach((p) => {
+                if (p && p.branch_stocks && Object.prototype.hasOwnProperty.call(p.branch_stocks, oldName)) {
+                    const val = Number(p.branch_stocks[oldName] || 0);
+                    delete p.branch_stocks[oldName];
+                    p.branch_stocks[newName] = (p.branch_stocks[newName] || 0) + val;
+                    touched.push(p);
+                }
+            });
+            if (touched.length > 0) saveState(STORAGE_KEYS.PRODUCTS, state.products);
+            renderAdminProductsList();
+            await persistStoreBrandingCloud();
+            for (const p of touched) {
+                await upsertProductCloud(p);
+            }
+            showToast(`បានប្តូរឈ្មោះសាខាទៅ «${newName}» រួចរាល់!`);
+        }
+
+        async function removeAdminBranch(branchName) {
+            const branches = getActiveBranches();
+            if (branches.length <= 1) {
+                showToast('ត្រូវមានសាខាយ៉ាងតិច ១!');
+                return;
+            }
+            const hasStock = (state.products || []).some((p) => Number(getProductBranchStocksMap(p)[branchName] || 0) > 0);
+            if (hasStock) {
+                showToast(`មិនអាចលុបសាខា «${branchName}» ដែលនៅមានស្តុកបានទេ!`);
+                return;
+            }
+            state.branches = branches.filter((b) => b !== branchName);
+            saveState(STORAGE_KEYS.BRANCHES, state.branches);
+            renderAdminProductsList();
+            await persistStoreBrandingCloud();
+            showToast(`បានលុបសាខា «${branchName}» រួចរាល់!`);
+        }
+
+        let stockTransferProductId = null;
+
+        function openStockTransferModal(productId) {
+            const prod = (state.products || []).find((p) => String(p.id) === String(productId));
+            if (!prod) return;
+            stockTransferProductId = String(prod.id);
+            const branches = getActiveBranches();
+            const map = getProductBranchStocksMap(prod);
+            const total = Math.max(0, Number(prod.stock || 0));
+
+            const titleEl = document.getElementById('stockTransferProdTitle');
+            const boxEl = document.getElementById('stockTransferCurrentBox');
+            const fromSel = document.getElementById('stockTransferFromBranch');
+            const toSel = document.getElementById('stockTransferToBranch');
+            const qtyEl = document.getElementById('stockTransferQty');
+
+            if (titleEl) titleEl.textContent = `${prod.sku ? `[${prod.sku}] ` : ''}${prod.name || ''}`;
+            if (boxEl) {
+                boxEl.innerHTML = `<div class="flex flex-wrap items-center gap-x-3 gap-y-1">${branches.map((b) => `<span>${escapeHtml(b)}៖ <strong class="text-sky-300">${Number(map[b] || 0)}</strong></span>`).join('')}<span>សរុប៖ <strong class="text-white">${total}</strong></span></div>`;
+            }
+            if (fromSel) {
+                fromSel.innerHTML = branches.map((b) => `<option value="${escapeAttr(b)}">${escapeHtml(b)} (${Number(map[b] || 0)})</option>`).join('');
+            }
+            if (toSel) {
+                toSel.innerHTML = branches.map((b) => `<option value="${escapeAttr(b)}">${escapeHtml(b)} (${Number(map[b] || 0)})</option>`).join('');
+                if (branches.length > 1) toSel.value = branches[1];
+            }
+            if (qtyEl) qtyEl.value = 1;
+            updateStockTransferMaxHint();
+            document.getElementById('stockTransferModal')?.classList.remove('hidden');
+        }
+
+        function closeStockTransferModal() {
+            document.getElementById('stockTransferModal')?.classList.add('hidden');
+            stockTransferProductId = null;
+        }
+
+        function updateStockTransferMaxHint() {
+            const prod = (state.products || []).find((p) => String(p.id) === String(stockTransferProductId));
+            const fromBranch = document.getElementById('stockTransferFromBranch')?.value || '';
+            const hintEl = document.getElementById('stockTransferMaxHint');
+            const qtyEl = document.getElementById('stockTransferQty');
+            if (!prod || !hintEl) return;
+            const map = getProductBranchStocksMap(prod);
+            const maxVal = Number(map[fromBranch] || 0);
+            hintEl.textContent = `អាចផ្ទេរបានអតិបរមា៖ ${maxVal}`;
+            if (qtyEl) qtyEl.max = String(Math.max(1, maxVal));
+        }
+
+        async function submitStockTransfer(e) {
+            if (e) e.preventDefault();
+            const prod = (state.products || []).find((p) => String(p.id) === String(stockTransferProductId));
+            if (!prod) return;
+
+            const fromBranch = String(document.getElementById('stockTransferFromBranch')?.value || '').trim();
+            const toBranch = String(document.getElementById('stockTransferToBranch')?.value || '').trim();
+            const qty = Math.max(0, parseInt(document.getElementById('stockTransferQty')?.value || '0', 10) || 0);
+
+            if (!fromBranch || !toBranch || fromBranch === toBranch) {
+                showToast('សូមជ្រើសរើសសាខាដើម និងសាខាទទួលផ្សេងគ្នា!');
+                return;
+            }
+
+            const map = getProductBranchStocksMap(prod);
+            const sourceAvail = Number(map[fromBranch] || 0);
+            const total = Math.max(0, Number(prod.stock || 0));
+
+            if (qty <= 0) {
+                showToast('សូមបញ្ចូលចំនួនផ្ទេរឱ្យបានត្រឹមត្រូវ!');
+                return;
+            }
+            if (qty > sourceAvail) {
+                showToast(`ស្តុកនៅសាខា «${fromBranch}» មានត្រឹម ${sourceAvail} ប៉ុណ្ណោះ!`);
+                return;
+            }
+
+            const btn = document.getElementById('stockTransferSubmitBtn');
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            }
+
+            try {
+                map[fromBranch] = sourceAvail - qty;
+                map[toBranch] = Number(map[toBranch] || 0) + qty;
+                prod.branch_stocks = map;
+                prod.stock = Object.values(map).reduce((s, v) => s + Math.max(0, Number(v || 0)), 0);
+                prod.updated_at = new Date().toISOString();
+
+                saveState(STORAGE_KEYS.PRODUCTS, state.products);
+                renderAdminProductsList();
+                await upsertProductCloud(prod);
+
+                const reasonText = `ផ្ទេរស្តុក: ${fromBranch} → ${toBranch} (+${qty})`;
+
+                if (supabaseClient) {
+                    let actorName = state.adminRole || 'Admin';
+                    try {
+                        const { data: sessData } = await supabaseClient.auth.getSession();
+                        if (sessData?.session?.user?.email) {
+                            actorName = String(sessData.session.user.email).split('@')[0];
+                        }
+                    } catch (_) {}
+                    try {
+                        await supabaseClient.from('stock_logs').insert([{
+                            product_id: String(prod.id),
+                            sku: prod.sku || '',
+                            product_name: prod.name || '',
+                            change_amount: 0,
+                            previous_stock: total,
+                            new_stock: prod.stock,
+                            reason: reasonText,
+                            reference_id: 'TRANSFER',
+                            actor: actorName
+                        }]);
+                    } catch (logErr) {
+                        console.warn('stock_logs transfer insert warning:', logErr);
+                    }
+                }
+
+                closeStockTransferModal();
+                showToast(reasonText);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                }
+            }
+        }
+
         async function adjustStock(productId, delta) {
             const prod = state.products.find((p) => p.id === productId);
             if (!prod) return;
@@ -12864,6 +13248,7 @@
             const nextStock = Math.max(0, prevStock + delta);
             const actualChange = nextStock - prevStock;
             prod.stock = nextStock;
+            prod.branch_stocks = reconcileBranchStocksWithTotal(prod.branch_stocks, nextStock);
             prod.updated_at = new Date().toISOString();
             saveState(STORAGE_KEYS.PRODUCTS, state.products);
             renderAdminProductsList();
@@ -13257,6 +13642,7 @@
                     prod.price = price;
                     prod.crossPrice = crossPrice;
                     prod.stock = stock;
+                    prod.branch_stocks = reconcileBranchStocksWithTotal(prod.branch_stocks, stock);
                     if (stock !== prevStock) {
                     }
                     prod.soldCount = soldCount;
