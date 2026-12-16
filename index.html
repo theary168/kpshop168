@@ -2990,6 +2990,7 @@
                 promoDiscount,
                 discount,
                 shippingFee: 0,
+                created_by: String(r.created_by || (isMetaObj && rawItems.created_by) || localMatch.created_by || '').trim(),
                 stockRestocked: Boolean((isMetaObj && rawItems.stockRestocked !== undefined) ? rawItems.stockRestocked : (localMatch.stockRestocked || ['Cancelled', 'Refund'].includes(String(r.status || '').trim()))),
                 total: finalTotal
             };
@@ -3697,6 +3698,7 @@
                     promoDiscount: Number(order.promoDiscount || 0),
                     discount: Number(order.discount || 0),
                     shippingFee: Number(order.shippingFee || 0),
+                    created_by: String(order.created_by || '').trim(),
                     stockRestocked: Boolean(order.stockRestocked),
                     items: order.items || []
                 };
@@ -3708,7 +3710,14 @@
                     total: Number(order.total || 0),
                     status: order.status || 'To Ship'
                 };
-                await supabaseClient.from('orders').upsert(payload, { onConflict: 'id' });
+                const payloadWithStaff = {
+                    ...payload,
+                    created_by: String(order.created_by || '').trim()
+                };
+                const { error: upErr } = await supabaseClient.from('orders').upsert(payloadWithStaff, { onConflict: 'id' });
+                if (upErr && String(upErr.message || '').toLowerCase().includes('created_by')) {
+                    await supabaseClient.from('orders').upsert(payload, { onConflict: 'id' });
+                }
             } catch (err) {
                 console.warn('upsertOrderCloud error:', err);
             }
@@ -8059,29 +8068,42 @@
                         promoDiscount,
                         discount: appliedDiscount,
                         shippingFee: 0,
+                        created_by: 'Website (Online)',
                         total: finalTotal
                     };
 
-                    await supabaseClient
+                    const orderMetaPayload = {
+                        createdAt: createdAtStr,
+                        customerAddress: address,
+                        paymentMethod,
+                        adminNote: '',
+                        subtotal,
+                        bundleDiscount,
+                        promoCode: activePromoCode,
+                        promoDiscount,
+                        discount: appliedDiscount,
+                        total: finalTotal,
+                        shippingFee: 0,
+                        created_by: 'Website (Online)',
+                        items: enrichedItems
+                    };
+                    const { error: ordUpdErr } = await supabaseClient
                         .from('orders')
                         .update({
                             total: finalTotal,
-                            items: {
-                                createdAt: createdAtStr,
-                                customerAddress: address,
-                                paymentMethod,
-                                adminNote: '',
-                                subtotal,
-                                bundleDiscount,
-                                promoCode: activePromoCode,
-                                promoDiscount,
-                                discount: appliedDiscount,
-                                total: finalTotal,
-                                shippingFee: 0,
-                                items: enrichedItems
-                            }
+                            created_by: 'Website (Online)',
+                            items: orderMetaPayload
                         })
                         .eq('id', createdOrder.id);
+                    if (ordUpdErr && String(ordUpdErr.message || '').toLowerCase().includes('created_by')) {
+                        await supabaseClient
+                            .from('orders')
+                            .update({
+                                total: finalTotal,
+                                items: orderMetaPayload
+                            })
+                            .eq('id', createdOrder.id);
+                    }
                 } else {
                     const { subtotal, bundleDiscount, promoCode, promoDiscount, discount, total } = calculateCartTotals();
                     createdOrder = {
@@ -8103,6 +8125,7 @@
                         promoDiscount,
                         discount,
                         shippingFee: 0,
+                        created_by: 'Website (Online)',
                         total
                     };
                 }
@@ -12897,6 +12920,20 @@
                 const discount = Number((bundleDiscount + extraDiscount).toFixed(2));
                 const orderId = 'ORD-' + Date.now().toString().slice(-6);
                 const createdAt = new Date().toLocaleString('km-KH');
+                let staffCreatedBy = 'Admin';
+                if (supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.getSession === 'function') {
+                    try {
+                        const { data: sessData } = await supabaseClient.auth.getSession();
+                        const sessUser = sessData && sessData.session && sessData.session.user;
+                        if (sessUser) {
+                            if (sessUser.email) {
+                                staffCreatedBy = String(sessUser.email).split('@')[0];
+                            } else if (sessUser.user_metadata && (sessUser.user_metadata.full_name || sessUser.user_metadata.name)) {
+                                staffCreatedBy = String(sessUser.user_metadata.full_name || sessUser.user_metadata.name).trim();
+                            }
+                        }
+                    } catch (_) {}
+                }
 
                 const createdOrder = {
                     id: orderId,
@@ -12907,6 +12944,7 @@
                     paymentMethod,
                     adminNote,
                     status,
+                    created_by: staffCreatedBy,
                     items: adminInvoiceDraftItems.map((it) => ({
                         ...it,
                         image_url: it.image_url || it.image || ''
@@ -13076,9 +13114,12 @@
                 return `
                     <div class="p-4 sm:p-5 rounded-3xl bg-charcoal border border-zinc-800 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-2.5">
-                            <div>
+                            <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="text-sm font-extrabold text-gold-300">${escapeHtml(ord.id)}</span>
-                                <span class="text-[11px] text-zinc-400 ml-2">${escapeHtml(ord.createdAt)}</span>
+                                <span class="text-[11px] text-zinc-400 ml-1">${escapeHtml(ord.createdAt)}</span>
+                                <span class="px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-400/35 text-indigo-300 text-[10px] font-bold">
+                                    អ្នកលក់ (Staff): ${escapeHtml(ord.created_by || 'Online')}
+                                </span>
                             </div>
                             <div class="flex items-center gap-2">
                                 <button type="button" onclick="openAdminOrderInvoice('${escapeAttr(ord.id)}')"
@@ -13179,6 +13220,7 @@
                     String(ord.customerName || '').toLowerCase().includes(q) ||
                     String(ord.customerPhone || '').toLowerCase().includes(q) ||
                     String(ord.customerAddress || '').toLowerCase().includes(q) ||
+                    String(ord.created_by || '').toLowerCase().includes(q) ||
                     itemsHaystack.includes(q)
                 );
             });
@@ -13194,6 +13236,7 @@
                 'Address',
                 'Payment Method',
                 'Status',
+                'Staff / Created By (អ្នកលក់)',
                 'Items',
                 'Shelf Location (ទីតាំងធ្នើរ)',
                 'Subtotal ($)',
@@ -13224,6 +13267,7 @@
                     ord.customerAddress || '',
                     ord.paymentMethod || '',
                     ord.status || '',
+                    ord.created_by || 'Website (Online)',
                     itemsStr,
                     shelfSummary,
                     Number(ord.subtotal || 0).toFixed(2),
