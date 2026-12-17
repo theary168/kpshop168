@@ -1243,6 +1243,30 @@
                 </div>
             </div>
 
+            <!-- GLOBAL ADMIN SEARCH BAR -->
+            <div id="globalAdminSearchContainer" class="relative">
+                <div class="relative flex items-center">
+                    <input type="text"
+                           id="globalAdminSearchInput"
+                           oninput="handleGlobalAdminSearch(this.value)"
+                           onfocus="handleGlobalAdminSearch(this.value)"
+                           placeholder="🔍 Search"
+                           style="font-size: 16px;"
+                           autocomplete="off"
+                           class="w-full pl-4 pr-11 py-2.5 rounded-2xl bg-charcoal border border-gold-500/40 text-white placeholder-zinc-400 focus:outline-none focus:border-gold-400 focus:ring-2 focus:ring-gold-500/20 shadow-md transition" />
+                    <button type="button"
+                            id="globalAdminSearchClearBtn"
+                            onclick="clearGlobalAdminSearch()"
+                            aria-label="Clear search"
+                            class="hidden absolute right-2.5 w-7 h-7 rounded-xl bg-zinc-800/90 hover:bg-gold-500/20 border border-zinc-700 hover:border-gold-400/50 text-zinc-300 hover:text-gold-300 text-xs font-extrabold items-center justify-center transition">
+                        ✕
+                    </button>
+                </div>
+                <div id="globalAdminSearchResultsPanel"
+                     class="hidden mt-2.5 rounded-3xl bg-charcoal/95 backdrop-blur-md border border-gold-500/35 p-4 shadow-2xl space-y-4 max-h-[70vh] overflow-y-auto">
+                </div>
+            </div>
+
             <div class="admin-nav-tabs flex items-center gap-2 border-b border-zinc-800 pb-3 overflow-x-auto no-scrollbar">
                 <button type="button" id="adminTabProducts" onclick="switchAdminTab('products')"
                         class="px-4 py-2 rounded-xl bg-gold-500 text-obsidian text-xs font-extrabold whitespace-nowrap transition">
@@ -5432,8 +5456,8 @@
             }
         }
 
-        function insertProdDescVideoUrl() {
-            const url = window.prompt('សូមបញ្ចូល Link វីដេអូ (YouTube, TikTok, ឬ .mp4):', '');
+        async function insertProdDescVideoUrl() {
+            const url = await openCanvasPrompt('សូមបញ្ចូល Link វីដេអូ (YouTube, TikTok, ឬ .mp4):', '');
             if (!url) return;
             const trimmed = url.trim();
             if (!/^https?:\/\//i.test(trimmed)) {
@@ -12441,7 +12465,7 @@
                     }
 
                     if (orderUpdateErr) {
-                        alert(orderUpdateErr.message || 'មិនអាចរក្សាទុកការកែប្រែវិក្កយបត្របានទេ!');
+                        showToast(orderUpdateErr.message || 'មិនអាចរក្សាទុកការកែប្រែវិក្កយបត្របានទេ!');
                         return;
                     }
                 }
@@ -13512,7 +13536,7 @@
 
         async function renameAdminBranch(oldName) {
             const branches = getActiveBranches();
-            const newName = String(prompt(`ប្តូរឈ្មោះសាខា «${oldName}» ទៅជា៖`, oldName) || '').trim();
+            const newName = String((await openCanvasPrompt(`ប្តូរឈ្មោះសាខា «${oldName}» ទៅជា៖`, oldName)) || '').trim();
             if (!newName || newName === oldName) return;
             if (branches.some((b) => b.toLowerCase() === newName.toLowerCase())) {
                 showToast('ឈ្មោះសាខានេះមានរួចហើយ!');
@@ -13542,12 +13566,12 @@
         async function removeAdminBranch(branchName) {
             const branches = getActiveBranches();
             if (branchName === 'ឃ្លាំងរួម' || branchName === branches[0] || branches.length <= 1) {
-                alert('មិនអាចលុបឃ្លាំងរួម (Main Warehouse) បានទេ!');
+                showToast('មិនអាចលុបឃ្លាំងរួម (Main Warehouse) បានទេ!');
                 return;
             }
             const hasStock = (state.products || []).some((p) => Number(getProductBranchStocksMap(p)[branchName] || 0) > 0);
             if (hasStock) {
-                alert('មិនអាចលុបសាខានេះបានទេ ព្រោះនៅមានស្តុកទំនិញ — សូមផ្ទេរស្តុកចេញជាមុនសិន!');
+                showToast('មិនអាចលុបសាខានេះបានទេ ព្រោះនៅមានស្តុកទំនិញ — សូមផ្ទេរស្តុកចេញជាមុនសិន!');
                 return;
             }
             const confirmed = await openConfirmModal(
@@ -13707,7 +13731,7 @@
                         logInsertErr = retryRes.error;
                     }
                     if (logInsertErr) {
-                        alert(logInsertErr.message || 'មិនអាចរក្សាទុក Stock Log បានទេ');
+                        showToast(logInsertErr.message || 'មិនអាចរក្សាទុក Stock Log បានទេ');
                     } else {
                         await loadStockLogsFromSupabase(false);
                     }
@@ -16136,37 +16160,415 @@
     }
   })();
 </script>
-    <style>
+
+    <!-- In-Page Prompt Modal (Canvas-safe replacement for window.prompt) -->
+    <div id="canvasPromptModal" class="fixed inset-0 z-[200] hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="w-full max-w-md rounded-2xl border border-amber-500/30 bg-[#141417] p-5 text-white shadow-2xl">
+            <h3 id="canvasPromptTitle" class="text-base font-bold text-amber-300 mb-3"></h3>
+            <input id="canvasPromptInput" type="text" class="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-white/40 focus:border-amber-400 focus:outline-none" />
+            <div class="mt-4 flex justify-end gap-2">
+                <button id="canvasPromptCancelBtn" type="button" class="rounded-xl border border-white/15 px-4 py-2 text-xs font-semibold text-white/75 hover:bg-white/10">បោះបង់</button>
+                <button id="canvasPromptConfirmBtn" type="button" class="rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-black hover:bg-amber-400">យល់ព្រម</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        function openCanvasPrompt(title, defaultValue = '') {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('canvasPromptModal');
+                const titleEl = document.getElementById('canvasPromptTitle');
+                const inputEl = document.getElementById('canvasPromptInput');
+                const cancelBtn = document.getElementById('canvasPromptCancelBtn');
+                const confirmBtn = document.getElementById('canvasPromptConfirmBtn');
+                if (!modal || !titleEl || !inputEl || !cancelBtn || !confirmBtn) {
+                    resolve(null);
+                    return;
+                }
+                titleEl.textContent = title;
+                inputEl.value = defaultValue || '';
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => { inputEl.focus(); inputEl.select(); }, 30);
+
+                const cleanup = (val) => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    cancelBtn.removeEventListener('click', onCancel);
+                    confirmBtn.removeEventListener('click', onConfirm);
+                    inputEl.removeEventListener('keydown', onKey);
+                    resolve(val);
+                };
+                const onCancel = () => cleanup(null);
+                const onConfirm = () => cleanup(inputEl.value);
+                const onKey = (e) => {
+                    if (e.key === 'Enter') { e.preventDefault(); onConfirm(); }
+                    else if (e.key === 'Escape') { e.preventDefault(); onCancel(); }
+                };
+                cancelBtn.addEventListener('click', onCancel);
+                confirmBtn.addEventListener('click', onConfirm);
+                inputEl.addEventListener('keydown', onKey);
+            });
+        }
+    </script>
+
+    <!-- Global Admin Cross-System Search Logic -->
+    <script>
+        let globalAdminSearchTimer = null;
+
+        function clearGlobalAdminSearch() {
+            const input = document.getElementById('globalAdminSearchInput');
+            const clearBtn = document.getElementById('globalAdminSearchClearBtn');
+            const panel = document.getElementById('globalAdminSearchResultsPanel');
+            if (input) input.value = '';
+            if (clearBtn) {
+                clearBtn.classList.add('hidden');
+                clearBtn.classList.remove('flex');
+            }
+            if (panel) {
+                panel.classList.add('hidden');
+                panel.innerHTML = '';
+            }
+        }
+
+        function handleGlobalAdminSearch(rawVal) {
+            const val = String(rawVal || '');
+            const clearBtn = document.getElementById('globalAdminSearchClearBtn');
+            const panel = document.getElementById('globalAdminSearchResultsPanel');
+            if (clearBtn) {
+                if (val.length > 0) {
+                    clearBtn.classList.remove('hidden');
+                    clearBtn.classList.add('flex');
+                } else {
+                    clearBtn.classList.add('hidden');
+                    clearBtn.classList.remove('flex');
+                }
+            }
+
+            const q = val.trim().toLowerCase();
+            if (q.length < 2) {
+                if (panel) {
+                    panel.classList.add('hidden');
+                    panel.innerHTML = '';
+                }
+                return;
+            }
+
+            clearTimeout(globalAdminSearchTimer);
+            globalAdminSearchTimer = setTimeout(() => {
+                renderGlobalAdminSearchResults(q);
+            }, 80);
+        }
+
+        function getGlobalAdminOrderStatusBadge(statusVal) {
+            const raw = String(statusVal || '').trim().toLowerCase();
+            if (raw === 'cancelled' || raw === 'canceled' || raw === 'បានលុបចោល') {
+                return '<span class="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/45 text-rose-300 text-[10px] font-extrabold">❌ Cancelled</span>';
+            }
+            if (raw === 'refund') {
+                return '<span class="px-2 py-0.5 rounded-full bg-purple-500/20 border border-purple-500/45 text-purple-300 text-[10px] font-extrabold">↩️ Refund</span>';
+            }
+            const key = typeof normalizeOrderStatusKey === 'function' ? normalizeOrderStatusKey(statusVal) : statusVal;
+            const label = typeof getOrderStatusLabel === 'function' ? getOrderStatusLabel(statusVal) : String(statusVal || 'Pending');
+            if (key === 'Completed') {
+                return `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/45 text-emerald-300 text-[10px] font-extrabold">✅ ${escapeHtml(label)}</span>`;
+            }
+            if (key === 'To Receive') {
+                return `<span class="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-500/45 text-sky-300 text-[10px] font-extrabold">🚚 ${escapeHtml(label)}</span>`;
+            }
+            if (key === 'To Ship') {
+                return `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/45 text-amber-300 text-[10px] font-extrabold">📦 ${escapeHtml(label)}</span>`;
+            }
+            return `<span class="px-2 py-0.5 rounded-full bg-zinc-700/60 border border-zinc-600 text-zinc-200 text-[10px] font-extrabold">⏳ ${escapeHtml(label)}</span>`;
+        }
+
+        function onGlobalSearchOrderClick(orderId) {
+            if (typeof openAdminOrderInvoice === 'function') {
+                openAdminOrderInvoice(orderId);
+            }
+        }
+
+        function onGlobalSearchProductClick(productId) {
+            if (typeof switchAdminTab === 'function') {
+                switchAdminTab('products');
+            }
+            if (typeof openProductModal === 'function') {
+                openProductModal(productId);
+            }
+        }
+
+        function onGlobalSearchStockLogClick(logId) {
+            const log = (state.stockLogs || []).find((l) => String(l.id) === String(logId));
+            if (!log) return;
+            const isTransfer = log.category === 'transfer'
+                || String(log.type || '').toLowerCase() === 'transfer'
+                || String(log.note || log.reason || '').includes('ផ្ទេរស្តុក');
+            if (isTransfer && typeof openTransferDeliveryNoteFromLog === 'function') {
+                openTransferDeliveryNoteFromLog(logId);
+            } else if (typeof switchAdminTab === 'function') {
+                switchAdminTab('stocklogs');
+            }
+        }
+
+        function onGlobalSearchExpenseClick() {
+            if (state.adminRole === 'owner' && typeof switchAdminTab === 'function') {
+                switchAdminTab('profitloss');
+            }
+        }
+
+        async function renderGlobalAdminSearchResults(q) {
+            const panel = document.getElementById('globalAdminSearchResultsPanel');
+            if (!panel) return;
+
+            const role = state.adminRole;
+            const allowedTabs = typeof getAllowedTabsForRole === 'function' ? getAllowedTabsForRole(role) : [];
+
+            // Lazy-load stock logs or owner expenses if not yet loaded in memory
+            if (allowedTabs.includes('stocklogs') && (!Array.isArray(state.stockLogs) || state.stockLogs.length === 0) && typeof loadStockLogsFromSupabase === 'function') {
+                loadStockLogsFromSupabase(false).then(() => {
+                    const curQ = String(document.getElementById('globalAdminSearchInput')?.value || '').trim().toLowerCase();
+                    if (curQ.length >= 2) renderGlobalAdminSearchResults(curQ);
+                }).catch(() => {});
+            }
+            if (role === 'owner' && (!Array.isArray(state.ownerExpenses) || state.ownerExpenses.length === 0) && typeof loadOwnerExpensesFromSupabase === 'function') {
+                loadOwnerExpensesFromSupabase().then(() => {
+                    const curQ = String(document.getElementById('globalAdminSearchInput')?.value || '').trim().toLowerCase();
+                    if (curQ.length >= 2) renderGlobalAdminSearchResults(curQ);
+                }).catch(() => {});
+            }
+
+            // 1. All Invoices (Active, Completed & Cancelled)
+            const matchedOrders = allowedTabs.includes('orders')
+                ? (state.orders || []).filter((ord) => {
+                    const idStr = String(ord.order_id || ord.id || '').toLowerCase();
+                    const custName = String(ord.customerName || ord.customer_name || '').toLowerCase();
+                    const custPhone = String(ord.customerPhone || ord.customer_phone || '').toLowerCase();
+                    const custAddr = String(ord.customerAddress || ord.customer_address || '').toLowerCase();
+                    const noteStr = String(ord.adminNote || ord.note || ord.customerNote || '').toLowerCase();
+                    const itemsMatch = (Array.isArray(ord.items) ? ord.items : []).some((it) => {
+                        const iName = String(it?.name || '').toLowerCase();
+                        const iSku = String(it?.sku || '').toLowerCase();
+                        return iName.includes(q) || iSku.includes(q);
+                    });
+                    return idStr.includes(q) || custName.includes(q) || custPhone.includes(q) || custAddr.includes(q) || noteStr.includes(q) || itemsMatch;
+                })
+                : [];
+
+            // 2. Products, SKU & Shelf
+            const matchedProducts = allowedTabs.includes('products')
+                ? (state.products || []).filter((p) => {
+                    const pName = String(p.name || '').toLowerCase();
+                    const pSku = String(p.sku || '').toLowerCase();
+                    const pShelf = String(p.shelf_location || '').toLowerCase();
+                    return pName.includes(q) || pSku.includes(q) || pShelf.includes(q);
+                })
+                : [];
+
+            // 3. Stock Logs & Transfers
+            const matchedStockLogs = allowedTabs.includes('stocklogs')
+                ? (state.stockLogs || []).filter((log) => {
+                    const lName = String(log.productName || log.product_name || '').toLowerCase();
+                    const lSku = String(log.sku || '').toLowerCase();
+                    const lNote = String(log.note || log.reason || '').toLowerCase();
+                    return lName.includes(q) || lSku.includes(q) || lNote.includes(q);
+                })
+                : [];
+
+            // 4. Expenses (Owner Only)
+            const matchedExpenses = role === 'owner'
+                ? (state.ownerExpenses || []).filter((exp) => {
+                    const eCat = String(exp.category || '').toLowerCase();
+                    const eNote = String(exp.note || exp.description || '').toLowerCase();
+                    return eCat.includes(q) || eNote.includes(q);
+                })
+                : [];
+
+            const totalMatches = matchedOrders.length + matchedProducts.length + matchedStockLogs.length + matchedExpenses.length;
+
+            if (totalMatches === 0) {
+                panel.innerHTML = `
+                    <div class="py-6 text-center text-xs text-zinc-400">
+                        រកមិនឃើញលទ្ធផលសម្រាប់ "<span class="text-gold-300 font-bold">${escapeHtml(q)}</span>" ទេ
+                    </div>
+                `;
+                panel.classList.remove('hidden');
+                return;
+            }
+
+            let sectionsHtml = `
+                <div class="flex items-center justify-between border-b border-zinc-800 pb-2">
+                    <span class="text-[11px] font-extrabold text-gold-300">
+                        លទ្ធផលស្វែងរកសរុប (${totalMatches})
+                    </span>
+                    <button type="button" onclick="clearGlobalAdminSearch()" class="text-[11px] font-bold text-zinc-400 hover:text-white transition">
+                        បិទ ✕
+                    </button>
+                </div>
+            `;
+
+            if (matchedOrders.length > 0) {
+                sectionsHtml += `
+                    <div class="space-y-2">
+                        <h4 class="text-xs font-extrabold text-gold-300 flex items-center justify-between">
+                            <span>🧾 វិក្កយបត្រ (All Invoices — Active, Completed &amp; Cancelled)</span>
+                            <span class="px-2 py-0.5 rounded-full bg-gold-500/15 text-gold-300 text-[10px]">${matchedOrders.length}</span>
+                        </h4>
+                        <div class="grid grid-cols-1 gap-2">
+                            ${matchedOrders.slice(0, 15).map((ord) => {
+                                const itemsSummary = (Array.isArray(ord.items) ? ord.items : [])
+                                    .map((it) => `${it.name || ''} x${it.qty || 1}`)
+                                    .join(', ');
+                                return `
+                                    <button type="button"
+                                            onclick="onGlobalSearchOrderClick('${escapeAttr(String(ord.id))}')"
+                                            class="w-full text-left p-3 rounded-2xl bg-surface/90 hover:bg-zinc-800/90 border border-zinc-800 hover:border-gold-500/40 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                        <div class="min-w-0 space-y-1">
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                <span class="text-xs font-extrabold text-gold-300">${escapeHtml(String(ord.order_id || ord.id))}</span>
+                                                ${getGlobalAdminOrderStatusBadge(ord.status)}
+                                                <span class="text-[10px] text-zinc-400">${escapeHtml(ord.createdAt || '')}</span>
+                                            </div>
+                                            <p class="text-xs font-bold text-white truncate">
+                                                ${escapeHtml(ord.customerName || 'អតិថិជន')} ${ord.customerPhone ? `• <span class="text-zinc-300">${escapeHtml(ord.customerPhone)}</span>` : ''}
+                                            </p>
+                                            ${ord.customerAddress ? `<p class="text-[11px] text-zinc-400 truncate">📍 ${escapeHtml(ord.customerAddress)}</p>` : ''}
+                                            ${itemsSummary ? `<p class="text-[11px] text-zinc-400 truncate">🛍️ ${escapeHtml(itemsSummary)}</p>` : ''}
+                                            ${(ord.adminNote || ord.note) ? `<p class="text-[11px] text-amber-300/90 truncate">📝 ${escapeHtml(ord.adminNote || ord.note)}</p>` : ''}
+                                        </div>
+                                        <div class="text-right shrink-0">
+                                            <p class="text-sm font-extrabold text-gold-300">$${Number(ord.total || 0).toFixed(2)}</p>
+                                            <span class="text-[10px] text-zinc-400">ចុចមើលវិក្កយបត្រ →</span>
+                                        </div>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (matchedProducts.length > 0) {
+                sectionsHtml += `
+                    <div class="space-y-2">
+                        <h4 class="text-xs font-extrabold text-sky-300 flex items-center justify-between">
+                            <span>📦 ទំនិញ &amp; ស្តុក (Products, SKU &amp; Shelf)</span>
+                            <span class="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 text-[10px]">${matchedProducts.length}</span>
+                        </h4>
+                        <div class="grid grid-cols-1 gap-2">
+                            ${matchedProducts.slice(0, 15).map((prod) => {
+                                const branchHtml = typeof formatBranchStocksInline === 'function' ? formatBranchStocksInline(prod) : '';
+                                return `
+                                    <button type="button"
+                                            onclick="onGlobalSearchProductClick('${escapeAttr(String(prod.id))}')"
+                                            class="w-full text-left p-3 rounded-2xl bg-surface/90 hover:bg-zinc-800/90 border border-zinc-800 hover:border-sky-500/40 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                        <div class="min-w-0 space-y-1">
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                ${prod.sku ? `<span class="px-1.5 py-0.5 rounded bg-gold-500/15 text-gold-300 font-mono text-[10px] font-bold">${escapeHtml(prod.sku)}</span>` : ''}
+                                                <span class="text-xs font-extrabold text-white truncate">${escapeHtml(prod.name || '')}</span>
+                                                ${prod.shelf_location ? `<span class="px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-400/35 text-sky-300 text-[10px] font-bold">📍 ${escapeHtml(prod.shelf_location)}</span>` : ''}
+                                            </div>
+                                            ${branchHtml ? `<p class="text-[11px] text-zinc-300">${branchHtml}</p>` : ''}
+                                        </div>
+                                        <div class="text-right shrink-0">
+                                            <p class="text-xs font-extrabold text-emerald-300">ស្តុកសរុប៖ ${Number(prod.stock || 0)}</p>
+                                            <span class="text-[10px] text-zinc-400">ចុចកែប្រែទំនិញ →</span>
+                                        </div>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (matchedStockLogs.length > 0) {
+                sectionsHtml += `
+                    <div class="space-y-2">
+                        <h4 class="text-xs font-extrabold text-amber-300 flex items-center justify-between">
+                            <span>🔄 ប្រវត្តិស្តុក &amp; ប័ណ្ណផ្ទេរ (Stock Logs &amp; Transfers)</span>
+                            <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 text-[10px]">${matchedStockLogs.length}</span>
+                        </h4>
+                        <div class="grid grid-cols-1 gap-2">
+                            ${matchedStockLogs.slice(0, 15).map((log) => {
+                                const isTransfer = log.category === 'transfer'
+                                    || String(log.type || '').toLowerCase() === 'transfer'
+                                    || String(log.note || log.reason || '').includes('ផ្ទេរស្តុក');
+                                return `
+                                    <button type="button"
+                                            onclick="onGlobalSearchStockLogClick('${escapeAttr(String(log.id))}')"
+                                            class="w-full text-left p-3 rounded-2xl bg-surface/90 hover:bg-zinc-800/90 border border-zinc-800 hover:border-amber-500/40 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                        <div class="min-w-0 space-y-1">
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                ${isTransfer
+                                                    ? '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[10px] font-extrabold">🔄 Transfer</span>'
+                                                    : `<span class="px-2 py-0.5 rounded-full bg-zinc-700/70 text-zinc-200 text-[10px] font-bold">${escapeHtml(log.type || 'Stock')}</span>`}
+                                                ${log.sku ? `<span class="font-mono text-[10px] text-gold-300 font-bold">[${escapeHtml(log.sku)}]</span>` : ''}
+                                                <span class="text-xs font-bold text-white truncate">${escapeHtml(log.productName || log.product_name || '')}</span>
+                                            </div>
+                                            <p class="text-[11px] text-zinc-300 truncate">${escapeHtml(log.note || log.reason || '')}</p>
+                                            <p class="text-[10px] text-zinc-500">${escapeHtml(log.createdAt || '')}</p>
+                                        </div>
+                                        <div class="text-right shrink-0">
+                                            <span class="text-[10px] font-bold ${isTransfer ? 'text-amber-300' : 'text-zinc-400'}">
+                                                ${isTransfer ? 'បើកប័ណ្ណផ្ទេរស្តុក →' : 'មើលប្រវត្តិស្តុក →'}
+                                            </span>
+                                        </div>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (matchedExpenses.length > 0) {
+                sectionsHtml += `
+                    <div class="space-y-2">
+                        <h4 class="text-xs font-extrabold text-rose-300 flex items-center justify-between">
+                            <span>💸 ចំណាយផ្សេងៗ (Expenses — Owner Only)</span>
+                            <span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 text-[10px]">${matchedExpenses.length}</span>
+                        </h4>
+                        <div class="grid grid-cols-1 gap-2">
+                            ${matchedExpenses.slice(0, 15).map((exp) => {
+                                const expDate = typeof getExpenseLocalIsoDate === 'function' ? getExpenseLocalIsoDate(exp) : (exp.expense_date || exp.date || '');
+                                return `
+                                    <button type="button"
+                                            onclick="onGlobalSearchExpenseClick()"
+                                            class="w-full text-left p-3 rounded-2xl bg-surface/90 hover:bg-zinc-800/90 border border-zinc-800 hover:border-rose-500/40 transition flex items-center justify-between gap-2">
+                                        <div class="min-w-0 space-y-0.5">
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                <span class="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-400/35 text-rose-300 text-[10px] font-extrabold">${escapeHtml(exp.category || 'Expense')}</span>
+                                                <span class="text-[10px] text-zinc-400">${escapeHtml(expDate)}</span>
+                                            </div>
+                                            <p class="text-xs text-zinc-200 truncate">${escapeHtml(exp.note || exp.description || '-')}</p>
+                                        </div>
+                                        <div class="text-right shrink-0">
+                                            <p class="text-sm font-extrabold text-rose-400">-$${Number(exp.amount || 0).toFixed(2)}</p>
+                                        </div>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            panel.innerHTML = sectionsHtml;
+            panel.classList.remove('hidden');
+        }
+    </script>
+<style>
+  input[placeholder*="Search"] {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 4px 14px !important;
+    border-radius: 10px !important;
+    max-width: 420px !important;
+  }
   @media (max-width: 768px) {
-    /* ការពារផ្ទៃខាងក្រោយកុំឱ្យ Scroll ច្រឡំគ្នាពេលបើក Modal */
-    body:has(.fixed.inset-0:not(.hidden)) {
-      overflow: hidden !important;
-      touch-action: none !important;
-    }
-    /* រៀបប្រអប់ Modal ឱ្យជាប់ពីលើចុះក្រោម និងរួមតាមកម្ពស់ក្ដារចុច iPhone (dvh) */
-    .fixed.inset-0:not(.hidden) {
-      align-items: flex-start !important;
-      padding-top: 8px !important;
-      padding-bottom: 8px !important;
-      overscroll-behavior: contain !important;
-    }
-    .fixed.inset-0:not(.hidden) > div {
-      max-height: calc(100dvh - 16px) !important;
-      overflow-y: auto !important;
-      -webkit-overflow-scrolling: touch !important;
-      overscroll-behavior: contain !important;
+    input[placeholder*="Search"] {
+      max-width: 100% !important;
     }
   }
 </style>
-<script>
-  // ពេលចុចលើប្រអប់វាយអក្សរ ឱ្យវារំកិលមកចំកណ្តាល Modal ដោយស្វ័យប្រវត្តិ (មិនបាំងលើ)
-  document.addEventListener('focusin', function(e) {
-    if (window.innerWidth <= 768 && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) {
-      setTimeout(function() {
-        e.target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 300);
-    }
-  });
-</script>
 </body>
 </html>
