@@ -11049,7 +11049,11 @@
                 note: rawNote,
                 reason: rawNote,
                 referenceId: rawRef,
-                actor: String(row.actor || row.created_by || 'System')
+                admin_email: String(row.admin_email || ''),
+                user_email: String(row.user_email || ''),
+                created_by: String(row.created_by || ''),
+                staff_name: String(row.staff_name || ''),
+                actor: String(row.admin_email || row.user_email || row.created_by || row.actor || row.staff_name || 'System')
             };
         }
 
@@ -11344,7 +11348,7 @@
                                 ${log.referenceId && !isTransfer ? `<span class="px-2 py-0.5 rounded bg-sky-950/70 border border-sky-500/30 text-sky-300 font-mono text-[10px] font-bold">${escapeHtml(log.referenceId)}</span>` : ''}
                             </div>
                             <p class="text-[11px] text-zinc-400">
-                                🕒 ${escapeHtml(log.createdAt || '')} • 👤 ${escapeHtml(log.actor || 'System')}
+                                🕒 ${escapeHtml(log.createdAt || '')} • 👤 ${escapeHtml(log.admin_email || log.user_email || log.created_by || (log.actor && log.actor !== 'System' ? log.actor : '') || 'System')}
                             </p>
                         </div>
                         <div class="flex items-center gap-3 shrink-0">
@@ -13286,13 +13290,22 @@
                 await upsertProductCloud(prod);
 
                 const totalStock = Number(prod.stock || 0);
-                let session = null;
+                let currentUserEmail = '';
                 if (supabaseClient) {
                     try {
-                        const { data: sessData } = await supabaseClient.auth.getSession();
-                        session = sessData?.session || null;
+                        const { data: { user } } = await supabaseClient.auth.getUser();
+                        if (user?.email) currentUserEmail = String(user.email).trim();
                     } catch (_) {}
+                    if (!currentUserEmail) {
+                        try {
+                            const { data: sessData } = await supabaseClient.auth.getSession();
+                            if (sessData?.session?.user?.email) {
+                                currentUserEmail = String(sessData.session.user.email).trim();
+                            }
+                        } catch (_) {}
+                    }
                 }
+                const resolvedUserEmail = currentUserEmail || 'Admin';
 
                 const transferNote = `🔄 ផ្ទេរស្តុក៖ ${fromBranch} ➔ ${toBranch} (${qty} គ្រឿង)`;
                 const transferLogPayload = {
@@ -13307,13 +13320,24 @@
                     new_stock: Number(prod.stock || 0),
                     remain_stock: Number(prod.stock || 0),
                     note: transferNote,
-                    created_by: session?.user?.email || 'Admin'
+                    actor: resolvedUserEmail,
+                    created_by: resolvedUserEmail
                 };
 
                 if (supabaseClient) {
-                    const { error: logInsertErr } = await supabaseClient
+                    let { error: logInsertErr } = await supabaseClient
                         .from('stock_logs')
-                        .insert(transferLogPayload);
+                        .insert({
+                            ...transferLogPayload,
+                            admin_email: resolvedUserEmail,
+                            user_email: resolvedUserEmail
+                        });
+                    if (logInsertErr && /column|does not exist|schema cache/i.test(String(logInsertErr.message || ''))) {
+                        const retryRes = await supabaseClient
+                            .from('stock_logs')
+                            .insert(transferLogPayload);
+                        logInsertErr = retryRes.error;
+                    }
                     if (logInsertErr) {
                         alert(logInsertErr.message || 'មិនអាចរក្សាទុក Stock Log បានទេ');
                     } else {
@@ -13328,7 +13352,7 @@
                 openTransferDeliveryNoteModal({
                     transferId: trfId,
                     dateTime: now.toLocaleString('km-KH'),
-                    transferredBy: session?.user?.email || 'Admin',
+                    transferredBy: resolvedUserEmail,
                     fromBranch,
                     toBranch,
                     sku: prod.sku || '',
@@ -15726,7 +15750,7 @@
   setTimeout(enableMouseDragScroll, 500);
 })();
 </script>
-    <style>
+<style>
   /* ការពារទូរស័ព្ទ iPhone / Android កុំឱ្យ Auto-Zoom ពេលចុចវាយអក្សរ */
   input, textarea, select {
     font-size: 16px !important;
