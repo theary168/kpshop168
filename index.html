@@ -5330,11 +5330,21 @@
                                 </span>
                                 ${variantHintText ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-obsidian/85 border border-zinc-700 text-zinc-200 text-[9px] font-bold">${escapeHtml(variantHintText)}</span>` : ''}
                             </div>
-                            <div class="p-2.5 sm:p-4 space-y-1">
+                            <div class="p-2.5 sm:p-4 pb-1 sm:pb-1.5 space-y-1">
                                 <p class="text-[10px] font-bold text-zinc-400 truncate">${escapeHtml(p.sku || '')}</p>
                                 <h3 class="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug group-hover:text-gold-300 transition">
                                     ${renderProductTitleBadgeHtml(p)}${escapeHtml(p.name)}
                                 </h3>
+                                ${(() => {
+                                    const prodReviews = (typeof getMergedAllReviews === 'function' ? getMergedAllReviews() : [])
+                                        .filter((rv) => rv && String(rv.productId) === String(p.id) && rv.approved === true);
+                                    const reviewCount = prodReviews.length;
+                                    if (reviewCount <= 0) return '';
+                                    const avgRating = prodReviews.reduce((s, r) => s + Number(r.rating || 5), 0) / reviewCount;
+                                    const fullStars = Math.max(1, Math.min(5, Math.round(avgRating)));
+                                    const starsStr = '★'.repeat(fullStars) + '☆'.repeat(5 - fullStars);
+                                    return `<div style="font-size: 11.5px; color: #fbbf24; margin: 4px 0 6px; line-height: 1.2;" class="flex items-center gap-1 font-bold tracking-tight"><span>${starsStr}</span><span class="text-amber-300">${avgRating.toFixed(1)}</span><span class="text-zinc-400 font-semibold">(${reviewCount})</span></div>`;
+                                })()}
                             </div>
                         </div>
 
@@ -6391,6 +6401,7 @@
                 });
 
                 updateAdminReviewBadge();
+                renderProductsGrid();
                 if (state.detailProductId) {
                     renderDetailReviewsSection(state.detailProductId);
                 }
