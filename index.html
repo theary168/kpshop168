@@ -16570,5 +16570,24 @@
     }
   }
 </style>
+    <style>
+  /* រុញប្រអប់ស្លាយខាងស្តាំទៅនៅពីក្រោយផ្ទៃ Banner និងដកស៊ុមពីរជាន់ចេញ */
+  [class*="showcase"], [id*="showcase"], [class*="banner-right"], [id*="banner-right"], [class*="right-slide"], [id*="right-slide"] {
+    z-index: 1 !important;
+    border: none !important;
+    box-shadow: none !important;
+    top: 1% !important;
+    right: 0.5% !important;
+    width: 28% !important;
+    height: 82% !important;
+    border-radius: 0 16px 0 0 !important;
+  }
+  /* ដាក់រូបភាព Banner មេឱ្យនៅពីលើ (z-index: 2) តែអនុញ្ញាតឱ្យចុចទម្លុះទៅរូបស្លាយបាន */
+  .hero-banner img:first-child, [class*="hero"] > img:first-child {
+    position: relative !important;
+    z-index: 2 !important;
+    pointer-events: none !important;
+  }
+</style>
 </body>
 </html>
