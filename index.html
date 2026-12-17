@@ -2418,6 +2418,47 @@
         </div>
     </div>
 
+    <!-- OWNER PROFIT & LOSS CUSTOM EXCEL EXPORT MODAL -->
+    <div id="ownerProfitExportModal" onclick="if(event.target === this) closeOwnerProfitExportModal()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#18181b] border border-gold-500/40 rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <div>
+                    <h3 class="text-sm sm:text-base font-extrabold text-gold-300">📊 ជ្រើសរើសផ្នែកដែលត្រូវទាញចូល Excel</h3>
+                    <p id="ownerProfitExportPeriodHint" class="text-[11px] text-zinc-400 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeOwnerProfitExportModal()" class="w-8 h-8 rounded-full bg-surface hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-2.5 text-xs">
+                <label class="flex items-start gap-3 p-3 rounded-xl bg-[#222226] border border-zinc-700/80 hover:border-gold-500/40 cursor-pointer transition">
+                    <input id="plExportChkSummary" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-amber-400 rounded cursor-pointer">
+                    <span class="font-bold text-zinc-100 leading-snug">១. សង្ខេបចំណូល-ចំណាយ &amp; ប្រាក់ចំណេញសុទ្ធ (Summary)</span>
+                </label>
+
+                <label class="flex items-start gap-3 p-3 rounded-xl bg-[#222226] border border-zinc-700/80 hover:border-gold-500/40 cursor-pointer transition">
+                    <input id="plExportChkInvoices" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-amber-400 rounded cursor-pointer">
+                    <span class="font-bold text-zinc-100 leading-snug">២. បញ្ជីវិក្កយបត្រលក់ &amp; ចំណេញតាមមុខទំនិញ (Invoices &amp; Profit)</span>
+                </label>
+
+                <label class="flex items-start gap-3 p-3 rounded-xl bg-[#222226] border border-zinc-700/80 hover:border-gold-500/40 cursor-pointer transition">
+                    <input id="plExportChkExpenses" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-amber-400 rounded cursor-pointer">
+                    <span class="font-bold text-zinc-100 leading-snug">៣. បញ្ជីចំណាយផ្សេងៗ (Expenses — Boost, Delivery, Other)</span>
+                </label>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-zinc-800">
+                <button type="button" onclick="closeOwnerProfitExportModal()" class="px-4 py-2 rounded-xl bg-[#222226] hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-bold transition">
+                    បោះបង់
+                </button>
+                <button type="button" onclick="confirmOwnerProfitExportCsv()" class="px-4 py-2 rounded-xl bg-[#15803d] hover:bg-[#166534] border border-emerald-400/50 text-white text-xs font-extrabold flex items-center gap-1.5 transition">
+                    <span>📥 Download Excel (.csv)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ADMIN LOGIN MODAL (EMAIL + PASSWORD) -->
     <div id="adminGateModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-charcoal border border-gold-500/30 rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
@@ -11871,27 +11912,152 @@
             return { rev, cost, net };
         }
 
+        function getProfitFilterPeriodLabel() {
+            const mode = state.profitFilterMode || 'today';
+            const todayStr = getTodayIsoDateLocal();
+            if (mode === 'today') return `ថ្ងៃនេះ (${todayStr})`;
+            if (mode === 'date') return `កាលបរិច្ឆេទ (${state.profitFilterDate || todayStr})`;
+            if (mode === 'month') return `ខែ/ឆ្នាំ (${state.profitFilterMonth || getCurrentMonthIsoLocal()})`;
+            return 'ទាំងអស់ (All Time)';
+        }
+
         function downloadProfitLossCsv() {
             if (state.adminRole !== 'owner') return;
-            const rows = getFilteredOwnerProfits();
-            const headers = ['Date', 'Reference ID', 'Type', 'Customer', 'Revenue ($)', 'Total Cost ($)', 'Net Profit ($)'];
-            const csvRows = rows.map((r) => {
-                const { rev, cost, net } = getOwnerProfitRowMetrics(r);
-                const dateFormatted = r.created_at ? new Date(r.created_at).toLocaleString('km-KH') : '';
-                return [
-                    dateFormatted,
-                    r.reference_id || r.order_id || r.id || '',
-                    r.type || r.order_type || 'Order',
-                    r.customer_name || r.customer || '-',
-                    rev.toFixed(2),
-                    cost.toFixed(2),
-                    net.toFixed(2)
-                ].map(csvEscapeCell).join(',');
+            const modal = document.getElementById('ownerProfitExportModal');
+            if (!modal) return;
+            const hint = document.getElementById('ownerProfitExportPeriodHint');
+            if (hint) hint.textContent = `កាលបរិច្ឆេទដែលកំពុងច្រោះ៖ ${getProfitFilterPeriodLabel()}`;
+            ['plExportChkSummary', 'plExportChkInvoices', 'plExportChkExpenses'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) el.checked = true;
             });
-            const csvContent = '\uFEFF' + [headers.map(csvEscapeCell).join(','), ...csvRows].join('\r\n');
+            modal.classList.remove('hidden');
+        }
+
+        function closeOwnerProfitExportModal() {
+            document.getElementById('ownerProfitExportModal')?.classList.add('hidden');
+        }
+
+        function confirmOwnerProfitExportCsv() {
+            if (state.adminRole !== 'owner') return;
+            const incSummary = Boolean(document.getElementById('plExportChkSummary')?.checked);
+            const incInvoices = Boolean(document.getElementById('plExportChkInvoices')?.checked);
+            const incExpenses = Boolean(document.getElementById('plExportChkExpenses')?.checked);
+
+            if (!incSummary && !incInvoices && !incExpenses) {
+                showToast('សូមធីកជ្រើសរើសយ៉ាងហោចណាស់ ១ ផ្នែក!');
+                return;
+            }
+
+            const rows = getFilteredOwnerProfits();
+            const filteredExpenses = getFilteredOwnerExpenses();
+            const periodLabel = getProfitFilterPeriodLabel();
+
+            let totalRevenue = 0;
+            let totalCost = 0;
+            let grossProfit = 0;
+            rows.forEach((r) => {
+                const { rev, cost, net } = getOwnerProfitRowMetrics(r);
+                totalRevenue += rev;
+                totalCost += cost;
+                grossProfit += net;
+            });
+            const totalExpenses = filteredExpenses.reduce((sum, ex) => sum + Math.max(0, Number(ex?.amount || 0)), 0);
+            const finalNetProfit = grossProfit - totalExpenses;
+
+            const lines = [];
+            const pushRow = (cells) => lines.push(cells.map(csvEscapeCell).join(','));
+
+            if (incSummary) {
+                pushRow([`១. សង្ខេបចំណូល-ចំណាយ & ប្រាក់ចំណេញសុទ្ធ (Summary) — ${periodLabel}`]);
+                pushRow(['បរិយាយ (Metric)', 'ទឹកប្រាក់ / ចំនួន (Value)']);
+                pushRow(['ចំនួនវិក្កយបត្រលក់ (Orders Count)', rows.length]);
+                pushRow(['ចំណូលសរុប (Total Revenue $)', totalRevenue.toFixed(2)]);
+                pushRow(['ថ្លៃដើមទំនិញសរុប (Total Product Cost $)', totalCost.toFixed(2)]);
+                pushRow(['ចំណេញដុល (Gross Profit $)', grossProfit.toFixed(2)]);
+                pushRow(['ចំណាយផ្សេងៗសរុប (Total Expenses $)', totalExpenses.toFixed(2)]);
+                pushRow(['ប្រាក់ចំណេញសុទ្ធចុងក្រោយ (Final Net Profit $)', finalNetProfit.toFixed(2)]);
+            }
+
+            if (incInvoices) {
+                if (lines.length > 0) lines.push('');
+                pushRow([`២. បញ្ជីវិក្កយបត្រលក់ & ចំណេញតាមមុខទំនិញ (Invoices & Profit) — ${periodLabel}`]);
+                pushRow([
+                    'Date (ថ្ងៃខែ)',
+                    'Reference ID',
+                    'Type (ប្រភេទ)',
+                    'Customer (អតិថិជន)',
+                    'Items Breakdown (មុខទំនិញ)',
+                    'Revenue ($) (ចំណូល)',
+                    'Total Cost ($) (ថ្លៃដើម)',
+                    'Net Profit ($) (ចំណេញ)'
+                ]);
+                rows.forEach((r) => {
+                    const { rev, cost, net } = getOwnerProfitRowMetrics(r);
+                    const dateFormatted = r.created_at ? new Date(r.created_at).toLocaleString('km-KH') : '';
+                    const itemList = Array.isArray(r.items) ? r.items : [];
+                    const itemSummary = itemList.map((it) => {
+                        const qty = Math.max(1, Number(it?.quantity ?? it?.qty ?? 1));
+                        const pid = String(it?.product_id || it?.productId || it?.id || '');
+                        const unitPrice = Math.max(0, Number(it?.price || 0));
+                        const unitCost = Math.max(0, Number(adminCostMap[pid] || 0));
+                        const itemNet = (unitPrice - unitCost) * qty;
+                        return `${it?.name || 'Item'} x${qty} (ចំណេញ $${itemNet.toFixed(2)})`;
+                    }).join(' | ');
+                    pushRow([
+                        dateFormatted,
+                        r.reference_id || r.order_id || r.id || '',
+                        r.type || r.order_type || 'Order',
+                        r.customer_name || r.customer || '-',
+                        itemSummary || '-',
+                        rev.toFixed(2),
+                        cost.toFixed(2),
+                        net.toFixed(2)
+                    ]);
+                });
+                pushRow([
+                    'សរុប (Total)',
+                    '',
+                    '',
+                    '',
+                    `${rows.length} វិក្កយបត្រ`,
+                    totalRevenue.toFixed(2),
+                    totalCost.toFixed(2),
+                    grossProfit.toFixed(2)
+                ]);
+            }
+
+            if (incExpenses) {
+                if (lines.length > 0) lines.push('');
+                pushRow([`៣. បញ្ជីចំណាយផ្សេងៗ (Expenses — Boost, Delivery, Other) — ${periodLabel}`]);
+                pushRow([
+                    'Date (ថ្ងៃខែ)',
+                    'Category (ប្រភេទចំណាយ)',
+                    'Note (កំណត់ចំណាំ)',
+                    'Amount ($) (ទឹកប្រាក់)'
+                ]);
+                filteredExpenses.forEach((exp) => {
+                    const expDate = getExpenseLocalIsoDate(exp) || String(exp?.created_at || '').slice(0, 10);
+                    pushRow([
+                        expDate,
+                        exp?.category || '💼 ផ្សេងៗ (Other)',
+                        exp?.note || '',
+                        Math.max(0, Number(exp?.amount || 0)).toFixed(2)
+                    ]);
+                });
+                pushRow([
+                    'សរុបចំណាយផ្សេងៗ (Total Expenses)',
+                    '',
+                    `${filteredExpenses.length} ប្រតិបត្តិការ`,
+                    totalExpenses.toFixed(2)
+                ]);
+            }
+
+            const csvContent = '\uFEFF' + lines.join('\r\n');
             const stamp = new Date().toISOString().slice(0, 10);
             triggerFileDownload(`AuraDecor-Profit-Loss-${stamp}.csv`, csvContent, 'text/csv;charset=utf-8;');
-            showToast(`បាន Download របាយការណ៍ចំណេញ-ខាត (${rows.length} ប្រតិបត្តិការ) រួចរាល់!`);
+            closeOwnerProfitExportModal();
+            showToast('បាន Download របាយការណ៍ចំណេញ-ខាត (Excel CSV) រួចរាល់!');
         }
 
         function openOwnerProfitOrderDetailModal(orderId) {
