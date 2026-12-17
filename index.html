@@ -511,6 +511,32 @@
             border: 1px solid rgba(255, 255, 255, 0.1);
             padding: 0 10px;
         }
+
+        /* ==================== MOBILE MODAL UX & iOS SAFARI VIEWPORT FIX ==================== */
+        @media (max-width: 768px) {
+            body.modal-open-lock {
+                overflow: hidden !important;
+                overscroll-behavior: none;
+            }
+            .fixed.inset-0:not(.hidden):not(#imageLightboxModal) {
+                align-items: flex-start !important;
+                padding-top: 8px !important;
+                padding-bottom: 8px !important;
+                overscroll-behavior: contain;
+            }
+            .fixed.inset-0:not(.hidden):not(#imageLightboxModal) > div {
+                max-height: calc(100dvh - 16px) !important;
+                overflow-y: auto !important;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior: contain;
+                margin-top: 0 !important;
+                margin-bottom: 0 !important;
+            }
+            .fixed.inset-0:not(.hidden) .modal-scroll-area {
+                overscroll-behavior: contain;
+                -webkit-overflow-scrolling: touch;
+            }
+        }
     </style>
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-SES3BK28WC"></script>
@@ -15968,6 +15994,53 @@
             translatePage(getStoreLanguage());
             startStoreI18nObserver();
         });
+
+        // Mobile Modal Scroll Lock & Input Auto-Center on Focus (<= 768px)
+        (function initMobileModalUx() {
+            if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+            function syncMobileModalBodyLock() {
+                if (window.innerWidth > 768) {
+                    document.body.classList.remove('modal-open-lock');
+                    return;
+                }
+                const overlays = document.querySelectorAll('.fixed.inset-0');
+                let hasOpenModal = false;
+                for (let i = 0; i < overlays.length; i++) {
+                    const el = overlays[i];
+                    if (!el.classList.contains('hidden') && el.offsetParent !== null) {
+                        hasOpenModal = true;
+                        break;
+                    }
+                }
+                document.body.classList.toggle('modal-open-lock', hasOpenModal);
+            }
+
+            const modalLockObserver = new MutationObserver(() => {
+                syncMobileModalBodyLock();
+            });
+            if (document.body) {
+                modalLockObserver.observe(document.body, {
+                    subtree: true,
+                    attributes: true,
+                    attributeFilter: ['class', 'style']
+                });
+            }
+            window.addEventListener('resize', syncMobileModalBodyLock, { passive: true });
+
+            document.addEventListener('focusin', (e) => {
+                if (window.innerWidth > 768) return;
+                const target = e.target;
+                if (!target || typeof target.scrollIntoView !== 'function') return;
+                if (!target.matches('input, textarea, select')) return;
+                if (!target.closest('.fixed.inset-0')) return;
+                setTimeout(() => {
+                    try {
+                        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    } catch (_) {}
+                }, 300);
+            }, true);
+        })();
 
     </script>
  <script>
