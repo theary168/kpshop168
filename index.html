@@ -15726,5 +15726,23 @@
   setTimeout(enableMouseDragScroll, 500);
 })();
 </script>
+    <style>
+  /* ការពារទូរស័ព្ទ iPhone / Android កុំឱ្យ Auto-Zoom ពេលចុចវាយអក្សរ */
+  input, textarea, select {
+    font-size: 16px !important;
+    touch-action: manipulation;
+  }
+  html, body {
+    overscroll-behavior-y: none;
+  }
+</style>
+<script>
+  (function() {
+    var vp = document.querySelector('meta[name="viewport"]');
+    if (vp) {
+      vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content');
+    }
+  })();
+</script>
 </body>
 </html>
