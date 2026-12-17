@@ -16589,5 +16589,33 @@
     pointer-events: none !important;
   }
 </style>
+    <style>
+  /* 1. ពង្រីកប្រអប់ស្លាយខាងស្តាំឱ្យលាតចូលដល់បន្ទាត់កោងខ្មៅ-មាស ហើយនៅស្រទាប់ក្រោម (z-index: 1) */
+  [class*="showcase"], [id*="showcase"], [class*="banner-right"], [id*="banner-right"], [class*="right-slide"], [id*="right-slide"] {
+    z-index: 1 !important;
+    top: 1% !important;
+    right: 0.5% !important;
+    width: 31.5% !important;
+    height: 85% !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 16px 0 0 !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
+  /* 2. ដាក់រូប Banner PNG ឱ្យនៅស្រទាប់លើ (z-index: 2) តែអនុញ្ញាតឱ្យចុចទម្លុះទៅរូបស្លាយខាងក្រោមបាន */
+  .hero-banner img:first-child, [class*="hero"] > img:first-child {
+    position: relative !important;
+    z-index: 2 !important;
+    pointer-events: none !important;
+  }
+
+  /* 3. រក្សាអក្សរ & ប៊ូតុងជ្រុងទាំងអស់ឱ្យនៅលើគេបង្អស់ (z-index: 3) */
+  [class*="banner-badge"], [id*="banner-badge"], [class*="hero-badge"], [id*="hero-badge"],
+  [class*="banner-center"], [id*="banner-center"], [class*="hero-headline"], [id*="hero-headline"], [class*="center-headline"] {
+    z-index: 3 !important;
+  }
+</style>
 </body>
 </html>
