@@ -322,6 +322,195 @@
             letter-spacing: 0.01em;
             animation: auraStickerPulse 2.2s ease-in-out infinite;
         }
+
+        /* ==================== ADMIN PANEL UI POLISH (CSS-FOCUSED) ==================== */
+        #view-admin {
+            background-color: #0f0f11;
+            border-radius: 18px;
+            padding: 12px;
+        }
+        @media (min-width: 769px) {
+            #view-admin {
+                padding: 18px;
+            }
+        }
+        #view-admin > div.rounded-3xl,
+        #view-admin > div[id^="adminSection"] > div.rounded-3xl,
+        #view-admin > div[id^="adminSection"] .rounded-3xl,
+        #view-admin > div[id^="adminSection"] .rounded-2xl.bg-charcoal,
+        #adminSectionBanner {
+            background-color: #18181b !important;
+            border: 1px solid rgba(255, 255, 255, 0.08) !important;
+            border-radius: 14px !important;
+        }
+        #view-admin .admin-nav-tabs {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding-bottom: 12px;
+        }
+        #view-admin .admin-nav-tabs > button {
+            min-height: 38px;
+            border-radius: 10px !important;
+            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease !important;
+        }
+        #view-admin .admin-nav-tabs > button:active,
+        #view-admin button:active {
+            transform: scale(0.97);
+        }
+        #view-admin .admin-nav-tabs > button.bg-gold-500 {
+            background-color: #d4af37 !important;
+            color: #111111 !important;
+            font-weight: 800 !important;
+            border: 1px solid #e5c158 !important;
+            box-shadow: 0 2px 10px rgba(212, 175, 55, 0.25);
+        }
+        #view-admin .admin-nav-tabs > button.bg-surface {
+            background-color: #222226 !important;
+            color: #d4d4d8 !important;
+            border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        }
+        #view-admin .admin-nav-tabs > button.bg-surface:hover {
+            background-color: #2b2b30 !important;
+            color: #ffffff !important;
+        }
+        #view-admin #adminTabCreateInvoice {
+            background-color: rgba(16, 185, 129, 0.16) !important;
+            border: 1px solid rgba(16, 185, 129, 0.45) !important;
+            color: #34d399 !important;
+        }
+        #view-admin #adminTabCreateInvoice:hover {
+            background-color: #10b981 !important;
+            color: #0b1110 !important;
+        }
+        @media (max-width: 768px) {
+            #view-admin .admin-nav-tabs {
+                display: grid !important;
+                grid-template-columns: repeat(4, 1fr) !important;
+                gap: 6px !important;
+                overflow-x: visible !important;
+                padding-bottom: 10px;
+            }
+            #view-admin .admin-nav-tabs > button {
+                position: relative;
+                display: flex !important;
+                flex-direction: column !important;
+                align-items: center !important;
+                justify-content: center !important;
+                text-align: center !important;
+                padding: 7px 4px !important;
+                min-height: 52px !important;
+                font-size: 10px !important;
+                line-height: 1.2 !important;
+                white-space: normal !important;
+                gap: 3px !important;
+            }
+            #view-admin .admin-nav-tabs > button i {
+                margin-right: 0 !important;
+                font-size: 13px !important;
+            }
+            #view-admin #adminTabMsgBadge,
+            #view-admin #adminTabReviewBadge {
+                position: absolute;
+                top: 3px;
+                right: 4px;
+                padding: 1px 5px !important;
+                font-size: 9px !important;
+                line-height: 1.2 !important;
+            }
+        }
+        /* Uniform Admin Button Heights, Radii & Semantic Color-Coding */
+        #view-admin button {
+            min-height: 36px;
+            border-radius: 10px;
+            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+        }
+        /* Save / Add / Confirm Buttons */
+        #view-admin #adminAddProductBtn,
+        #view-admin button[onclick*="addAdminBranch"],
+        #view-admin button[onclick*="saveOwnerExpense"],
+        #view-admin button[onclick*="saveBanner"],
+        #view-admin button[onclick*="addPromo"],
+        #view-admin button[type="submit"] {
+            background-color: #10b981 !important;
+            background-image: none !important;
+            border: 1px solid #34d399 !important;
+            color: #091310 !important;
+            font-weight: 800 !important;
+        }
+        #view-admin #adminAddProductBtn:hover,
+        #view-admin button[onclick*="addAdminBranch"]:hover,
+        #view-admin button[onclick*="saveOwnerExpense"]:hover,
+        #view-admin button[onclick*="saveBanner"]:hover,
+        #view-admin button[onclick*="addPromo"]:hover,
+        #view-admin button[type="submit"]:hover {
+            background-color: #059669 !important;
+            color: #ffffff !important;
+        }
+        /* Export Excel / CSV Buttons */
+        #view-admin button[onclick*="downloadProductsCsv"],
+        #view-admin button[onclick*="downloadOrdersExcelCsv"],
+        #view-admin button[onclick*="downloadStockLogsCsv"],
+        #view-admin button[onclick*="downloadProfitLossCsv"] {
+            background-color: #15803d !important;
+            border: 1px solid #22c55e !important;
+            color: #ffffff !important;
+            font-weight: 800 !important;
+        }
+        #view-admin button[onclick*="downloadProductsCsv"]:hover,
+        #view-admin button[onclick*="downloadOrdersExcelCsv"]:hover,
+        #view-admin button[onclick*="downloadStockLogsCsv"]:hover,
+        #view-admin button[onclick*="downloadProfitLossCsv"]:hover {
+            background-color: #166534 !important;
+        }
+        /* Edit / Transfer / Print Buttons */
+        #view-admin button[onclick*="openProductModal("],
+        #view-admin button[onclick*="openStockTransferModal"],
+        #view-admin button[onclick*="openOwnerEditInvoiceModal"],
+        #view-admin button[onclick*="openTransferDeliveryNoteFromLog"],
+        #view-admin button[onclick*="openReceiptModal"] {
+            background-color: rgba(59, 130, 246, 0.18) !important;
+            border: 1px solid rgba(59, 130, 246, 0.45) !important;
+            color: #60a5fa !important;
+        }
+        #view-admin button[onclick*="openProductModal("]:hover,
+        #view-admin button[onclick*="openStockTransferModal"]:hover,
+        #view-admin button[onclick*="openOwnerEditInvoiceModal"]:hover,
+        #view-admin button[onclick*="openTransferDeliveryNoteFromLog"]:hover,
+        #view-admin button[onclick*="openReceiptModal"]:hover {
+            background-color: #3b82f6 !important;
+            color: #ffffff !important;
+        }
+        /* Delete Buttons */
+        #view-admin button[onclick*="deleteProduct"],
+        #view-admin button[onclick*="deleteOrder"],
+        #view-admin button[onclick*="deletePromoCode"],
+        #view-admin button[onclick*="deleteOwnerExpense"],
+        #view-admin button[onclick*="removeAdminBranch"],
+        #view-admin button[onclick*="deleteReview"] {
+            background-color: rgba(239, 68, 68, 0.14) !important;
+            border: 1px solid rgba(239, 68, 68, 0.4) !important;
+            color: #f87171 !important;
+        }
+        #view-admin button[onclick*="deleteProduct"]:hover,
+        #view-admin button[onclick*="deleteOrder"]:hover,
+        #view-admin button[onclick*="deletePromoCode"]:hover,
+        #view-admin button[onclick*="deleteOwnerExpense"]:hover,
+        #view-admin button[onclick*="removeAdminBranch"]:hover,
+        #view-admin button[onclick*="deleteReview"]:hover {
+            background-color: #ef4444 !important;
+            border-color: #f87171 !important;
+            color: #ffffff !important;
+        }
+        /* Date Filter Bar Alignment */
+        #view-admin input[type="date"] {
+            min-height: 36px;
+            border-radius: 10px;
+            background-color: #222226;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 0 10px;
+        }
     </style>
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-SES3BK28WC"></script>
@@ -1054,22 +1243,30 @@
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 border-b border-zinc-800 pb-3 overflow-x-auto no-scrollbar">
+            <div class="admin-nav-tabs flex items-center gap-2 border-b border-zinc-800 pb-3 overflow-x-auto no-scrollbar">
                 <button type="button" id="adminTabProducts" onclick="switchAdminTab('products')"
                         class="px-4 py-2 rounded-xl bg-gold-500 text-obsidian text-xs font-extrabold whitespace-nowrap transition">
-                    <i class="fa-solid fa-boxes-stacked mr-1"></i> គ្រប់គ្រងទំនិញ &amp; ស្តុក
+                    <i class="fa-solid fa-boxes-stacked mr-1"></i>
+                    <span class="hidden md:inline">គ្រប់គ្រងទំនិញ &amp; ស្តុក</span>
+                    <span class="md:hidden">ទំនិញ &amp; ស្តុក</span>
                 </button>
                 <button type="button" id="adminTabOrders" onclick="switchAdminTab('orders')"
                         class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap transition">
-                    <i class="fa-solid fa-receipt mr-1"></i> វិក្កយបត្រ &amp; ភ្ញៀវ
+                    <i class="fa-solid fa-receipt mr-1"></i>
+                    <span class="hidden md:inline">វិក្កយបត្រ &amp; ភ្ញៀវ</span>
+                    <span class="md:hidden">វិក្កយបត្រ</span>
                 </button>
                 <button type="button" id="adminTabCreateInvoice" onclick="switchAdminTab('orders'); openAdminCreateInvoiceModal();"
                         class="px-4 py-2 rounded-xl bg-gold-500/15 hover:bg-gold-500/25 border border-gold-400/40 text-gold-300 text-xs font-extrabold whitespace-nowrap transition">
-                    <i class="fa-solid fa-file-circle-plus mr-1"></i> Create Invoice
+                    <i class="fa-solid fa-file-circle-plus mr-1"></i>
+                    <span class="hidden md:inline">Create Invoice</span>
+                    <span class="md:hidden">បង្កើតវិក្កយបត្រ</span>
                 </button>
                 <button type="button" id="adminTabPromos" onclick="switchAdminTab('promos')"
                         class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap transition">
-                    <i class="fa-solid fa-ticket mr-1"></i> កូដប្រូម៉ូសិន (Promo Codes)
+                    <i class="fa-solid fa-ticket mr-1"></i>
+                    <span class="hidden md:inline">កូដប្រូម៉ូសិន (Promo Codes)</span>
+                    <span class="md:hidden">ប្រូម៉ូសិន</span>
                 </button>
                 <button type="button" id="adminTabMessages" onclick="switchAdminTab('messages')"
                         class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition">
@@ -1079,23 +1276,28 @@
                 </button>
                 <button type="button" id="adminTabBanner" onclick="switchAdminTab('banner')"
                         class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap transition">
-                    <i class="fa-solid fa-image mr-1"></i> កែក្របមុខ &amp; Banner
+                    <i class="fa-solid fa-image mr-1"></i>
+                    <span class="hidden md:inline">កែក្របមុខ &amp; Banner</span>
+                    <span class="md:hidden">Banner</span>
                 </button>
                 <button type="button" id="adminTabReviews" onclick="switchAdminTab('reviews')"
                         class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition">
                     <i class="fa-solid fa-star-half-stroke"></i>
-                    <span>គ្រប់គ្រង Review</span>
+                    <span class="hidden md:inline">គ្រប់គ្រង Review</span>
+                    <span class="md:hidden">Review</span>
                     <span id="adminTabReviewBadge" class="hidden px-1.5 py-0.5 rounded-full bg-amber-500 text-obsidian text-[10px] font-extrabold">0</span>
                 </button>
                 <button type="button" id="adminTabStockLogs" onclick="switchAdminTab('stocklogs')"
                         class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition">
                     <i class="fa-solid fa-clipboard-list"></i>
-                    <span>ប្រវត្តិស្តុក (Stock Logs)</span>
+                    <span class="hidden md:inline">ប្រវត្តិស្តុក (Stock Logs)</span>
+                    <span class="md:hidden">ប្រវត្តិស្តុក</span>
                 </button>
                 <button type="button" id="adminTabProfitLoss" onclick="switchAdminTab('profitloss')"
                         class="hidden px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition">
                     <i class="fa-solid fa-chart-line text-gold-400"></i>
-                    <span>របាយការណ៍ចំណេញ-ខាត</span>
+                    <span class="hidden md:inline">របាយការណ៍ចំណេញ-ខាត</span>
+                    <span class="md:hidden">ចំណេញ-ខាត</span>
                 </button>
             </div>
 
