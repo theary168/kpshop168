@@ -4889,7 +4889,7 @@
                         await loadUnifiedGuestStateFromCloud();
                     }
                     const savedPhoneDigits = normalizeCustomerPhoneDigits(state.customerProfile?.phone || '');
-                    if (savedPhoneDigits.length >= 8 && typeof syncCustomerHistoryByPhone === 'function') {
+                    if (savedPhoneDigits.length >= 8 && !(typeof isPhoneLoggedOutOnThisDevice === 'function' && isPhoneLoggedOutOnThisDevice(savedPhoneDigits)) && typeof syncCustomerHistoryByPhone === 'function') {
                         await syncCustomerHistoryByPhone(savedPhoneDigits, { silent: true, skipGuestReload: true });
                     } else {
                         const myIds = getMyOrderIds();
@@ -17384,7 +17384,10 @@
             if (!snap || typeof snap !== 'object') return false;
             let changed = false;
 
-            if (Array.isArray(snap.orderIds) && snap.orderIds.length > 0) {
+            const snapPhoneDigits = normalizeCustomerPhoneDigits(snap?.customerProfile?.phone || '');
+            const isSnapPhoneLoggedOut = snapPhoneDigits.length >= 8 && typeof isPhoneLoggedOutOnThisDevice === 'function' && isPhoneLoggedOutOnThisDevice(snapPhoneDigits);
+
+            if (!isSnapPhoneLoggedOut && Array.isArray(snap.orderIds) && snap.orderIds.length > 0) {
                 const currentIds = getMyOrderIds();
                 const mergedIds = Array.from(new Set([...currentIds, ...snap.orderIds.map(String)]));
                 if (mergedIds.length !== currentIds.length) {
@@ -17393,7 +17396,7 @@
                 }
             }
 
-            if (snap.customerProfile && typeof snap.customerProfile === 'object') {
+            if (!isSnapPhoneLoggedOut && snap.customerProfile && typeof snap.customerProfile === 'object') {
                 const cur = state.customerProfile || { name: '', phone: '', address: '' };
                 const nextName = cur.name || String(snap.customerProfile.name || '').trim();
                 const nextPhone = cur.phone || String(snap.customerProfile.phone || '').trim();
@@ -17552,10 +17555,67 @@
 
         const VERIFIED_PHONES_STORAGE_KEY = 'aura_verified_phones';
         const LEGACY_VERIFIED_PHONES_STORAGE_KEY = 'aura_verified_customer_phones_v1';
+        const LOGGED_OUT_PHONES_STORAGE_KEY = 'aura_logged_out_phones_v1';
         const PHONE_VERIFY_MAX_ATTEMPTS = 5;
         const PHONE_VERIFY_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes
         let phoneVerifyAttemptState = { count: 0, lockedUntil: 0 };
         let pendingPhoneVerification = null; // { phoneDigits, formattedPhone, candidateOrders, candidateIds }
+
+        function getLoggedOutPhonesList() {
+            try {
+                const rawArr = JSON.parse(localStorage.getItem(LOGGED_OUT_PHONES_STORAGE_KEY) || '[]');
+                if (Array.isArray(rawArr)) {
+                    return Array.from(new Set(rawArr.map((p) => normalizeCustomerPhoneDigits(p)).filter((d) => d.length >= 8)));
+                }
+            } catch (_) {}
+            return [];
+        }
+
+        function isPhoneLoggedOutOnThisDevice(rawPhone) {
+            const digits = normalizeCustomerPhoneDigits(rawPhone);
+            if (digits.length < 8) return false;
+            return getLoggedOutPhonesList().includes(digits);
+        }
+
+        function markPhoneLoggedOutOnThisDevice(rawPhone) {
+            const digits = normalizeCustomerPhoneDigits(rawPhone);
+            if (digits.length < 8) return;
+            // 1. Add to logged-out list so device_id auto-login will NOT auto-sync it on page reload
+            const outList = getLoggedOutPhonesList();
+            if (!outList.includes(digits)) {
+                outList.push(digits);
+            }
+            try {
+                localStorage.setItem(LOGGED_OUT_PHONES_STORAGE_KEY, JSON.stringify(outList));
+            } catch (_) {}
+            // 2. Remove from aura_verified_phones (and legacy map) so 4-digit PIN is required next time
+            removePhoneVerifiedOnThisDevice(digits);
+        }
+
+        function clearPhoneLoggedOutOnThisDevice(rawPhone) {
+            const digits = normalizeCustomerPhoneDigits(rawPhone);
+            if (digits.length < 8) return;
+            const nextOut = getLoggedOutPhonesList().filter((p) => p !== digits);
+            try {
+                localStorage.setItem(LOGGED_OUT_PHONES_STORAGE_KEY, JSON.stringify(nextOut));
+            } catch (_) {}
+        }
+
+        function removePhoneVerifiedOnThisDevice(rawPhone) {
+            const digits = normalizeCustomerPhoneDigits(rawPhone);
+            if (digits.length < 8) return;
+            try {
+                const nextVerified = getVerifiedPhonesList().filter((p) => p !== digits);
+                localStorage.setItem(VERIFIED_PHONES_STORAGE_KEY, JSON.stringify(nextVerified));
+            } catch (_) {}
+            try {
+                const legacyRaw = JSON.parse(localStorage.getItem(LEGACY_VERIFIED_PHONES_STORAGE_KEY) || '{}');
+                if (legacyRaw && typeof legacyRaw === 'object' && !Array.isArray(legacyRaw)) {
+                    delete legacyRaw[digits];
+                    localStorage.setItem(LEGACY_VERIFIED_PHONES_STORAGE_KEY, JSON.stringify(legacyRaw));
+                }
+            } catch (_) {}
+        }
 
         function getVerifiedPhonesList() {
             const merged = new Set();
@@ -17586,12 +17646,14 @@
         function isPhoneVerifiedOnThisDevice(rawPhone) {
             const digits = normalizeCustomerPhoneDigits(rawPhone);
             if (digits.length < 8) return false;
+            if (isPhoneLoggedOutOnThisDevice(digits)) return false;
             return getVerifiedPhonesList().includes(digits);
         }
 
         function markPhoneVerifiedOnThisDevice(rawPhone) {
             const digits = normalizeCustomerPhoneDigits(rawPhone);
             if (digits.length < 8) return;
+            clearPhoneLoggedOutOnThisDevice(digits);
             const list = getVerifiedPhonesList();
             if (!list.includes(digits)) {
                 list.push(digits);
@@ -17868,7 +17930,14 @@
         }
 
         function logoutCustomerHistorySession() {
-            // Keep aura_verified_phones permanently on this device so switching back to any verified phone unlocks immediately
+            const activePhoneDigits = normalizeCustomerPhoneDigits(
+                state.customerProfile?.phone ||
+                (Array.isArray(state.orders) && state.orders[0]?.customerPhone) ||
+                ''
+            );
+            if (activePhoneDigits.length >= 8) {
+                markPhoneLoggedOutOnThisDevice(activePhoneDigits);
+            }
             clearActivePhoneSessionInMemoryAndUI({ clearInputs: true, nextFormattedPhone: '' });
             showToast('🚪 បានចាកចេញ និងសម្អាតប្រវត្តិចេញពីឧបករណ៍នេះរួចរាល់។');
         }
@@ -18462,13 +18531,15 @@
                 }
 
                 // Step 3: Check if normalizedPhone is trusted on THIS specific device:
-                // (1) in aura_verified_phones in localStorage, OR
-                // (2) at least one of those orders has order.device_id === currentDeviceId
-                const hasMatchingDeviceOrder = Array.from(matchedOrderMap.values()).some((ord) => {
+                // If user explicitly clicked "🚪 ចាកចេញ" for this phone on this device, do NOT auto-trust via device_id.
+                const wasLoggedOutHere = isPhoneLoggedOutOnThisDevice(phoneDigits);
+                const hasMatchingDeviceOrder = !wasLoggedOutHere && Array.from(matchedOrderMap.values()).some((ord) => {
                     const ordDev = String(ord?.device_id || ord?.deviceId || '').trim();
                     return ordDev !== '' && ordDev === devId;
                 });
-                const isTrustedDevice = isPhoneVerifiedOnThisDevice(phoneDigits) || hasMatchingDeviceOrder || placedOnThisDeviceOrSession;
+                const isTrustedDevice = !wasLoggedOutHere && (
+                    isPhoneVerifiedOnThisDevice(phoneDigits) || hasMatchingDeviceOrder || placedOnThisDeviceOrSession
+                );
 
                 // Query customer_pins before revealing anything
                 const pinRec = await fetchCustomerPinRecord(phoneDigits);
