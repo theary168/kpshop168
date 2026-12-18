@@ -1018,6 +1018,7 @@
                         <div>
                             <label class="block text-xs font-bold text-zinc-300 mb-1">លេខទូរស័ព្ទ *</label>
                             <input id="custPhone" type="tel" required placeholder="ឧទាហរណ៍៖ 012 345 678"
+                                   onchange="onCustomerPhoneEntered(this.value, { silent: true })"
                                    class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-zinc-700 text-sm text-white focus:outline-none focus:border-gold-400">
                         </div>
 
@@ -1114,9 +1115,17 @@
                         </div>
                         <div>
                             <h2 class="text-lg font-extrabold text-white">ប្រវត្តិការទិញរបស់ខ្ញុំ (Order History)</h2>
-                            <p id="customerHistorySubtitle" class="text-xs text-zinc-400">
-                                រក្សាទុកស្វ័យប្រវត្តិលើឧបករណ៍របស់លោកអ្នកសម្រាប់ការទិញលើកក្រោយៗ
-                            </p>
+                            <div class="flex flex-wrap items-center gap-2 mt-0.5">
+                                <p id="customerHistorySubtitle" class="text-xs text-zinc-400">
+                                    រក្សាទុកស្វ័យប្រវត្តិលើឧបករណ៍របស់លោកអ្នកសម្រាប់ការទិញលើកក្រោយៗ
+                                </p>
+                                <button type="button"
+                                        id="customerHistoryLogoutBtn"
+                                        onclick="logoutCustomerHistorySession()"
+                                        class="hidden px-2 py-0.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-[11px] font-extrabold whitespace-nowrap transition active:scale-95">
+                                    🚪 ចាកចេញ
+                                </button>
+                            </div>
                         </div>
                     </div>
                     <div class="flex items-center gap-3 flex-wrap">
@@ -1145,6 +1154,72 @@
                             <p id="meOrderCount" class="text-sm font-extrabold text-gold-300">0</p>
                         </div>
                     </div>
+                </div>
+
+                <!-- Seamless Phone-Number History & VIP Rewards Sync Box -->
+                <div class="mt-4 pt-3.5 border-t border-zinc-800/80 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-2 text-[11px] text-zinc-400">
+                            <i class="fa-solid fa-mobile-screen-button text-gold-400"></i>
+                            <span>ភ្ជាប់លេខទូរស័ព្ទ ដើម្បីទាញយកប្រវត្តិ Order, ពិន្ទុ VIP &amp; Vouchers ពីគ្រប់ Browser៖</span>
+                        </div>
+                        <form onsubmit="handleCustomerPhoneLookupSubmit(event)" class="flex items-center gap-2 w-full sm:w-auto">
+                            <input id="customerHistoryPhoneLookupInput"
+                                   type="tel"
+                                   inputmode="tel"
+                                   placeholder="បញ្ចូលលេខទូរស័ព្ទ (ឧ. 012 345 678)"
+                                   style="font-size: 16px;"
+                                   class="flex-1 sm:w-52 px-3 py-1.5 rounded-xl bg-surface border border-gold-500/35 text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                            <button type="submit"
+                                    id="customerHistoryPhoneLookupBtn"
+                                    class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold whitespace-nowrap transition active:scale-95">
+                                <i class="fa-solid fa-rotate mr-1"></i> ទាញប្រវត្តិ
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Customer 4-Digit Secret PIN Create / Verify Box -->
+                    <div id="phoneOwnershipVerifyBox" class="hidden p-3.5 sm:p-4 rounded-2xl bg-[#121216] border border-gold-500/45 shadow-lg space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="space-y-0.5">
+                                <p class="text-xs font-extrabold text-gold-300 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-key"></i>
+                                    <span id="phoneVerifyTitleText">ផ្ទៀងផ្ទាត់លេខសម្ងាត់ ៤ ខ្ទង់ (<span id="phoneVerifyTargetDisplay"></span>)</span>
+                                </p>
+                                <p id="phoneVerifyInstructionText" class="text-[11px] text-zinc-300 leading-relaxed">
+                                    🔒 បង្កើតលេខសម្ងាត់ ៤ ខ្ទង់សម្រាប់ហាង Aura Decor ដើម្បីការពារពិន្ទុ VIP និងរង្វាន់របស់អ្នក
+                                </p>
+                            </div>
+                            <button type="button" id="phoneVerifyCancelBtn" onclick="cancelPendingPhoneVerification()"
+                                    class="text-[11px] text-zinc-400 hover:text-white px-2 py-1 rounded-lg bg-surface border border-zinc-700 shrink-0">
+                                បោះបង់
+                            </button>
+                        </div>
+                        <form onsubmit="submitCustomerPinVerification(event)" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                            <input id="phoneVerifyPinInput"
+                                   type="password"
+                                   inputmode="numeric"
+                                   pattern="[0-9]*"
+                                   maxlength="4"
+                                   autocomplete="off"
+                                   placeholder="បញ្ចូលលេខសម្ងាត់ ៤ ខ្ទង់ (ឧ. 1234)"
+                                   style="font-size: 16px; letter-spacing: 0.25em;"
+                                   class="flex-1 px-3.5 py-2 rounded-xl bg-surface border border-gold-500/40 font-mono text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                            <button type="submit"
+                                    id="phoneVerifySubmitBtn"
+                                    class="px-4 py-2 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold whitespace-nowrap transition active:scale-95">
+                                <i class="fa-solid fa-lock-open mr-1"></i> ផ្ទៀងផ្ទាត់ &amp; បើកមើលប្រវត្តិ
+                            </button>
+                        </form>
+                        <p id="phoneVerifyErrorText" class="hidden text-[11px] font-bold text-rose-400"></p>
+                    </div>
+
+                    <!-- Gold-Accented Auto-Fading Welcome Banner on Successful Verification & Sync -->
+                    <div id="phoneVerifySuccessBanner"
+                         class="hidden px-3.5 py-2 rounded-xl bg-gradient-to-r from-gold-500/20 via-amber-500/15 to-gold-500/20 border border-gold-400/50 text-gold-200 text-[11.5px] font-extrabold text-center shadow-sm transition-opacity duration-500">
+                        ✨ ស្វាគមន៍ការត្រឡប់មកវិញ! ប្រវត្តិ និងពិន្ទុ VIP របស់អ្នកត្រូវបានភ្ជាប់រួចរាល់។
+                    </div>
+
                 </div>
             </div>
 
@@ -2282,9 +2357,15 @@
     <div id="customerHistoryModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
         <div class="bg-charcoal border border-gold-500/30 rounded-3xl max-w-xl w-full p-5 sm:p-6 space-y-4 my-auto shadow-2xl">
             <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
-                <div>
-                    <h3 id="customerHistoryModalTitle" class="text-base font-extrabold text-gold-300">ប្រវត្តិទិញរបស់ភ្ញៀវ</h3>
-                    <p id="customerHistoryModalSubtitle" class="text-xs text-zinc-400"></p>
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <div>
+                        <h3 id="customerHistoryModalTitle" class="text-base font-extrabold text-gold-300">ប្រវត្តិទិញរបស់ភ្ញៀវ</h3>
+                        <p id="customerHistoryModalSubtitle" class="text-xs text-zinc-400"></p>
+                    </div>
+                    <button type="button" id="adminModalResetPinBtn" onclick="adminResetCustomerPin(this.dataset.phone || '', this.dataset.name || '')"
+                            class="hidden px-2.5 py-1 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-amber-300 text-xs font-extrabold transition">
+                        🔑 Reset PIN
+                    </button>
                 </div>
                 <button type="button" onclick="closeCustomerHistoryModal()" class="w-8 h-8 rounded-full bg-surface hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
                     <i class="fa-solid fa-xmark"></i>
@@ -2768,6 +2849,20 @@
                     <i class="fa-solid fa-xmark text-xs"></i>
                 </button>
             </div>
+            <div class="px-4 sm:px-5 pt-3 pb-1 border-b border-zinc-800/70 bg-charcoal/40 shrink-0">
+                <form onsubmit="handleCustomerPhoneLookupSubmit(event)" class="flex items-center gap-2 pb-2.5">
+                    <input id="vouchersPhoneLookupInput"
+                           type="tel"
+                           inputmode="tel"
+                           placeholder="លេខទូរស័ព្ទ ដើម្បី Sync រង្វាន់..."
+                           style="font-size: 16px;"
+                           class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-surface border border-gold-500/30 text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                    <button type="submit"
+                            class="px-3 py-2 rounded-xl bg-gold-500/20 hover:bg-gold-500/30 border border-gold-400/50 text-gold-300 text-xs font-extrabold shrink-0 transition">
+                        Sync
+                    </button>
+                </form>
+            </div>
             <div id="vouchersWalletBody" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4"></div>
         </div>
     </div>
@@ -2804,6 +2899,16 @@
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <div class="px-1">
+                <input id="vipSpinPhoneInput"
+                       type="tel"
+                       inputmode="tel"
+                       onchange="onCustomerPhoneEntered(this.value, { silent: true })"
+                       placeholder="លេខទូរស័ព្ទ (ស្រេចចិត្ត — រក្សាទុករង្វាន់ឆ្លងឧបករណ៍)"
+                       style="font-size: 16px;"
+                       class="w-full px-3 py-2 rounded-xl bg-surface border border-gold-500/30 text-center text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
             </div>
 
             <button type="button" id="vipSpinWheelBtn" onclick="spinVipWheel()"
@@ -3195,10 +3300,89 @@
             return `${n.toLocaleString('en-US')} Sold`;
         }
 
+        const UNIFIED_DEVICE_ID_KEY = 'aura_unified_device_id_v1';
+        let cachedUnifiedDeviceId = '';
+
+        function normalizeCustomerPhoneDigits(rawPhone) {
+            let digits = String(rawPhone || '').replace(/\D/g, '');
+            if (!digits) return '';
+            if (digits.startsWith('855') && digits.length >= 11) {
+                digits = '0' + digits.slice(3);
+            } else if (!digits.startsWith('0') && digits.length >= 8 && digits.length <= 9) {
+                digits = '0' + digits;
+            }
+            return digits;
+        }
+
+        function computeDeterministicHash(str) {
+            let h1 = 0xdeadbeef;
+            let h2 = 0x41c6ce57;
+            for (let i = 0; i < str.length; i++) {
+                const ch = str.charCodeAt(i);
+                h1 = Math.imul(h1 ^ ch, 2654435761);
+                h2 = Math.imul(h2 ^ ch, 1597334677);
+            }
+            h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+            h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+            return (h2 >>> 0).toString(36).toUpperCase().padStart(7, '0') + (h1 >>> 0).toString(36).toUpperCase().padStart(7, '0');
+        }
+
+        function getWebGLRendererSignature() {
+            try {
+                const canvas = document.createElement('canvas');
+                const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+                if (!gl) return '';
+                const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+                if (dbg) {
+                    return String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
+                }
+                return String(gl.getParameter(gl.RENDERER) || '');
+            } catch (_) {
+                return '';
+            }
+        }
+
+        function getUnifiedDeviceId() {
+            if (cachedUnifiedDeviceId) return cachedUnifiedDeviceId;
+            try {
+                const sw = Math.min(window.screen?.width || 0, window.screen?.height || 0);
+                const sh = Math.max(window.screen?.width || 0, window.screen?.height || 0);
+                const dpr = Number(window.devicePixelRatio || 1).toFixed(2);
+                const cores = String(navigator.hardwareConcurrency || '');
+                const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+                const lang = String(navigator.language || '').split('-')[0].toLowerCase();
+                const platform = String(navigator.platform || '');
+                const touch = String(navigator.maxTouchPoints || 0);
+                const webgl = getWebGLRendererSignature();
+
+                const rawSig = [sw, sh, dpr, cores, tz, lang, platform, touch, webgl].join('|');
+                const hasHardwareSignal = (sw > 0 && sh > 0) && Boolean(webgl || cores || tz);
+                if (hasHardwareSignal) {
+                    const hash = computeDeterministicHash(rawSig).slice(0, 12);
+                    cachedUnifiedDeviceId = `DEV-${hash}`;
+                    try { localStorage.setItem(UNIFIED_DEVICE_ID_KEY, cachedUnifiedDeviceId); } catch (_) {}
+                    return cachedUnifiedDeviceId;
+                }
+            } catch (_) {}
+
+            try {
+                let stored = localStorage.getItem(UNIFIED_DEVICE_ID_KEY);
+                if (!stored) {
+                    stored = 'DEV-' + Math.random().toString(36).slice(2, 10).toUpperCase();
+                    localStorage.setItem(UNIFIED_DEVICE_ID_KEY, stored);
+                }
+                cachedUnifiedDeviceId = stored;
+                return stored;
+            } catch (_) {
+                cachedUnifiedDeviceId = 'DEV-FALLBACK';
+                return cachedUnifiedDeviceId;
+            }
+        }
+
         function getMyOrderIds() {
             try {
                 const raw = JSON.parse(localStorage.getItem(MY_ORDER_IDS_KEY) || '[]');
-                return Array.isArray(raw) ? raw.map(String) : [];
+                return Array.isArray(raw) ? Array.from(new Set(raw.map(String))) : [];
             } catch (_) {
                 return [];
             }
@@ -3212,6 +3396,9 @@
                 try {
                     localStorage.setItem(MY_ORDER_IDS_KEY, JSON.stringify(list));
                 } catch (_) {}
+                if (typeof scheduleUnifiedGuestStateCloudSave === 'function') {
+                    scheduleUnifiedGuestStateCloudSave();
+                }
             }
         }
 
@@ -3614,6 +3801,18 @@
                 localStorage.setItem(key, JSON.stringify(data));
             } catch (err) {
                 console.warn('Error saving local storage:', err);
+            }
+            if (
+                key === STORAGE_KEYS.CART ||
+                key === STORAGE_KEYS.SAVED_ITEMS ||
+                key === STORAGE_KEYS.RECENTLY_VIEWED ||
+                key === STORAGE_KEYS.VOUCHERS ||
+                key === STORAGE_KEYS.CUSTOMER_PROFILE ||
+                key === MY_ORDER_IDS_KEY
+            ) {
+                if (typeof scheduleUnifiedGuestStateCloudSave === 'function') {
+                    scheduleUnifiedGuestStateCloudSave();
+                }
             }
         }
 
@@ -4294,6 +4493,7 @@
                 if (!prodErr && Array.isArray(prodRows)) {
                     const mappedProducts = [];
                     prodRows.forEach((row) => {
+                        if (String(row.id || '').startsWith('aura-guest-')) return;
                         if (String(row.id) === STORE_CONFIG_ROW_ID) {
                             try {
                                 const cfg = JSON.parse(row.description);
@@ -4546,27 +4746,35 @@
                         if (state.activeTab === 'admin' && state.adminTab === 'orders') renderAdminOrdersList();
                     }
                 } else {
-                    const myIds = getMyOrderIds();
-                    if (myIds.length > 0) {
-                        const { data: myRows, error: myOrdErr } = await supabaseClient
-                            .from('orders')
-                            .select('*')
-                            .in('id', myIds)
-                            .order('created_at', { ascending: false });
+                    if (typeof loadUnifiedGuestStateFromCloud === 'function') {
+                        await loadUnifiedGuestStateFromCloud();
+                    }
+                    const savedPhoneDigits = normalizeCustomerPhoneDigits(state.customerProfile?.phone || '');
+                    if (savedPhoneDigits.length >= 8 && typeof syncCustomerHistoryByPhone === 'function') {
+                        await syncCustomerHistoryByPhone(savedPhoneDigits, { silent: true, skipGuestReload: true });
+                    } else {
+                        const myIds = getMyOrderIds();
+                        if (myIds.length > 0) {
+                            const { data: myRows, error: myOrdErr } = await supabaseClient
+                                .from('orders')
+                                .select('*')
+                                .in('id', myIds)
+                                .order('created_at', { ascending: false });
 
-                        if (!myOrdErr && Array.isArray(myRows)) {
-                            const cloudMap = new Map(myRows.map((r) => [String(r.id), mapOrderRowToState(r)]));
-                            state.orders = state.orders
-                                .filter((o) => myIds.includes(String(o.id)))
-                                .map((o) => cloudMap.get(String(o.id)) || o);
-                            cloudMap.forEach((v, k) => {
-                                if (!state.orders.some((o) => String(o.id) === k)) state.orders.unshift(v);
-                            });
+                            if (!myOrdErr && Array.isArray(myRows)) {
+                                const cloudMap = new Map(myRows.map((r) => [String(r.id), mapOrderRowToState(r)]));
+                                state.orders = state.orders
+                                    .filter((o) => myIds.includes(String(o.id)))
+                                    .map((o) => cloudMap.get(String(o.id)) || o);
+                                cloudMap.forEach((v, k) => {
+                                    if (!state.orders.some((o) => String(o.id) === k)) state.orders.unshift(v);
+                                });
+                                saveState(STORAGE_KEYS.ORDERS, state.orders);
+                            }
+                        } else {
+                            state.orders = [];
                             saveState(STORAGE_KEYS.ORDERS, state.orders);
                         }
-                    } else {
-                        state.orders = [];
-                        saveState(STORAGE_KEYS.ORDERS, state.orders);
                     }
                     renderOrderStatusTabs();
                     updateMeOrderBadge();
@@ -6981,6 +7189,9 @@
             }
 
             saveStateDeferred(STORAGE_KEYS.SAVED_ITEMS, state.savedProductIds, 200);
+            if (typeof scheduleUnifiedGuestStateCloudSave === 'function') {
+                scheduleUnifiedGuestStateCloudSave();
+            }
             if (state.detailProductId && String(state.detailProductId) === pid) {
                 updateDetailSaveButtonState(pid);
             }
@@ -7647,6 +7858,12 @@
             if (nameEl && !nameEl.value && state.customerProfile.name) nameEl.value = state.customerProfile.name;
             if (phoneEl && !phoneEl.value && state.customerProfile.phone) phoneEl.value = state.customerProfile.phone;
             if (addrEl && !addrEl.value && state.customerProfile.address) addrEl.value = state.customerProfile.address;
+            const histLookupEl = document.getElementById('customerHistoryPhoneLookupInput');
+            if (histLookupEl && !histLookupEl.value && state.customerProfile.phone) histLookupEl.value = state.customerProfile.phone;
+            const vchLookupEl = document.getElementById('vouchersPhoneLookupInput');
+            if (vchLookupEl && !vchLookupEl.value && state.customerProfile.phone) vchLookupEl.value = state.customerProfile.phone;
+            const spinPhoneEl = document.getElementById('vipSpinPhoneInput');
+            if (spinPhoneEl && !spinPhoneEl.value && state.customerProfile.phone) spinPhoneEl.value = state.customerProfile.phone;
         }
 
         let pendingChatImageUrl = '';
@@ -7698,16 +7915,13 @@
         let lastSyncedMessagesHash = '';
 
         function getOrCreateChatSessionId() {
+            const devId = getUnifiedDeviceId();
+            const shortCode = devId.replace(/^DEV-/, '').slice(0, 6).toUpperCase();
+            const unifiedSid = `#${shortCode || 'WEB1'}`;
             try {
-                let sid = localStorage.getItem(CHAT_SESSION_ID_KEY);
-                if (!sid) {
-                    sid = '#' + Math.random().toString(36).slice(2, 6).toUpperCase();
-                    localStorage.setItem(CHAT_SESSION_ID_KEY, sid);
-                }
-                return sid;
-            } catch (_) {
-                return '#WEB1';
-            }
+                localStorage.setItem(CHAT_SESSION_ID_KEY, unifiedSid);
+            } catch (_) {}
+            return unifiedSid;
         }
 
         function getMessageCustomerKey(m) {
@@ -8088,8 +8302,8 @@
             }
 
             const mySessionId = getOrCreateChatSessionId();
-            const myPhone = String(state.customerProfile?.phone || '').trim();
-            const myConv = convs.find((c) => (myPhone && c.phone === myPhone) || c.sessionId === mySessionId);
+            const myPhoneDigits = normalizeCustomerPhoneDigits(state.customerProfile?.phone || '');
+            const myConv = convs.find((c) => (myPhoneDigits && normalizeCustomerPhoneDigits(c.phone) === myPhoneDigits) || c.sessionId === mySessionId);
             const hasAdminReply = Boolean(myConv && myConv.lastMessage && myConv.lastMessage.role === 'admin');
             const navMsgBadge = document.getElementById('navMsgReplyBadge');
             if (navMsgBadge) {
@@ -8103,9 +8317,9 @@
             if (!threadEl) return;
 
             const mySessionId = getOrCreateChatSessionId();
-            const myPhone = String(state.customerProfile?.phone || '').trim();
+            const myPhoneDigits = normalizeCustomerPhoneDigits(state.customerProfile?.phone || '');
             const convs = getMessengerConversations();
-            const myConv = convs.find((c) => (myPhone && c.phone === myPhone) || c.sessionId === mySessionId)
+            const myConv = convs.find((c) => (myPhoneDigits && normalizeCustomerPhoneDigits(c.phone) === myPhoneDigits) || c.sessionId === mySessionId)
                 || (convs.length === 1 && !convs[0].sessionId ? convs[0] : null);
 
             const msgs = myConv ? myConv.messages : [];
@@ -8604,6 +8818,8 @@
                     };
 
                     const orderMetaPayload = {
+                        device_id: getUnifiedDeviceId(),
+                        customerPhoneDigits: normalizeCustomerPhoneDigits(phone),
                         createdAt: createdAtStr,
                         customerAddress: address,
                         paymentMethod,
@@ -8680,8 +8896,14 @@
                 }
 
                 saveMyOrderId(createdOrder.id);
-                state.customerProfile = { name, phone, address };
+                if (typeof markPhoneVerifiedOnThisDevice === 'function') {
+                    markPhoneVerifiedOnThisDevice(phone);
+                }
+                state.customerProfile = { ...(state.customerProfile || {}), name, phone, address };
                 saveState(STORAGE_KEYS.CUSTOMER_PROFILE, state.customerProfile);
+                if (typeof scheduleUnifiedGuestStateCloudSave === 'function') {
+                    scheduleUnifiedGuestStateCloudSave();
+                }
 
                 state.orders = [createdOrder, ...state.orders.filter((o) => String(o.id) !== String(createdOrder.id))];
                 saveState(STORAGE_KEYS.ORDERS, state.orders);
@@ -8707,6 +8929,9 @@
                 openReceiptModal(createdOrder);
                 switchTab('me');
                 showToast('ការបញ្ជាទិញជោគជ័យ!');
+                if (typeof promptCreateCustomerPinIfMissing === 'function') {
+                    promptCreateCustomerPinIfMissing(phone);
+                }
                 if (typeof fbq === 'function') {
                     const itemCount = (createdOrder.items || []).reduce((s, it) => s + Math.max(1, Number(it.qty || 1)), 0);
                     fbq('track', 'Purchase', {
@@ -9594,6 +9819,9 @@
                 saveState(STORAGE_KEYS.CUSTOMER_PROFILE, state.customerProfile);
             }
             updateVouchersBadge();
+            if (typeof scheduleUnifiedGuestStateCloudSave === 'function') {
+                scheduleUnifiedGuestStateCloudSave();
+            }
         }
 
         function getUnusedVouchersCount() {
@@ -10203,6 +10431,10 @@
             } catch (_) {}
             state.activeVipCode = wonCode;
 
+            const spinPhoneRaw = String(document.getElementById('vipSpinPhoneInput')?.value || '').trim();
+            if (spinPhoneRaw) {
+                await onCustomerPhoneEntered(spinPhoneRaw, { silent: true });
+            }
             // Register in Supabase promo_codes (max_uses: 1) & save to My Vouchers
             registerVipWheelCodeInSupabase(wonCode, chosenSlice);
             addCustomerVoucher({
@@ -10254,7 +10486,8 @@
             const textEl = document.getElementById('vipRewardsBtnText');
             if (!btn || !circle || !textEl) return;
 
-            const { ratio, isFull } = getVipRewardProgress();
+            const lockedForVerify = typeof isPendingPhoneVerificationActive === 'function' && isPendingPhoneVerificationActive();
+            const { ratio, isFull } = lockedForVerify ? { ratio: 0, isFull: false } : getVipRewardProgress();
             const displayRatio = isFull ? 1 : ratio;
             const offset = VIP_CIRCLE_CIRCUMFERENCE * (1 - displayRatio);
             circle.style.strokeDasharray = String(VIP_CIRCLE_CIRCUMFERENCE.toFixed(3));
@@ -10267,6 +10500,14 @@
 
         async function handleVipRewardsClick(ev) {
             if (ev) ev.stopPropagation();
+            if (typeof isPendingPhoneVerificationActive === 'function' && isPendingPhoneVerificationActive()) {
+                const isCreateMode = pendingPhoneVerification?.mode === 'create';
+                showToast(isCreateMode
+                    ? 'សូមបង្កើតលេខសម្ងាត់ ៤ ខ្ទង់ជាមុនសិន ដើម្បីការពារពិន្ទុ VIP របស់អ្នក'
+                    : 'សូមផ្ទៀងផ្ទាត់លេខសម្ងាត់ ៤ ខ្ទង់ជាមុនសិន ដើម្បីបើកប្រើ VIP Rewards');
+                document.getElementById('phoneVerifyPinInput')?.focus();
+                return;
+            }
             const { isFull } = getVipRewardProgress();
             if (isFull) {
                 openVipSpinWheelModal();
@@ -10539,10 +10780,23 @@
 
             if (countEl) countEl.textContent = String(uncompletedCount);
             if (countBoxEl) countBoxEl.classList.toggle('hidden', uncompletedCount === 0);
+            const logoutBtnEl = document.getElementById('customerHistoryLogoutBtn');
+            const activePhoneStr = String(state.customerProfile?.phone || '').trim();
+            const activePhoneDigits = normalizeCustomerPhoneDigits(activePhoneStr);
+            const isVerifiedActiveSession = activePhoneDigits.length >= 8 && !isPendingPhoneVerificationActive() && (
+                isPhoneVerifiedOnThisDevice(activePhoneDigits) || myOrders.length > 0
+            );
             if (subEl) {
-                subEl.textContent = state.customerProfile.name
-                    ? `អតិថិជន៖ ${state.customerProfile.name} • ${state.customerProfile.phone || ''}`
-                    : 'រក្សាទុកស្វ័យប្រវត្តិលើឧបករណ៍របស់លោកអ្នកសម្រាប់ការទិញលើកក្រោយៗ';
+                if (isVerifiedActiveSession) {
+                    subEl.textContent = state.customerProfile.name
+                        ? `អតិថិជន៖ ${state.customerProfile.name} • ${activePhoneStr}`
+                        : `លេខទូរស័ព្ទ៖ ${activePhoneStr}`;
+                } else {
+                    subEl.textContent = 'រក្សាទុកស្វ័យប្រវត្តិលើឧបករណ៍របស់លោកអ្នកសម្រាប់ការទិញលើកក្រោយៗ';
+                }
+            }
+            if (logoutBtnEl) {
+                logoutBtnEl.classList.toggle('hidden', !isVerifiedActiveSession);
             }
 
             if (!state.orderStatusFilter) {
@@ -14497,6 +14751,13 @@
 
             titleEl.textContent = `ប្រវត្តិទិញរបស់៖ ${name || 'ភ្ញៀវ'}`;
             subEl.textContent = `${phone ? `លេខទូរស័ព្ទ៖ ${phone} • ` : ''}សរុប ${matchedOrders.length} វិក្កយបត្រ`;
+            const resetPinBtn = document.getElementById('adminModalResetPinBtn');
+            if (resetPinBtn) {
+                const pDigits = normalizeCustomerPhoneDigits(phone || '');
+                resetPinBtn.dataset.phone = String(phone || '');
+                resetPinBtn.dataset.name = String(name || '');
+                resetPinBtn.classList.toggle('hidden', pDigits.length < 8);
+            }
 
             if (matchedOrders.length === 0) {
                 bodyEl.innerHTML = `<p class="text-xs text-zinc-400 text-center py-6">មិនមានប្រវត្តិទិញទេ</p>`;
@@ -15065,6 +15326,13 @@
                                             class="px-2 py-0.5 rounded-full bg-gold-500/15 hover:bg-gold-500/25 border border-gold-400/40 text-gold-300 text-[10px] font-extrabold transition">
                                         ប្រវត្តិទិញ (${custCount})
                                     </button>
+                                    ${ord.customerPhone ? `
+                                        <button type="button" onclick="adminResetCustomerPin('${escapeAttr(ord.customerPhone)}', '${escapeAttr(ord.customerName || '')}')"
+                                                title="លុបលេខសម្ងាត់ ៤ ខ្ទង់របស់ភ្ញៀវ ដើម្បីឱ្យភ្ញៀវបង្កើតថ្មី"
+                                                class="px-2 py-0.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-amber-300 text-[10px] font-extrabold transition">
+                                            🔑 Reset PIN
+                                        </button>
+                                    ` : ''}
                                 </div>
                                 <p><strong>ទូរស័ព្ទ៖</strong> ${escapeHtml(ord.customerPhone)}</p>
                                 <p><strong>ទីតាំង៖</strong> ${escapeHtml(ord.customerAddress)}</p>
@@ -16874,19 +17142,976 @@
             e.target.value = '';
         }
     </script>
-<style>
-  input[placeholder*="Search"] {
-    height: 36px !important;
-    min-height: 36px !important;
-    padding: 4px 14px !important;
-    border-radius: 10px !important;
-    max-width: 420px !important;
-  }
-  @media (max-width: 768px) {
-    input[placeholder*="Search"] {
-      max-width: 100% !important;
-    }
-  }
-</style>
+
+    <!-- Cross-Browser Device Signature & Phone-Number Customer Sync -->
+    <script>
+        let unifiedGuestSaveTimer = null;
+        let isUnifiedGuestSyncing = false;
+
+        function getUnifiedDeviceRowId() {
+            const devId = getUnifiedDeviceId().toLowerCase().replace(/[^a-z0-9-]/g, '');
+            return `aura-guest-dev-${devId}`;
+        }
+
+        function getUnifiedPhoneRowId(phoneDigits) {
+            const clean = normalizeCustomerPhoneDigits(phoneDigits);
+            if (clean.length < 8) return '';
+            return `aura-guest-ph-${clean}`;
+        }
+
+        function mergeVouchersLists(primaryList, secondaryList) {
+            const map = new Map();
+            [...(Array.isArray(primaryList) ? primaryList : []), ...(Array.isArray(secondaryList) ? secondaryList : [])]
+                .forEach((v) => {
+                    if (!v || !v.code) return;
+                    const codeKey = String(v.code).trim().toUpperCase();
+                    const prev = map.get(codeKey);
+                    if (!prev) {
+                        map.set(codeKey, { ...v, code: codeKey });
+                    } else {
+                        const isUsed = prev.status === 'used' || v.status === 'used';
+                        map.set(codeKey, {
+                            ...prev,
+                            ...v,
+                            code: codeKey,
+                            status: isUsed ? 'used' : 'available',
+                            usedAt: prev.usedAt || v.usedAt || null,
+                            usedOrderId: prev.usedOrderId || v.usedOrderId || ''
+                        });
+                    }
+                });
+            return Array.from(map.values());
+        }
+
+        function mergeCartItemsLists(localCart, cloudCart) {
+            const merged = [...(Array.isArray(localCart) ? localCart : [])];
+            (Array.isArray(cloudCart) ? cloudCart : []).forEach((cItem) => {
+                if (!cItem || !cItem.productId) return;
+                const exists = merged.some((lItem) =>
+                    String(lItem.productId) === String(cItem.productId) &&
+                    String(lItem.selectedColor || '') === String(cItem.selectedColor || '') &&
+                    String(lItem.selectedSize || '') === String(cItem.selectedSize || '')
+                );
+                if (!exists) merged.push(cItem);
+            });
+            return merged;
+        }
+
+        function buildUnifiedGuestSnapshotPayload() {
+            let redeemedBaseline = 0;
+            try {
+                redeemedBaseline = Math.max(0, parseInt(localStorage.getItem(VIP_REDEEMED_ITEMS_KEY) || '0', 10) || 0);
+            } catch (_) {}
+            return {
+                device_id: getUnifiedDeviceId(),
+                chatSessionId: getOrCreateChatSessionId(),
+                customerProfile: {
+                    name: String(state.customerProfile?.name || '').trim(),
+                    phone: String(state.customerProfile?.phone || '').trim(),
+                    phoneDigits: normalizeCustomerPhoneDigits(state.customerProfile?.phone || ''),
+                    address: String(state.customerProfile?.address || '').trim()
+                },
+                orderIds: getMyOrderIds(),
+                cart: Array.isArray(state.cart) ? state.cart : [],
+                savedProductIds: Array.isArray(state.savedProductIds) ? state.savedProductIds : [],
+                recentlyViewed: Array.isArray(state.recentlyViewed) ? state.recentlyViewed.slice(0, 20) : [],
+                vouchers: Array.isArray(state.customerVouchers) ? state.customerVouchers : [],
+                activeVipCode: String(state.activeVipCode || '').trim().toUpperCase(),
+                vipRedeemedBaseline: redeemedBaseline,
+                updatedAt: Date.now()
+            };
+        }
+
+        function applyUnifiedGuestSnapshot(snap) {
+            if (!snap || typeof snap !== 'object') return false;
+            let changed = false;
+
+            if (Array.isArray(snap.orderIds) && snap.orderIds.length > 0) {
+                const currentIds = getMyOrderIds();
+                const mergedIds = Array.from(new Set([...currentIds, ...snap.orderIds.map(String)]));
+                if (mergedIds.length !== currentIds.length) {
+                    try { localStorage.setItem(MY_ORDER_IDS_KEY, JSON.stringify(mergedIds)); } catch (_) {}
+                    changed = true;
+                }
+            }
+
+            if (snap.customerProfile && typeof snap.customerProfile === 'object') {
+                const cur = state.customerProfile || { name: '', phone: '', address: '' };
+                const nextName = cur.name || String(snap.customerProfile.name || '').trim();
+                const nextPhone = cur.phone || String(snap.customerProfile.phone || '').trim();
+                const nextAddr = cur.address || String(snap.customerProfile.address || '').trim();
+                if (nextName !== cur.name || nextPhone !== cur.phone || nextAddr !== cur.address) {
+                    state.customerProfile = { ...cur, name: nextName, phone: nextPhone, address: nextAddr };
+                    try { localStorage.setItem(STORAGE_KEYS.CUSTOMER_PROFILE, JSON.stringify(state.customerProfile)); } catch (_) {}
+                    prefillCustomerCheckoutForm();
+                    changed = true;
+                }
+            }
+
+            if (Array.isArray(snap.cart) && snap.cart.length > 0) {
+                const mergedCart = mergeCartItemsLists(state.cart, snap.cart);
+                if (mergedCart.length !== (state.cart || []).length) {
+                    state.cart = mergedCart;
+                    try { localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(state.cart)); } catch (_) {}
+                    updateCartBadges();
+                    if (state.activeTab === 'cart') renderCartView();
+                    changed = true;
+                }
+            }
+
+            if (Array.isArray(snap.savedProductIds) && snap.savedProductIds.length > 0) {
+                const curFavs = Array.isArray(state.savedProductIds) ? state.savedProductIds.map(String) : [];
+                const mergedFavs = Array.from(new Set([...curFavs, ...snap.savedProductIds.map(String)]));
+                if (mergedFavs.length !== curFavs.length) {
+                    state.savedProductIds = mergedFavs;
+                    try { localStorage.setItem(STORAGE_KEYS.SAVED_ITEMS, JSON.stringify(state.savedProductIds)); } catch (_) {}
+                    if (state.activeTab === 'me' || state.activeTab === 'wishlist') renderMeSavedItemsSection();
+                    changed = true;
+                }
+            }
+
+            if (Array.isArray(snap.recentlyViewed) && snap.recentlyViewed.length > 0) {
+                const curRec = Array.isArray(state.recentlyViewed) ? state.recentlyViewed.map(String) : [];
+                const mergedRec = Array.from(new Set([...curRec, ...snap.recentlyViewed.map(String)])).slice(0, 20);
+                if (mergedRec.length !== curRec.length) {
+                    state.recentlyViewed = mergedRec;
+                    try { localStorage.setItem(STORAGE_KEYS.RECENTLY_VIEWED, JSON.stringify(state.recentlyViewed)); } catch (_) {}
+                    changed = true;
+                }
+            }
+
+            if (Array.isArray(snap.vouchers) && snap.vouchers.length > 0) {
+                const localV = loadCustomerVouchers();
+                const mergedV = mergeVouchersLists(localV, snap.vouchers);
+                if (JSON.stringify(mergedV) !== JSON.stringify(localV)) {
+                    state.customerVouchers = mergedV;
+                    try { localStorage.setItem(STORAGE_KEYS.VOUCHERS, JSON.stringify(mergedV)); } catch (_) {}
+                    updateVouchersBadge();
+                    changed = true;
+                }
+            }
+
+            const cloudBaseline = Math.max(0, Number(snap.vipRedeemedBaseline || 0));
+            if (cloudBaseline > 0) {
+                let localBaseline = 0;
+                try { localBaseline = Math.max(0, parseInt(localStorage.getItem(VIP_REDEEMED_ITEMS_KEY) || '0', 10) || 0); } catch (_) {}
+                if (cloudBaseline > localBaseline) {
+                    try { localStorage.setItem(VIP_REDEEMED_ITEMS_KEY, String(cloudBaseline)); } catch (_) {}
+                    changed = true;
+                }
+            }
+
+            if (snap.activeVipCode && !state.activeVipCode) {
+                state.activeVipCode = String(snap.activeVipCode).trim().toUpperCase();
+                try { localStorage.setItem(VIP_ACTIVE_CODE_KEY, state.activeVipCode); } catch (_) {}
+                changed = true;
+            }
+
+            if (changed) {
+                updateVipRewardsButton();
+                updateVouchersBadge();
+            }
+            return changed;
+        }
+
+        function scheduleUnifiedGuestStateCloudSave() {
+            if (!supabaseClient) return;
+            clearTimeout(unifiedGuestSaveTimer);
+            unifiedGuestSaveTimer = setTimeout(() => {
+                persistUnifiedGuestStateToCloud();
+            }, 650);
+        }
+
+        async function persistUnifiedGuestStateToCloud() {
+            if (!supabaseClient || isUnifiedGuestSyncing) return;
+            isUnifiedGuestSyncing = true;
+            try {
+                const snapshot = buildUnifiedGuestSnapshotPayload();
+                const serialized = JSON.stringify(snapshot);
+                const rowsToUpsert = [
+                    {
+                        id: getUnifiedDeviceRowId(),
+                        sku: `GUEST-${getUnifiedDeviceId()}`,
+                        name: 'Guest Device Session',
+                        category: '__POS_ONLY__',
+                        price: 0,
+                        stock: 0,
+                        is_hidden: true,
+                        description: serialized
+                    }
+                ];
+                const phoneRowId = getUnifiedPhoneRowId(snapshot.customerProfile?.phone || '');
+                if (phoneRowId) {
+                    rowsToUpsert.push({
+                        id: phoneRowId,
+                        sku: `GUEST-PH-${snapshot.customerProfile.phoneDigits}`,
+                        name: 'Guest Phone Session',
+                        category: '__POS_ONLY__',
+                        price: 0,
+                        stock: 0,
+                        is_hidden: true,
+                        description: serialized
+                    });
+                }
+                await supabaseClient.from('products').upsert(rowsToUpsert, { onConflict: 'id' });
+            } catch (err) {
+                console.warn('persistUnifiedGuestStateToCloud warning:', err);
+            } finally {
+                isUnifiedGuestSyncing = false;
+            }
+        }
+
+        async function loadUnifiedGuestStateFromCloud(extraPhoneDigits = '') {
+            if (!supabaseClient) return false;
+            try {
+                const idsToFetch = [getUnifiedDeviceRowId()];
+                const profilePhoneDigits = normalizeCustomerPhoneDigits(extraPhoneDigits || state.customerProfile?.phone || '');
+                const phoneRowId = getUnifiedPhoneRowId(profilePhoneDigits);
+                if (phoneRowId) idsToFetch.push(phoneRowId);
+
+                const { data, error } = await supabaseClient
+                    .from('products')
+                    .select('id, description')
+                    .in('id', idsToFetch);
+
+                if (error || !Array.isArray(data) || data.length === 0) return false;
+                let anyApplied = false;
+                data.forEach((row) => {
+                    if (!row || !row.description) return;
+                    try {
+                        const parsed = JSON.parse(row.description);
+                        if (applyUnifiedGuestSnapshot(parsed)) {
+                            anyApplied = true;
+                        }
+                    } catch (_) {}
+                });
+                return anyApplied;
+            } catch (err) {
+                console.warn('loadUnifiedGuestStateFromCloud warning:', err);
+                return false;
+            }
+        }
+
+        const VERIFIED_PHONES_STORAGE_KEY = 'aura_verified_phones';
+        const LEGACY_VERIFIED_PHONES_STORAGE_KEY = 'aura_verified_customer_phones_v1';
+        const PHONE_VERIFY_MAX_ATTEMPTS = 5;
+        const PHONE_VERIFY_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes
+        let phoneVerifyAttemptState = { count: 0, lockedUntil: 0 };
+        let pendingPhoneVerification = null; // { phoneDigits, formattedPhone, candidateOrders, candidateIds }
+
+        function getVerifiedPhonesList() {
+            const merged = new Set();
+            try {
+                const rawArr = JSON.parse(localStorage.getItem(VERIFIED_PHONES_STORAGE_KEY) || '[]');
+                if (Array.isArray(rawArr)) {
+                    rawArr.forEach((p) => {
+                        const d = normalizeCustomerPhoneDigits(p);
+                        if (d.length >= 8) merged.add(d);
+                    });
+                }
+            } catch (_) {}
+            try {
+                const legacyRaw = JSON.parse(localStorage.getItem(LEGACY_VERIFIED_PHONES_STORAGE_KEY) || '{}');
+                if (legacyRaw && typeof legacyRaw === 'object' && !Array.isArray(legacyRaw)) {
+                    Object.keys(legacyRaw).forEach((k) => {
+                        const entry = legacyRaw[k];
+                        if (entry === true || (entry && entry.verified === true)) {
+                            const d = normalizeCustomerPhoneDigits(k);
+                            if (d.length >= 8) merged.add(d);
+                        }
+                    });
+                }
+            } catch (_) {}
+            return Array.from(merged);
+        }
+
+        function isPhoneVerifiedOnThisDevice(rawPhone) {
+            const digits = normalizeCustomerPhoneDigits(rawPhone);
+            if (digits.length < 8) return false;
+            return getVerifiedPhonesList().includes(digits);
+        }
+
+        function markPhoneVerifiedOnThisDevice(rawPhone) {
+            const digits = normalizeCustomerPhoneDigits(rawPhone);
+            if (digits.length < 8) return;
+            const list = getVerifiedPhonesList();
+            if (!list.includes(digits)) {
+                list.push(digits);
+            }
+            try {
+                localStorage.setItem(VERIFIED_PHONES_STORAGE_KEY, JSON.stringify(list));
+            } catch (_) {}
+        }
+
+        function isPendingPhoneVerificationActive() {
+            return Boolean(pendingPhoneVerification && pendingPhoneVerification.phoneDigits && pendingPhoneVerification.mode === 'verify');
+        }
+
+        function extractFourDigitPinOnly(rawVal) {
+            return String(rawVal || '').replace(/\D/g, '').slice(0, 4);
+        }
+
+        async function fetchCustomerPinRecord(phoneDigits) {
+            const digits = normalizeCustomerPhoneDigits(phoneDigits);
+            if (digits.length < 8) return { exists: false, pin: '', error: null };
+            initSupabaseClient();
+            if (!supabaseClient) return { exists: false, pin: '', error: null };
+            try {
+                const suffix8 = digits.slice(-8);
+                const { data, error } = await supabaseClient
+                    .from('customer_pins')
+                    .select('*')
+                    .ilike('phone', `%${suffix8}%`)
+                    .limit(10);
+                if (error) {
+                    console.warn('fetchCustomerPinRecord warning:', error.message || error);
+                    return { exists: false, pin: '', error };
+                }
+                if (Array.isArray(data) && data.length > 0) {
+                    const exact = data.find((r) => normalizeCustomerPhoneDigits(r.phone || '') === digits) || data[0];
+                    const pinVal = extractFourDigitPinOnly(exact.pin || exact.pin_code || exact.secret_pin || '');
+                    if (pinVal.length === 4) {
+                        return { exists: true, pin: pinVal, row: exact, error: null };
+                    }
+                }
+                return { exists: false, pin: '', error: null };
+            } catch (err) {
+                console.warn('fetchCustomerPinRecord exception:', err);
+                return { exists: false, pin: '', error: err };
+            }
+        }
+
+        async function saveCustomerPinRecord(phoneDigits, formattedPhone, pin4) {
+            const digits = normalizeCustomerPhoneDigits(phoneDigits);
+            const cleanPin = extractFourDigitPinOnly(pin4);
+            if (digits.length < 8 || cleanPin.length !== 4) return { ok: false, error: 'Invalid phone or PIN' };
+            initSupabaseClient();
+            if (!supabaseClient) return { ok: false, error: 'No Supabase connection' };
+            try {
+                const payload = {
+                    phone: digits,
+                    pin: cleanPin,
+                    updated_at: new Date().toISOString()
+                };
+                const { error } = await supabaseClient
+                    .from('customer_pins')
+                    .upsert(payload, { onConflict: 'phone' });
+                if (error) {
+                    // Fallback if updated_at column does not exist
+                    const { error: fallbackErr } = await supabaseClient
+                        .from('customer_pins')
+                        .upsert({ phone: digits, pin: cleanPin }, { onConflict: 'phone' });
+                    if (fallbackErr) {
+                        return { ok: false, error: fallbackErr.message || 'Save failed' };
+                    }
+                }
+                return { ok: true };
+            } catch (err) {
+                return { ok: false, error: err?.message || 'Save failed' };
+            }
+        }
+
+        async function adminResetCustomerPin(rawPhone, customerName = '') {
+            const digits = normalizeCustomerPhoneDigits(rawPhone);
+            if (digits.length < 8) {
+                showToast('លេខទូរស័ព្ទមិនត្រឹមត្រូវ');
+                return;
+            }
+            const label = customerName ? `${customerName} (${rawPhone})` : rawPhone;
+            const ok = await openConfirmModal(
+                '🔑 Reset Customer PIN',
+                `តើអ្នកពិតជាចង់លុបលេខសម្ងាត់ ៤ ខ្ទង់របស់ភ្ញៀវ ${label} មែនទេ? ភ្ញៀវនឹងអាចបង្កើត PIN ថ្មីបានពេលចូលមើលលើកក្រោយ។`
+            );
+            if (!ok) return;
+
+            initSupabaseClient();
+            if (!supabaseClient) {
+                showToast('មិនអាចភ្ជាប់ទៅ Supabase បានទេ');
+                return;
+            }
+            try {
+                const suffix8 = digits.slice(-8);
+                const { error } = await supabaseClient
+                    .from('customer_pins')
+                    .delete()
+                    .ilike('phone', `%${suffix8}%`);
+                if (error) {
+                    showToast(`មិនអាច Reset PIN បានទេ៖ ${error.message || 'Error'}`);
+                    return;
+                }
+                // Also remove from local verified list if tested on same browser
+                try {
+                    const nextList = getVerifiedPhonesList().filter((p) => p !== digits);
+                    localStorage.setItem(VERIFIED_PHONES_STORAGE_KEY, JSON.stringify(nextList));
+                } catch (_) {}
+                showToast(`🔑 បាន Reset PIN សម្រាប់ ${label} រួចរាល់!`);
+            } catch (err) {
+                showToast(`មានបញ្ហាក្នុងការ Reset PIN៖ ${err?.message || 'Error'}`);
+            }
+        }
+
+        function showCustomerPinBox(options) {
+            const { mode, phoneDigits, formattedPhone, candidateOrders = [] } = options;
+            pendingPhoneVerification = {
+                mode, // 'create' | 'verify'
+                phoneDigits,
+                formattedPhone,
+                candidateOrders: Array.isArray(candidateOrders) ? candidateOrders : []
+            };
+            const box = document.getElementById('phoneOwnershipVerifyBox');
+            const titleEl = document.getElementById('phoneVerifyTitleText');
+            const instrEl = document.getElementById('phoneVerifyInstructionText');
+            const inputEl = document.getElementById('phoneVerifyPinInput');
+            const submitBtn = document.getElementById('phoneVerifySubmitBtn');
+            const cancelBtn = document.getElementById('phoneVerifyCancelBtn');
+            const errEl = document.getElementById('phoneVerifyErrorText');
+
+            if (errEl) {
+                errEl.textContent = '';
+                errEl.classList.add('hidden');
+            }
+            if (inputEl) {
+                inputEl.value = '';
+                inputEl.placeholder = mode === 'create'
+                    ? 'បង្កើតលេខសម្ងាត់ ៤ ខ្ទង់ (ឧ. 1234)'
+                    : 'បញ្ចូលលេខសម្ងាត់ ៤ ខ្ទង់របស់អ្នក';
+            }
+
+            if (mode === 'create') {
+                if (titleEl) {
+                    titleEl.innerHTML = `បង្កើតលេខសម្ងាត់ ៤ ខ្ទង់ (<span id="phoneVerifyTargetDisplay">${escapeHtml(formattedPhone)}</span>)`;
+                }
+                if (instrEl) {
+                    instrEl.textContent = '🔒 បង្កើតលេខសម្ងាត់ ៤ ខ្ទង់សម្រាប់ហាង Aura Decor ដើម្បីការពារពិន្ទុ VIP និងរង្វាន់របស់អ្នក';
+                }
+                if (submitBtn) {
+                    submitBtn.innerHTML = '<i class="fa-solid fa-shield-check mr-1"></i> រក្សាទុក PIN ៤ ខ្ទង់';
+                }
+                if (cancelBtn) {
+                    cancelBtn.textContent = 'ពេលក្រោយ';
+                }
+            } else {
+                if (titleEl) {
+                    titleEl.innerHTML = `ផ្ទៀងផ្ទាត់លេខសម្ងាត់ ៤ ខ្ទង់ (<span id="phoneVerifyTargetDisplay">${escapeHtml(formattedPhone)}</span>)`;
+                }
+                if (instrEl) {
+                    instrEl.textContent = '🔐 សូមបញ្ចូលលេខសម្ងាត់ ៤ ខ្ទង់របស់អ្នក ដើម្បីបើកមើលប្រវត្តិទិញ និងពិន្ទុ VIP៖';
+                }
+                if (submitBtn) {
+                    submitBtn.innerHTML = '<i class="fa-solid fa-lock-open mr-1"></i> ផ្ទៀងផ្ទាត់ &amp; បើកមើលប្រវត្តិ';
+                }
+                if (cancelBtn) {
+                    cancelBtn.textContent = 'បោះបង់';
+                }
+
+                // Hide sensitive customer profile details & Claim VIP Gift while unverified
+                const subEl = document.getElementById('customerHistorySubtitle');
+                if (subEl) {
+                    subEl.textContent = `កំពុងរង់ចាំផ្ទៀងផ្ទាត់លេខសម្ងាត់ ៤ ខ្ទង់សម្រាប់លេខ ${formattedPhone}...`;
+                }
+            }
+
+            if (box) box.classList.remove('hidden');
+            updateVipRewardsButton();
+        }
+
+        function hidePhoneOwnershipVerificationPrompt() {
+            pendingPhoneVerification = null;
+            const box = document.getElementById('phoneOwnershipVerifyBox');
+            const errEl = document.getElementById('phoneVerifyErrorText');
+            if (box) box.classList.add('hidden');
+            if (errEl) {
+                errEl.textContent = '';
+                errEl.classList.add('hidden');
+            }
+            updateVipRewardsButton();
+        }
+
+        function clearActivePhoneSessionInMemoryAndUI(options = {}) {
+            const { clearInputs = false, nextFormattedPhone = '' } = options;
+            try {
+                localStorage.removeItem(MY_ORDER_IDS_KEY);
+                localStorage.removeItem(STORAGE_KEYS.CUSTOMER_PROFILE);
+                localStorage.removeItem(STORAGE_KEYS.ORDERS);
+                localStorage.removeItem(STORAGE_KEYS.VOUCHERS);
+                localStorage.removeItem(VIP_REDEEMED_ITEMS_KEY);
+                localStorage.removeItem(VIP_ACTIVE_CODE_KEY);
+                localStorage.removeItem(VIP_BANNER_REWARD_KEY);
+            } catch (_) {}
+
+            state.customerProfile = { name: '', phone: nextFormattedPhone || '', address: '' };
+            state.orders = [];
+            state.customerVouchers = [];
+            state.activeVipCode = '';
+            state.vipBannerReward = null;
+            state.orderStatusFilter = null;
+            pendingPhoneVerification = null;
+
+            hidePhoneOwnershipVerificationPrompt();
+
+            const bannerEl = document.getElementById('phoneVerifySuccessBanner');
+            if (bannerEl) bannerEl.classList.add('hidden');
+            const vipPreviewBanner = document.getElementById('vipRingPreviewBanner');
+            if (vipPreviewBanner) vipPreviewBanner.classList.add('hidden');
+
+            if (clearInputs) {
+                const lookupInput = document.getElementById('customerHistoryPhoneLookupInput');
+                if (lookupInput) lookupInput.value = '';
+                const vchLookupEl = document.getElementById('vouchersPhoneLookupInput');
+                if (vchLookupEl) vchLookupEl.value = '';
+                const spinPhoneEl = document.getElementById('vipSpinPhoneInput');
+                if (spinPhoneEl) spinPhoneEl.value = '';
+                const custPhoneEl = document.getElementById('custPhone');
+                if (custPhoneEl) custPhoneEl.value = '';
+                const custNameEl = document.getElementById('custName');
+                if (custNameEl) custNameEl.value = '';
+                const custAddrEl = document.getElementById('custAddress');
+                if (custAddrEl) custAddrEl.value = '';
+            }
+
+            renderOrderStatusTabs();
+            updateMeOrderBadge();
+            updateVipRewardsButton();
+            updateVouchersBadge();
+            if (state.activeTab === 'me') {
+                renderCustomerOrdersView();
+            }
+            if (!document.getElementById('vouchersWalletModal')?.classList.contains('hidden')) {
+                renderVouchersModalContent();
+            }
+        }
+
+        function cancelPendingPhoneVerification() {
+            const wasCreateMode = pendingPhoneVerification?.mode === 'create';
+            if (wasCreateMode) {
+                hidePhoneOwnershipVerificationPrompt();
+                if (state.activeTab === 'me') {
+                    renderCustomerOrdersView();
+                }
+                return;
+            }
+            clearActivePhoneSessionInMemoryAndUI({ clearInputs: false, nextFormattedPhone: '' });
+            if (state.activeTab === 'me') {
+                renderCustomerOrdersView();
+            }
+        }
+
+        function logoutCustomerHistorySession() {
+            // Keep aura_verified_phones permanently on this device so switching back to any verified phone unlocks immediately
+            clearActivePhoneSessionInMemoryAndUI({ clearInputs: true, nextFormattedPhone: '' });
+            showToast('🚪 បានចាកចេញ និងសម្អាតប្រវត្តិចេញពីឧបករណ៍នេះរួចរាល់។');
+        }
+
+        async function promptCreateCustomerPinIfMissing(rawPhone) {
+            const digits = normalizeCustomerPhoneDigits(rawPhone);
+            if (digits.length < 8) return;
+            const formattedPhone = String(rawPhone || '').trim() || digits;
+            const pinRec = await fetchCustomerPinRecord(digits);
+            if (!pinRec.exists && !pinRec.error) {
+                showCustomerPinBox({
+                    mode: 'create',
+                    phoneDigits: digits,
+                    formattedPhone,
+                    candidateOrders: state.orders || []
+                });
+            }
+        }
+
+        async function finalizeVerifiedPhoneHistory(phoneDigits, formattedPhone, matchedOrders, options = {}) {
+            const { silent = false, isBrandNewPhone = false, shouldPromptCreatePin = false } = options;
+            const hasOrders = Array.isArray(matchedOrders) && matchedOrders.length > 0;
+
+            if (hasOrders) {
+                markPhoneVerifiedOnThisDevice(phoneDigits);
+            }
+            hidePhoneOwnershipVerificationPrompt();
+
+            // Load strictly per-phone cloud snapshot (only phone-scoped row, never bleeding another phone's data)
+            if (supabaseClient) {
+                const phoneRowId = getUnifiedPhoneRowId(phoneDigits);
+                if (phoneRowId) {
+                    try {
+                        const { data: pRows } = await supabaseClient
+                            .from('products')
+                            .select('id, description')
+                            .eq('id', phoneRowId);
+                        if (Array.isArray(pRows) && pRows.length > 0 && pRows[0]?.description) {
+                            const snap = JSON.parse(pRows[0].description);
+                            if (snap && typeof snap === 'object') {
+                                if (Array.isArray(snap.vouchers)) {
+                                    state.customerVouchers = snap.vouchers.filter((v) => v && v.code);
+                                    try { localStorage.setItem(STORAGE_KEYS.VOUCHERS, JSON.stringify(state.customerVouchers)); } catch (_) {}
+                                }
+                                const cloudBaseline = Math.max(0, Number(snap.vipRedeemedBaseline || 0));
+                                try { localStorage.setItem(VIP_REDEEMED_ITEMS_KEY, String(cloudBaseline)); } catch (_) {}
+                                if (snap.activeVipCode) {
+                                    state.activeVipCode = String(snap.activeVipCode).trim().toUpperCase();
+                                    try { localStorage.setItem(VIP_ACTIVE_CODE_KEY, state.activeVipCode); } catch (_) {}
+                                }
+                            }
+                        }
+                    } catch (_) {}
+                }
+            }
+
+            if (hasOrders) {
+                const phoneOrderIds = Array.from(new Set(matchedOrders.map((o) => String(o.id))));
+                try { localStorage.setItem(MY_ORDER_IDS_KEY, JSON.stringify(phoneOrderIds)); } catch (_) {}
+
+                const latestOrd = matchedOrders[0];
+                state.customerProfile = {
+                    name: latestOrd?.customerName || '',
+                    phone: formattedPhone,
+                    address: latestOrd?.customerAddress || ''
+                };
+                try { localStorage.setItem(STORAGE_KEYS.CUSTOMER_PROFILE, JSON.stringify(state.customerProfile)); } catch (_) {}
+                prefillCustomerCheckoutForm();
+
+                state.orders = matchedOrders;
+                try { localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(state.orders)); } catch (_) {}
+            } else {
+                try { localStorage.setItem(MY_ORDER_IDS_KEY, JSON.stringify([])); } catch (_) {}
+                state.customerProfile = {
+                    name: '',
+                    phone: formattedPhone,
+                    address: ''
+                };
+                try { localStorage.setItem(STORAGE_KEYS.CUSTOMER_PROFILE, JSON.stringify(state.customerProfile)); } catch (_) {}
+                prefillCustomerCheckoutForm();
+
+                state.orders = [];
+                try { localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify([])); } catch (_) {}
+            }
+
+            const currentVouchers = loadCustomerVouchers();
+            if (currentVouchers.length > 0 && supabaseClient) {
+                const codes = currentVouchers.map((v) => String(v.code || '').toUpperCase()).filter(Boolean);
+                const { data: promoRows } = await supabaseClient
+                    .from('promo_codes')
+                    .select('code, active, max_uses, used_count')
+                    .in('code', codes);
+                if (Array.isArray(promoRows) && promoRows.length > 0) {
+                    const promoMap = new Map(promoRows.map((pr) => [String(pr.code || '').toUpperCase(), pr]));
+                    const reconciledVouchers = currentVouchers.map((v) => {
+                        const pr = promoMap.get(String(v.code || '').toUpperCase());
+                        if (pr && (pr.active === false || (pr.max_uses !== null && Number(pr.used_count || 0) >= Number(pr.max_uses)))) {
+                            return { ...v, status: 'used' };
+                        }
+                        return v;
+                    });
+                    state.customerVouchers = reconciledVouchers;
+                    try { localStorage.setItem(STORAGE_KEYS.VOUCHERS, JSON.stringify(reconciledVouchers)); } catch (_) {}
+                }
+            }
+
+            await persistUnifiedGuestStateToCloud();
+
+            renderOrderStatusTabs();
+            updateMeOrderBadge();
+            updateVipRewardsButton();
+            updateVouchersBadge();
+            if (state.activeTab === 'me') {
+                renderCustomerOrdersView();
+            }
+            if (!document.getElementById('vouchersWalletModal')?.classList.contains('hidden')) {
+                renderVouchersModalContent();
+            }
+            if (state.activeTab === 'message') {
+                renderChatMessages();
+            }
+
+            if (shouldPromptCreatePin && hasOrders) {
+                showCustomerPinBox({
+                    mode: 'create',
+                    phoneDigits,
+                    formattedPhone,
+                    candidateOrders: matchedOrders
+                });
+            }
+
+            if (!silent) {
+                if (isBrandNewPhone) {
+                    showToast('ℹ️ លេខមិនទាន់មានការកុម្ម៉ង់ពីមុន', 3000);
+                } else {
+                    const welcomeMsg = '✨ ស្វាគមន៍ការត្រឡប់មកវិញ! ប្រវត្តិ និងពិន្ទុ VIP របស់អ្នកត្រូវបានភ្ជាប់រួចរាល់។';
+                    showToast(welcomeMsg);
+                    const bannerEl = document.getElementById('phoneVerifySuccessBanner');
+                    if (bannerEl) {
+                        bannerEl.textContent = welcomeMsg;
+                        bannerEl.classList.remove('hidden', 'opacity-0');
+                        clearTimeout(window._phoneVerifyBannerTimer);
+                        clearTimeout(window._phoneVerifyBannerHideTimer);
+                        window._phoneVerifyBannerTimer = setTimeout(() => {
+                            bannerEl.classList.add('opacity-0');
+                            window._phoneVerifyBannerHideTimer = setTimeout(() => {
+                                bannerEl.classList.add('hidden');
+                                bannerEl.classList.remove('opacity-0');
+                            }, 500);
+                        }, 4500);
+                    }
+                }
+            }
+            return state.orders;
+        }
+
+        async function submitCustomerPinVerification(e) {
+            if (e) e.preventDefault();
+            const errEl = document.getElementById('phoneVerifyErrorText');
+            const inputEl = document.getElementById('phoneVerifyPinInput');
+            const submitBtn = document.getElementById('phoneVerifySubmitBtn');
+            const now = Date.now();
+
+            if (!pendingPhoneVerification) {
+                showToast('សូមបញ្ចូលលេខទូរស័ព្ទជាមុនសិន');
+                return;
+            }
+
+            const { mode, phoneDigits, formattedPhone, candidateOrders } = pendingPhoneVerification;
+
+            if (mode === 'verify' && phoneVerifyAttemptState.lockedUntil > now) {
+                const waitSec = Math.ceil((phoneVerifyAttemptState.lockedUntil - now) / 1000);
+                const waitMin = Math.ceil(waitSec / 60);
+                const lockMsg = `អ្នកបានបញ្ចូល PIN ខុសលើស ${PHONE_VERIFY_MAX_ATTEMPTS} ដង — សូមរង់ចាំ ${waitMin} នាទីទៀត ឬឆាតសួរមកហាង។`;
+                if (errEl) {
+                    errEl.textContent = lockMsg;
+                    errEl.classList.remove('hidden');
+                }
+                showToast(lockMsg);
+                return;
+            }
+
+            const enteredPin = extractFourDigitPinOnly(inputEl ? inputEl.value : '');
+            if (enteredPin.length !== 4) {
+                const msg = 'សូមបញ្ចូលលេខសម្ងាត់ ៤ ខ្ទង់ឱ្យបានគ្រប់ (ឧ. 1234)';
+                if (errEl) {
+                    errEl.textContent = msg;
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+
+            const origBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> កំពុងពិនិត្យ...';
+            }
+
+            try {
+                if (mode === 'create') {
+                    const saveRes = await saveCustomerPinRecord(phoneDigits, formattedPhone, enteredPin);
+                    if (!saveRes.ok) {
+                        const saveErrMsg = `មិនអាចរក្សាទុក PIN បានទេ៖ ${saveRes.error || 'សូមព្យាយាមម្តងទៀត'}`;
+                        if (errEl) {
+                            errEl.textContent = saveErrMsg;
+                            errEl.classList.remove('hidden');
+                        }
+                        showToast(saveErrMsg);
+                        return;
+                    }
+                    markPhoneVerifiedOnThisDevice(phoneDigits);
+                    hidePhoneOwnershipVerificationPrompt();
+                    showToast('🔒 បានបង្កើត និងរក្សាទុកលេខសម្ងាត់ ៤ ខ្ទង់ជោគជ័យ!');
+                    if (state.activeTab === 'me') {
+                        renderCustomerOrdersView();
+                    }
+                    return;
+                }
+
+                // mode === 'verify': verify against customer_pins in Supabase
+                const pinRec = await fetchCustomerPinRecord(phoneDigits);
+                const isMatch = pinRec.exists && pinRec.pin === enteredPin;
+
+                if (!isMatch) {
+                    phoneVerifyAttemptState.count += 1;
+                    const remaining = PHONE_VERIFY_MAX_ATTEMPTS - phoneVerifyAttemptState.count;
+                    if (remaining <= 0) {
+                        phoneVerifyAttemptState.lockedUntil = Date.now() + PHONE_VERIFY_COOLDOWN_MS;
+                        phoneVerifyAttemptState.count = 0;
+                        const lockMsg = 'អ្នកបានបញ្ចូល PIN ខុស 5 ដង — សូមរង់ចាំ 5 នាទីទៀត ឬឆាតសួរមកហាង។';
+                        if (errEl) {
+                            errEl.textContent = lockMsg;
+                            errEl.classList.remove('hidden');
+                        }
+                        showToast(lockMsg);
+                    } else {
+                        const failMsg = `លេខសម្ងាត់ ៤ ខ្ទង់មិនត្រឹមត្រូវទេ (នៅសល់ឱកាស ${remaining} ដង)`;
+                        if (errEl) {
+                            errEl.textContent = failMsg;
+                            errEl.classList.remove('hidden');
+                        }
+                        showToast(failMsg);
+                    }
+                    return;
+                }
+
+                // PIN matched: reset failure counter & remember verified phone permanently on this device
+                phoneVerifyAttemptState = { count: 0, lockedUntil: 0 };
+                await finalizeVerifiedPhoneHistory(phoneDigits, formattedPhone, candidateOrders, {
+                    silent: false,
+                    isBrandNewPhone: false,
+                    shouldPromptCreatePin: false
+                });
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = origBtnHtml;
+                }
+            }
+        }
+
+        async function syncCustomerHistoryByPhone(rawPhone, options = {}) {
+            const { silent = false } = options;
+            const phoneDigits = normalizeCustomerPhoneDigits(rawPhone);
+            if (phoneDigits.length < 8) {
+                if (!silent) showToast('សូមបញ្ចូលលេខទូរស័ព្ទឱ្យបានត្រឹមត្រូវ (យ៉ាងតិច 8 ខ្ទង់)');
+                return [];
+            }
+
+            const formattedPhone = String(rawPhone || '').trim() || phoneDigits;
+
+            // Step 1: Strict Per-Phone Isolation — immediately clear previous phone's orders, VIP points, and vouchers
+            // from memory & UI before querying Supabase so numbers never bleed into each other.
+            const prevOrdersSnapshot = Array.isArray(state.orders) ? [...state.orders] : [];
+            const prevMyIds = getMyOrderIds();
+            clearActivePhoneSessionInMemoryAndUI({ clearInputs: false, nextFormattedPhone: formattedPhone });
+
+            initSupabaseClient();
+            if (!supabaseClient) return [];
+
+            try {
+                const suffix8 = phoneDigits.slice(-8);
+                const devId = getUnifiedDeviceId();
+
+                const [{ data: phoneRows, error: phoneErr }, pinRec] = await Promise.all([
+                    supabaseClient
+                        .from('orders')
+                        .select('*')
+                        .ilike('customer_phone', `%${suffix8}%`)
+                        .order('created_at', { ascending: false })
+                        .limit(100),
+                    fetchCustomerPinRecord(phoneDigits)
+                ]);
+
+                const matchedOrderMap = new Map();
+                let placedOnThisBrowserOrDevice = false;
+
+                if (!phoneErr && Array.isArray(phoneRows)) {
+                    phoneRows.forEach((r) => {
+                        const rowDigits = normalizeCustomerPhoneDigits(r.customer_phone || '');
+                        if (rowDigits === phoneDigits || (suffix8.length === 8 && rowDigits.endsWith(suffix8))) {
+                            const mapped = mapOrderRowToState(r);
+                            matchedOrderMap.set(String(r.id), mapped);
+                            const metaDev = r?.items && typeof r.items === 'object' && !Array.isArray(r.items)
+                                ? String(r.items.device_id || '')
+                                : '';
+                            const wasPlacedInPrevSession = prevMyIds.includes(String(r.id)) &&
+                                prevOrdersSnapshot.some((po) => String(po.id) === String(r.id) && normalizeCustomerPhoneDigits(po.customerPhone || '') === phoneDigits);
+                            if ((metaDev && metaDev === devId) || wasPlacedInPrevSession) {
+                                placedOnThisBrowserOrDevice = true;
+                            }
+                        }
+                    });
+                }
+
+                const matchedOrdersList = Array.from(matchedOrderMap.values());
+
+                // Case A — Brand-New Phone Number (0 Past Orders in Supabase):
+                // Open cleanly with 0 points / 0 orders and show a brief floating toast.
+                if (matchedOrdersList.length === 0) {
+                    return await finalizeVerifiedPhoneHistory(phoneDigits, formattedPhone, [], {
+                        silent,
+                        isBrandNewPhone: true,
+                        shouldPromptCreatePin: false
+                    });
+                }
+
+                // Case B — Returning Phone Without a PIN Yet:
+                // Open history/VIP points on their device and prompt once to create a 4-digit Secret PIN in customer_pins.
+                if (!pinRec.exists) {
+                    return await finalizeVerifiedPhoneHistory(phoneDigits, formattedPhone, matchedOrdersList, {
+                        silent,
+                        isBrandNewPhone: false,
+                        shouldPromptCreatePin: !pinRec.error
+                    });
+                }
+
+                // Case C — Returning Phone With a PIN in customer_pins:
+                const alreadyVerified = isPhoneVerifiedOnThisDevice(phoneDigits) || placedOnThisBrowserOrDevice;
+                if (!alreadyVerified) {
+                    // New/Unverified Device: keep all orders, address, VIP points, and Claim VIP Gift hidden until 4-digit PIN is entered
+                    if (!document.getElementById('vouchersWalletModal')?.classList.contains('hidden')) {
+                        closeVouchersModal();
+                    }
+                    if (state.activeTab !== 'me') {
+                        switchTab('me');
+                    }
+                    const meInput = document.getElementById('customerHistoryPhoneLookupInput');
+                    if (meInput) meInput.value = formattedPhone;
+
+                    showCustomerPinBox({
+                        mode: 'verify',
+                        phoneDigits,
+                        formattedPhone,
+                        candidateOrders: matchedOrdersList
+                    });
+                    if (!silent) {
+                        showToast('🔐 សូមបញ្ចូលលេខសម្ងាត់ ៤ ខ្ទង់របស់អ្នក ដើម្បីបើកមើលប្រវត្តិ និងពិន្ទុ VIP');
+                    }
+                    return [];
+                }
+
+                // Already verified on this device: reveal strictly this phone's past orders, VIP points, and vouchers immediately
+                return await finalizeVerifiedPhoneHistory(phoneDigits, formattedPhone, matchedOrdersList, {
+                    silent,
+                    isBrandNewPhone: false,
+                    shouldPromptCreatePin: false
+                });
+            } catch (err) {
+                console.warn('syncCustomerHistoryByPhone warning:', err);
+                if (!silent) showToast('មានបញ្ហាក្នុងការទាញប្រវត្តិពីប្រព័ន្ធ');
+                return [];
+            }
+        }
+
+        async function onCustomerPhoneEntered(rawPhone, options = { silent: true }) {
+            const digits = normalizeCustomerPhoneDigits(rawPhone);
+            if (digits.length < 8) return;
+            await syncCustomerHistoryByPhone(rawPhone, options);
+        }
+
+        async function handleCustomerPhoneLookupSubmit(e) {
+            if (e) e.preventDefault();
+            const meInput = document.getElementById('customerHistoryPhoneLookupInput');
+            const vchInput = document.getElementById('vouchersPhoneLookupInput');
+            const rawPhone = String(
+                (e && e.target && e.target.querySelector('input')?.value) ||
+                (meInput && meInput.value) ||
+                (vchInput && vchInput.value) ||
+                ''
+            ).trim();
+
+            if (!rawPhone) {
+                showToast('សូមបញ្ចូលលេខទូរស័ព្ទរបស់លោកអ្នកជាមុនសិន');
+                return;
+            }
+            if (meInput) meInput.value = rawPhone;
+            if (vchInput) vchInput.value = rawPhone;
+
+            const btn = document.getElementById('customerHistoryPhoneLookupBtn');
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> កំពុងទាញ...`;
+            }
+            try {
+                await syncCustomerHistoryByPhone(rawPhone, { silent: false });
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                }
+            }
+        }
+    </script>
 </body>
 </html>
