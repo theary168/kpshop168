@@ -1161,9 +1161,47 @@
                             </button>
                             <p id="vipCreatePinHelperLine"
                                style="font-size: 11.5px; margin-top: 6px; text-align: center;"
-                               class="hidden text-zinc-300 leading-tight">
-                                ការពាររង្វាន់ <span onclick="openCreateOrChangePinModal()" style="color:#d4af37; text-decoration:underline; cursor:pointer; font-weight:600;">Create PIN</span>
+                               class="text-zinc-300 leading-tight">
+                                ការពាររង្វាន់ <span onclick="handleVipCreatePinLinkClick()" style="color:#d4af37; text-decoration:underline; cursor:pointer; font-weight:600;">Create PIN</span>
                             </p>
+                            <div id="vipInlineCreatePinBox"
+                                 style="max-width: 320px;"
+                                 class="hidden mt-2 p-2.5 rounded-2xl bg-[#121216] border border-gold-400/60 shadow-lg space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[11px] font-extrabold text-gold-300">🔑 បង្កើត PIN ៤ ខ្ទង់</span>
+                                    <button type="button" onclick="closeVipInlineCreatePinBox()" class="text-[10.5px] text-zinc-400 hover:text-white px-1.5 py-0.5 rounded bg-surface">
+                                        ✕
+                                    </button>
+                                </div>
+                                <form onsubmit="submitVipInlineCreatePin(event)" class="space-y-1.5">
+                                    <input id="vipInlinePin1Input"
+                                           type="text"
+                                           inputmode="numeric"
+                                           pattern="[0-9]*"
+                                           maxlength="4"
+                                           autocomplete="off"
+                                           oninput="this.value = this.value.replace(/\D/g, '').slice(0, 4)"
+                                           placeholder="បញ្ចូល PIN ៤ ខ្ទង់ (e.g. 1234)"
+                                           style="font-size: 16px; text-align: center; letter-spacing: 0.25em;"
+                                           class="w-full px-2.5 py-1.5 rounded-xl bg-surface border border-gold-500/45 font-mono text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                                    <input id="vipInlinePin2Input"
+                                           type="text"
+                                           inputmode="numeric"
+                                           pattern="[0-9]*"
+                                           maxlength="4"
+                                           autocomplete="off"
+                                           oninput="this.value = this.value.replace(/\D/g, '').slice(0, 4)"
+                                           placeholder="បញ្ជាក់ PIN ម្តងទៀត"
+                                           style="font-size: 16px; text-align: center; letter-spacing: 0.25em;"
+                                           class="w-full px-2.5 py-1.5 rounded-xl bg-surface border border-gold-500/45 font-mono text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                                    <p id="vipInlinePinErrorText" class="hidden text-[10.5px] font-bold text-rose-400 text-center"></p>
+                                    <button type="submit"
+                                            id="vipInlinePinSubmitBtn"
+                                            class="w-full py-1.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold transition active:scale-95">
+                                        រក្សាទុក
+                                    </button>
+                                </form>
+                            </div>
                         </div>
                         <div id="meOrderCountBox" class="hidden px-4 py-2 rounded-2xl bg-surface border border-zinc-800 text-center">
                             <p class="text-[10px] text-zinc-400">ចំនួន Order</p>
@@ -1179,19 +1217,24 @@
                             <i class="fa-solid fa-mobile-screen-button text-gold-400"></i>
                             <span>ភ្ជាប់លេខទូរស័ព្ទ ដើម្បីទាញយកប្រវត្តិ Order, ពិន្ទុ VIP &amp; Vouchers ពីគ្រប់ Browser៖</span>
                         </div>
-                        <form onsubmit="handleCustomerPhoneLookupSubmit(event)" class="flex items-center gap-2 w-full sm:w-auto">
-                            <input id="customerHistoryPhoneLookupInput"
-                                   type="tel"
-                                   inputmode="tel"
-                                   placeholder="បញ្ចូលលេខទូរស័ព្ទ (ឧ. 012 345 678)"
-                                   style="font-size: 16px;"
-                                   class="flex-1 sm:w-52 px-3 py-1.5 rounded-xl bg-surface border border-gold-500/35 text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
-                            <button type="submit"
-                                    id="customerHistoryPhoneLookupBtn"
-                                    class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold whitespace-nowrap transition active:scale-95">
-                                <i class="fa-solid fa-rotate mr-1"></i> ទាញប្រវត្តិ
-                            </button>
-                        </form>
+                        <div class="w-full sm:w-auto">
+                            <form onsubmit="handleCustomerPhoneLookupSubmit(event)" class="flex items-center gap-2 w-full sm:w-auto">
+                                <input id="customerHistoryPhoneLookupInput"
+                                       type="tel"
+                                       inputmode="tel"
+                                       placeholder="បញ្ចូលលេខទូរស័ព្ទ (ឧ. 012 345 678)"
+                                       style="font-size: 16px;"
+                                       class="flex-1 sm:w-52 px-3 py-1.5 rounded-xl bg-surface border border-gold-500/35 text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                                <button type="submit"
+                                        id="customerHistoryPhoneLookupBtn"
+                                        class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold whitespace-nowrap transition active:scale-95">
+                                    <i class="fa-solid fa-rotate mr-1"></i> ទាញប្រវត្តិ
+                                </button>
+                            </form>
+                            <p style="font-size: 11.5px; color: #a1a1aa; margin-top: 6px;">
+                                🔒 Your order history is private, even without a PIN.
+                            </p>
+                        </div>
                     </div>
 
 
@@ -10894,13 +10937,16 @@
             const createPinBtnEl = document.getElementById('customerHistoryCreatePinBtn');
             const changePinBtnEl = document.getElementById('customerHistoryChangePinBtn');
             const vipCreatePinHelperEl = document.getElementById('vipCreatePinHelperLine');
+            const vipInlineCreatePinBoxEl = document.getElementById('vipInlineCreatePinBox');
             const hasSavedPinForActivePhone = Boolean(state.activePhoneHasPin);
-            const showCreatePinPrompt = isVerifiedActiveSession && myOrders.length >= 1 && !hasSavedPinForActivePhone;
             if (createPinBtnEl) {
                 createPinBtnEl.classList.toggle('hidden', !(isVerifiedActiveSession && !hasSavedPinForActivePhone));
             }
             if (vipCreatePinHelperEl) {
-                vipCreatePinHelperEl.classList.toggle('hidden', !showCreatePinPrompt);
+                vipCreatePinHelperEl.classList.toggle('hidden', hasSavedPinForActivePhone);
+            }
+            if (vipInlineCreatePinBoxEl && hasSavedPinForActivePhone) {
+                vipInlineCreatePinBoxEl.classList.add('hidden');
             }
             if (changePinBtnEl) {
                 changePinBtnEl.classList.toggle('hidden', !(isVerifiedActiveSession && hasSavedPinForActivePhone));
@@ -17776,6 +17822,8 @@
 
             const bannerEl = document.getElementById('phoneVerifySuccessBanner');
             if (bannerEl) bannerEl.classList.add('hidden');
+            const vipInlinePinBox = document.getElementById('vipInlineCreatePinBox');
+            if (vipInlinePinBox) vipInlinePinBox.classList.add('hidden');
             const vipPreviewBanner = document.getElementById('vipRingPreviewBanner');
             if (vipPreviewBanner) vipPreviewBanner.classList.add('hidden');
 
@@ -17825,6 +17873,139 @@
             // Keep aura_verified_phones permanently on this device so switching back to any verified phone unlocks immediately
             clearActivePhoneSessionInMemoryAndUI({ clearInputs: true, nextFormattedPhone: '' });
             showToast('🚪 បានចាកចេញ និងសម្អាតប្រវត្តិចេញពីឧបករណ៍នេះរួចរាល់។');
+        }
+
+        function closeVipInlineCreatePinBox() {
+            const box = document.getElementById('vipInlineCreatePinBox');
+            const errEl = document.getElementById('vipInlinePinErrorText');
+            if (box) box.classList.add('hidden');
+            if (errEl) {
+                errEl.textContent = '';
+                errEl.classList.add('hidden');
+            }
+        }
+
+        async function handleVipCreatePinLinkClick() {
+            const myOrders = getMyCustomerOrders();
+            const activePhoneStr = String(state.customerProfile?.phone || myOrders[0]?.customerPhone || '').trim();
+            const digits = normalizeCustomerPhoneDigits(activePhoneStr);
+
+            // If this device has NOT placed any order yet (or has 0 orders): show brief toast
+            if (myOrders.length === 0 || digits.length < 8) {
+                showToast('🎁 មិនទាន់មានរង្វាន់ ធ្វើការកម្មង់ដើម្បីបើករង្វាន់');
+                return;
+            }
+
+            // Check if PIN already exists in customer_pins
+            const existingRec = await fetchCustomerPinRecord(digits);
+            if (existingRec.exists) {
+                state.activePhoneHasPin = true;
+                closeVipInlineCreatePinBox();
+                if (state.activeTab === 'me') renderCustomerOrdersView();
+                showToast('🔑 លេខទូរស័ព្ទនេះមានលេខ PIN រួចហើយ');
+                return;
+            }
+
+            const box = document.getElementById('vipInlineCreatePinBox');
+            const pin1El = document.getElementById('vipInlinePin1Input');
+            const pin2El = document.getElementById('vipInlinePin2Input');
+            const errEl = document.getElementById('vipInlinePinErrorText');
+            if (!box) return;
+
+            const isCurrentlyHidden = box.classList.contains('hidden');
+            if (!isCurrentlyHidden) {
+                closeVipInlineCreatePinBox();
+                return;
+            }
+
+            if (pin1El) pin1El.value = '';
+            if (pin2El) pin2El.value = '';
+            if (errEl) {
+                errEl.textContent = '';
+                errEl.classList.add('hidden');
+            }
+            box.classList.remove('hidden');
+            setTimeout(() => pin1El?.focus(), 50);
+        }
+
+        async function submitVipInlineCreatePin(e) {
+            if (e) e.preventDefault();
+            const pin1El = document.getElementById('vipInlinePin1Input');
+            const pin2El = document.getElementById('vipInlinePin2Input');
+            const errEl = document.getElementById('vipInlinePinErrorText');
+            const submitBtn = document.getElementById('vipInlinePinSubmitBtn');
+
+            const myOrders = getMyCustomerOrders();
+            const activePhoneStr = String(state.customerProfile?.phone || myOrders[0]?.customerPhone || '').trim();
+            const digits = normalizeCustomerPhoneDigits(activePhoneStr);
+
+            if (myOrders.length === 0 || digits.length < 8) {
+                closeVipInlineCreatePinBox();
+                showToast('🎁 មិនទាន់មានរង្វាន់ ធ្វើការកម្មង់ដើម្បីបើករង្វាន់');
+                return;
+            }
+
+            const p1 = extractFourDigitPinOnly(pin1El ? pin1El.value : '');
+            const p2 = extractFourDigitPinOnly(pin2El ? pin2El.value : '');
+
+            if (p1.length !== 4 || p2.length !== 4) {
+                if (errEl) {
+                    errEl.textContent = 'សូមបញ្ចូលលេខ PIN ៤ ខ្ទង់ឱ្យបានគ្រប់ទាំង ២ ប្រអប់';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+
+            if (p1 !== p2) {
+                if (errEl) {
+                    errEl.textContent = 'លេខ PIN ទាំង ២ មិនដូចគ្នាទេ សូមពិនិត្យម្តងទៀត';
+                    errEl.classList.remove('hidden');
+                }
+                pin2El?.focus();
+                return;
+            }
+
+            initSupabaseClient();
+            if (!supabaseClient) {
+                if (errEl) {
+                    errEl.textContent = 'មិនអាចភ្ជាប់ទៅ Supabase បានទេ';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+
+            const origHtml = submitBtn ? submitBtn.innerHTML : '';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            }
+            try {
+                const { error } = await supabaseClient
+                    .from('customer_pins')
+                    .insert({ phone: digits, pin_code: p1 });
+
+                if (error) {
+                    const errDetail = error.message || JSON.stringify(error);
+                    if (errEl) {
+                        errEl.textContent = `មិនអាចរក្សាទុក PIN បានទេ៖ ${errDetail}`;
+                        errEl.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                markPhoneVerifiedOnThisDevice(digits);
+                state.activePhoneHasPin = true;
+                closeVipInlineCreatePinBox();
+                showToast('🔒 បានរក្សាទុកលេខ PIN ៤ ខ្ទង់ជោគជ័យ!');
+                if (state.activeTab === 'me') {
+                    renderCustomerOrdersView();
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = origHtml;
+                }
+            }
         }
 
         function openCreateOrChangePinModal() {
