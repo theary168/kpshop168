@@ -1120,6 +1120,18 @@
                                     រក្សាទុកស្វ័យប្រវត្តិលើឧបករណ៍របស់លោកអ្នកសម្រាប់ការទិញលើកក្រោយៗ
                                 </p>
                                 <button type="button"
+                                        id="customerHistoryCreatePinBtn"
+                                        onclick="openCreateOrChangePinModal()"
+                                        class="hidden px-2.5 py-0.5 rounded-lg bg-gradient-to-r from-gold-500/25 to-amber-500/20 hover:from-gold-500/35 hover:to-amber-500/30 border border-gold-400/60 text-gold-200 text-[11px] font-extrabold whitespace-nowrap shadow-sm transition active:scale-95">
+                                    🔑 Create PIN
+                                </button>
+                                <button type="button"
+                                        id="customerHistoryChangePinBtn"
+                                        onclick="openCreateOrChangePinModal()"
+                                        class="hidden px-2.5 py-0.5 rounded-lg bg-gold-500/15 hover:bg-gold-500/25 border border-gold-400/45 text-gold-300 text-[11px] font-extrabold whitespace-nowrap transition active:scale-95">
+                                    🔑 Change PIN
+                                </button>
+                                <button type="button"
                                         id="customerHistoryLogoutBtn"
                                         onclick="logoutCustomerHistorySession()"
                                         class="hidden px-2 py-0.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-[11px] font-extrabold whitespace-nowrap transition active:scale-95">
@@ -1147,7 +1159,11 @@
                                     <p id="vipRewardsBtnText" class="text-xs sm:text-sm font-extrabold text-[#D4AF37] tracking-wide leading-tight">VIP Rewards</p>
                                 </div>
                             </button>
-
+                            <p id="vipCreatePinHelperLine"
+                               style="font-size: 11.5px; margin-top: 6px; text-align: center;"
+                               class="hidden text-zinc-300 leading-tight">
+                                ការពាររង្វាន់ <span onclick="openCreateOrChangePinModal()" style="color:#d4af37; text-decoration:underline; cursor:pointer; font-weight:600;">Create PIN</span>
+                            </p>
                         </div>
                         <div id="meOrderCountBox" class="hidden px-4 py-2 rounded-2xl bg-surface border border-zinc-800 text-center">
                             <p class="text-[10px] text-zinc-400">ចំនួន Order</p>
@@ -1178,41 +1194,6 @@
                         </form>
                     </div>
 
-                    <!-- Customer 4-Digit Secret PIN Create / Verify Box -->
-                    <div id="phoneOwnershipVerifyBox" class="hidden p-3.5 sm:p-4 rounded-2xl bg-[#121216] border border-gold-500/45 shadow-lg space-y-2.5">
-                        <div class="flex items-start justify-between gap-2">
-                            <div class="space-y-0.5">
-                                <p class="text-xs font-extrabold text-gold-300 flex items-center gap-1.5">
-                                    <i class="fa-solid fa-key"></i>
-                                    <span id="phoneVerifyTitleText">ផ្ទៀងផ្ទាត់លេខសម្ងាត់ ៤ ខ្ទង់ (<span id="phoneVerifyTargetDisplay"></span>)</span>
-                                </p>
-                                <p id="phoneVerifyInstructionText" class="text-[11px] text-zinc-300 leading-relaxed">
-                                    🔒 បង្កើតលេខសម្ងាត់ ៤ ខ្ទង់សម្រាប់ហាង Aura Decor ដើម្បីការពារពិន្ទុ VIP និងរង្វាន់របស់អ្នក
-                                </p>
-                            </div>
-                            <button type="button" id="phoneVerifyCancelBtn" onclick="cancelPendingPhoneVerification()"
-                                    class="text-[11px] text-zinc-400 hover:text-white px-2 py-1 rounded-lg bg-surface border border-zinc-700 shrink-0">
-                                បោះបង់
-                            </button>
-                        </div>
-                        <form onsubmit="submitCustomerPinVerification(event)" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                            <input id="phoneVerifyPinInput"
-                                   type="password"
-                                   inputmode="numeric"
-                                   pattern="[0-9]*"
-                                   maxlength="4"
-                                   autocomplete="off"
-                                   placeholder="បញ្ចូលលេខសម្ងាត់ ៤ ខ្ទង់ (ឧ. 1234)"
-                                   style="font-size: 16px; letter-spacing: 0.25em;"
-                                   class="flex-1 px-3.5 py-2 rounded-xl bg-surface border border-gold-500/40 font-mono text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
-                            <button type="submit"
-                                    id="phoneVerifySubmitBtn"
-                                    class="px-4 py-2 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold whitespace-nowrap transition active:scale-95">
-                                <i class="fa-solid fa-lock-open mr-1"></i> ផ្ទៀងផ្ទាត់ &amp; បើកមើលប្រវត្តិ
-                            </button>
-                        </form>
-                        <p id="phoneVerifyErrorText" class="hidden text-[11px] font-bold text-rose-400"></p>
-                    </div>
 
                     <!-- Gold-Accented Auto-Fading Welcome Banner on Successful Verification & Sync -->
                     <div id="phoneVerifySuccessBanner"
@@ -2353,6 +2334,118 @@
         </div>
     </div>
 
+    <!-- COMPACT VERIFY 4-DIGIT PIN POPUP MODAL (Shown ONLY when user clicks "🔄 ទាញប្រវត្តិ") -->
+    <div id="phoneOwnershipVerifyModal" onclick="if(event.target === this) cancelPendingPhoneVerification()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div style="max-width: 340px; width: 100%;" class="bg-[#121216] border border-gold-400/60 rounded-3xl p-5 space-y-3.5 shadow-2xl shadow-gold-500/15">
+            <div class="flex items-start justify-between gap-2 border-b border-zinc-800 pb-2.5">
+                <div>
+                    <h3 id="phoneVerifyTitleText" class="text-sm font-extrabold text-gold-300">🔐 បញ្ចូលលេខ PIN ៤ ខ្ទង់</h3>
+                    <p id="phoneVerifyTargetDisplay" class="text-[11px] font-mono text-zinc-400 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="cancelPendingPhoneVerification()" class="w-7 h-7 rounded-full bg-surface hover:bg-zinc-700 flex items-center justify-center text-zinc-300 text-xs shrink-0">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p id="phoneVerifyInstructionText" class="text-[11.5px] text-zinc-300 leading-relaxed text-center">
+                សូមបញ្ចូលលេខ PIN ៤ ខ្ទង់របស់អ្នក ដើម្បីបើកមើលប្រវត្តិទិញ និងពិន្ទុ VIP៖
+            </p>
+            <form id="phoneVerifyPinForm" onsubmit="submitCustomerPinVerification(event)" class="space-y-2.5">
+                <input id="phoneVerifyPinInput"
+                       type="text"
+                       inputmode="numeric"
+                       pattern="[0-9]*"
+                       maxlength="4"
+                       autocomplete="off"
+                       oninput="this.value = this.value.replace(/\D/g, '').slice(0, 4)"
+                       placeholder="បញ្ចូល PIN ៤ ខ្ទង់ (e.g. 1234)"
+                       style="font-size: 16px; text-align: center; letter-spacing: 0.3em;"
+                       class="w-full px-3 py-2.5 rounded-xl bg-surface border border-gold-500/45 font-mono text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                <p id="phoneVerifyErrorText" class="hidden text-[11px] font-bold text-rose-400 text-center"></p>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="button" id="phoneVerifyCancelBtn" onclick="cancelPendingPhoneVerification()"
+                            class="py-2 rounded-xl bg-surface hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-bold transition">
+                        បោះបង់
+                    </button>
+                    <button type="submit"
+                            id="phoneVerifySubmitBtn"
+                            class="py-2 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold transition active:scale-95">
+                        ផ្ទៀងផ្ទាត់ PIN
+                    </button>
+                </div>
+            </form>
+            <div id="phoneVerifyLockedFooter" class="hidden pt-1">
+                <button type="button" onclick="cancelPendingPhoneVerification()"
+                        class="w-full py-2 rounded-xl bg-surface hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-xs font-bold transition">
+                    យល់ព្រម
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- COMPACT CREATE / CHANGE 4-DIGIT PIN POPUP MODAL -->
+    <div id="customerCreatePinModal" onclick="if(event.target === this) closeCreateCustomerPinModal()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div style="max-width: 340px; width: 100%;" class="bg-[#121216] border border-gold-400/60 rounded-3xl p-5 space-y-3.5 shadow-2xl shadow-gold-500/15">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-2.5">
+                <div>
+                    <h3 id="customerCreatePinModalTitle" class="text-sm font-extrabold text-gold-300">🔑 Create PIN</h3>
+                    <p id="customerCreatePinModalPhone" class="text-[11px] font-mono text-zinc-400"></p>
+                </div>
+                <button type="button" onclick="closeCreateCustomerPinModal()" class="w-7 h-7 rounded-full bg-surface hover:bg-zinc-700 flex items-center justify-center text-zinc-300 text-xs">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="submitCreateCustomerPinModal(event)" class="space-y-2.5">
+                <div id="createPinOldFieldWrapper" class="hidden">
+                    <input id="createPinOldInput"
+                           type="text"
+                           inputmode="numeric"
+                           pattern="[0-9]*"
+                           maxlength="4"
+                           autocomplete="off"
+                           oninput="this.value = this.value.replace(/\D/g, '').slice(0, 4)"
+                           placeholder="បញ្ចូល PIN ចាស់ (Old PIN)"
+                           style="font-size: 16px; text-align: center; letter-spacing: 0.25em;"
+                           class="w-full px-3 py-2.5 rounded-xl bg-surface border border-amber-400/50 font-mono text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                </div>
+                <div>
+                    <input id="createPinNewInput"
+                           type="text"
+                           inputmode="numeric"
+                           pattern="[0-9]*"
+                           maxlength="4"
+                           autocomplete="off"
+                           oninput="this.value = this.value.replace(/\D/g, '').slice(0, 4)"
+                           placeholder="បញ្ចូល PIN ៤ ខ្ទង់ e.g. 1234"
+                           style="font-size: 16px; text-align: center; letter-spacing: 0.25em;"
+                           class="w-full px-3 py-2.5 rounded-xl bg-surface border border-gold-500/45 font-mono text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                </div>
+                <div>
+                    <input id="createPinConfirmInput"
+                           type="text"
+                           inputmode="numeric"
+                           pattern="[0-9]*"
+                           maxlength="4"
+                           autocomplete="off"
+                           oninput="this.value = this.value.replace(/\D/g, '').slice(0, 4)"
+                           placeholder="បញ្ជាក់ PIN ម្តងទៀត"
+                           style="font-size: 16px; text-align: center; letter-spacing: 0.25em;"
+                           class="w-full px-3 py-2.5 rounded-xl bg-surface border border-gold-500/45 font-mono text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                </div>
+                <p id="createPinModalErrorText" class="hidden text-[11px] font-bold text-rose-400 text-center"></p>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="button" onclick="closeCreateCustomerPinModal()"
+                            class="py-2 rounded-xl bg-surface hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-bold transition">
+                        បោះបង់
+                    </button>
+                    <button type="submit" id="createPinModalSubmitBtn"
+                            class="py-2 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold transition active:scale-95">
+                        រក្សាទុក PIN
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- CUSTOMER ORDER HISTORY MODAL (ADMIN) -->
     <div id="customerHistoryModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
         <div class="bg-charcoal border border-gold-500/30 rounded-3xl max-w-xl w-full p-5 sm:p-6 space-y-4 my-auto shadow-2xl">
@@ -2362,9 +2455,9 @@
                         <h3 id="customerHistoryModalTitle" class="text-base font-extrabold text-gold-300">ប្រវត្តិទិញរបស់ភ្ញៀវ</h3>
                         <p id="customerHistoryModalSubtitle" class="text-xs text-zinc-400"></p>
                     </div>
-                    <button type="button" id="adminModalResetPinBtn" onclick="adminResetCustomerPin(this.dataset.phone || '', this.dataset.name || '')"
+                    <button type="button" id="adminModalSetOrResetPinBtn" onclick="adminManageCustomerPin(this.dataset.phone || '', this.dataset.name || '')"
                             class="hidden px-2.5 py-1 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-amber-300 text-xs font-extrabold transition">
-                        🔑 Reset PIN
+                        🔑 កំណត់ / Reset PIN
                     </button>
                 </div>
                 <button type="button" onclick="closeCustomerHistoryModal()" class="w-8 h-8 rounded-full bg-surface hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
@@ -3640,6 +3733,7 @@
 
             return {
                 id: r.id,
+                device_id: (isMetaObj && rawItems.device_id) ? String(rawItems.device_id) : (r.device_id || localMatch.device_id || ''),
                 createdAt: (isMetaObj && rawItems.createdAt) || localMatch.createdAt || new Date(r.created_at || Date.now()).toLocaleString('km-KH'),
                 created_at_iso: r.created_at || localMatch.created_at_iso || '',
                 customerName: r.customer_name || localMatch.customerName || '',
@@ -4745,7 +4839,7 @@
                         saveState(STORAGE_KEYS.ORDERS, state.orders);
                         if (state.activeTab === 'admin' && state.adminTab === 'orders') renderAdminOrdersList();
                     }
-                } else {
+                } else if (!(typeof isPendingPhoneVerificationActive === 'function' && isPendingPhoneVerificationActive())) {
                     if (typeof loadUnifiedGuestStateFromCloud === 'function') {
                         await loadUnifiedGuestStateFromCloud();
                     }
@@ -4877,7 +4971,9 @@
                 renderOrderStatusTabs();
                 renderCustomerOrdersView();
                 renderMeDiscoveryGrid();
-                syncFromSupabase();
+                if (!isPendingPhoneVerificationActive()) {
+                    syncFromSupabase();
+                }
             } else if (tab === 'wishlist') {
                 renderMeSavedItemsSection();
                 window.scrollTo(0, 0);
@@ -10795,6 +10891,20 @@
                     subEl.textContent = 'រក្សាទុកស្វ័យប្រវត្តិលើឧបករណ៍របស់លោកអ្នកសម្រាប់ការទិញលើកក្រោយៗ';
                 }
             }
+            const createPinBtnEl = document.getElementById('customerHistoryCreatePinBtn');
+            const changePinBtnEl = document.getElementById('customerHistoryChangePinBtn');
+            const vipCreatePinHelperEl = document.getElementById('vipCreatePinHelperLine');
+            const hasSavedPinForActivePhone = Boolean(state.activePhoneHasPin);
+            const showCreatePinPrompt = isVerifiedActiveSession && myOrders.length >= 1 && !hasSavedPinForActivePhone;
+            if (createPinBtnEl) {
+                createPinBtnEl.classList.toggle('hidden', !(isVerifiedActiveSession && !hasSavedPinForActivePhone));
+            }
+            if (vipCreatePinHelperEl) {
+                vipCreatePinHelperEl.classList.toggle('hidden', !showCreatePinPrompt);
+            }
+            if (changePinBtnEl) {
+                changePinBtnEl.classList.toggle('hidden', !(isVerifiedActiveSession && hasSavedPinForActivePhone));
+            }
             if (logoutBtnEl) {
                 logoutBtnEl.classList.toggle('hidden', !isVerifiedActiveSession);
             }
@@ -14751,12 +14861,22 @@
 
             titleEl.textContent = `ប្រវត្តិទិញរបស់៖ ${name || 'ភ្ញៀវ'}`;
             subEl.textContent = `${phone ? `លេខទូរស័ព្ទ៖ ${phone} • ` : ''}សរុប ${matchedOrders.length} វិក្កយបត្រ`;
-            const resetPinBtn = document.getElementById('adminModalResetPinBtn');
-            if (resetPinBtn) {
+            const managePinBtn = document.getElementById('adminModalSetOrResetPinBtn');
+            if (managePinBtn) {
                 const pDigits = normalizeCustomerPhoneDigits(phone || '');
-                resetPinBtn.dataset.phone = String(phone || '');
-                resetPinBtn.dataset.name = String(name || '');
-                resetPinBtn.classList.toggle('hidden', pDigits.length < 8);
+                managePinBtn.dataset.phone = String(phone || '');
+                managePinBtn.dataset.name = String(name || '');
+                managePinBtn.dataset.hasPin = '0';
+                managePinBtn.classList.toggle('hidden', !(state.adminAuthenticated && pDigits.length >= 8));
+                if (state.adminAuthenticated && pDigits.length >= 8) {
+                    managePinBtn.textContent = '🔑 កំណត់ PIN';
+                    fetchCustomerPinRecord(pDigits).then((pinRec) => {
+                        if (managePinBtn.dataset.phone === String(phone || '')) {
+                            managePinBtn.dataset.hasPin = pinRec.exists ? '1' : '0';
+                            managePinBtn.textContent = pinRec.exists ? '🔑 កំណត់ / Reset PIN' : '🔑 កំណត់ PIN ថ្មី';
+                        }
+                    });
+                }
             }
 
             if (matchedOrders.length === 0) {
@@ -15326,13 +15446,7 @@
                                             class="px-2 py-0.5 rounded-full bg-gold-500/15 hover:bg-gold-500/25 border border-gold-400/40 text-gold-300 text-[10px] font-extrabold transition">
                                         ប្រវត្តិទិញ (${custCount})
                                     </button>
-                                    ${ord.customerPhone ? `
-                                        <button type="button" onclick="adminResetCustomerPin('${escapeAttr(ord.customerPhone)}', '${escapeAttr(ord.customerName || '')}')"
-                                                title="លុបលេខសម្ងាត់ ៤ ខ្ទង់របស់ភ្ញៀវ ដើម្បីឱ្យភ្ញៀវបង្កើតថ្មី"
-                                                class="px-2 py-0.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-amber-300 text-[10px] font-extrabold transition">
-                                            🔑 Reset PIN
-                                        </button>
-                                    ` : ''}
+
                                 </div>
                                 <p><strong>ទូរស័ព្ទ៖</strong> ${escapeHtml(ord.customerPhone)}</p>
                                 <p><strong>ទីតាំង៖</strong> ${escapeHtml(ord.customerAddress)}</p>
@@ -17444,7 +17558,7 @@
         }
 
         function isPendingPhoneVerificationActive() {
-            return Boolean(pendingPhoneVerification && pendingPhoneVerification.phoneDigits && pendingPhoneVerification.mode === 'verify');
+            return Boolean(pendingPhoneVerification && pendingPhoneVerification.phoneDigits && (pendingPhoneVerification.mode === 'verify' || pendingPhoneVerification.mode === 'locked_no_pin'));
         }
 
         function extractFourDigitPinOnly(rawVal) {
@@ -17452,27 +17566,23 @@
         }
 
         async function fetchCustomerPinRecord(phoneDigits) {
-            const digits = normalizeCustomerPhoneDigits(phoneDigits);
-            if (digits.length < 8) return { exists: false, pin: '', error: null };
+            const normalizedPhone = normalizeCustomerPhoneDigits(phoneDigits);
+            if (normalizedPhone.length < 8) return { exists: false, pin: '', error: null };
             initSupabaseClient();
             if (!supabaseClient) return { exists: false, pin: '', error: null };
             try {
-                const suffix8 = digits.slice(-8);
                 const { data, error } = await supabaseClient
                     .from('customer_pins')
-                    .select('*')
-                    .ilike('phone', `%${suffix8}%`)
-                    .limit(10);
+                    .select('pin_code')
+                    .eq('phone', normalizedPhone)
+                    .maybeSingle();
                 if (error) {
                     console.warn('fetchCustomerPinRecord warning:', error.message || error);
                     return { exists: false, pin: '', error };
                 }
-                if (Array.isArray(data) && data.length > 0) {
-                    const exact = data.find((r) => normalizeCustomerPhoneDigits(r.phone || '') === digits) || data[0];
-                    const pinVal = extractFourDigitPinOnly(exact.pin || exact.pin_code || exact.secret_pin || '');
-                    if (pinVal.length === 4) {
-                        return { exists: true, pin: pinVal, row: exact, error: null };
-                    }
+                const pinVal = extractFourDigitPinOnly(data?.pin_code || '');
+                if (pinVal.length === 4) {
+                    return { exists: true, pin: pinVal, row: data, error: null };
                 }
                 return { exists: false, pin: '', error: null };
             } catch (err) {
@@ -17482,144 +17592,158 @@
         }
 
         async function saveCustomerPinRecord(phoneDigits, formattedPhone, pin4) {
-            const digits = normalizeCustomerPhoneDigits(phoneDigits);
-            const cleanPin = extractFourDigitPinOnly(pin4);
-            if (digits.length < 8 || cleanPin.length !== 4) return { ok: false, error: 'Invalid phone or PIN' };
+            const normalizedPhone = normalizeCustomerPhoneDigits(phoneDigits);
+            const pin_code = extractFourDigitPinOnly(pin4);
+            if (normalizedPhone.length < 8 || pin_code.length !== 4) return { ok: false, error: 'Invalid phone or PIN' };
             initSupabaseClient();
             if (!supabaseClient) return { ok: false, error: 'No Supabase connection' };
             try {
-                const payload = {
-                    phone: digits,
-                    pin: cleanPin,
-                    updated_at: new Date().toISOString()
-                };
                 const { error } = await supabaseClient
                     .from('customer_pins')
-                    .upsert(payload, { onConflict: 'phone' });
+                    .upsert({ phone: normalizedPhone, pin_code });
                 if (error) {
-                    // Fallback if updated_at column does not exist
-                    const { error: fallbackErr } = await supabaseClient
-                        .from('customer_pins')
-                        .upsert({ phone: digits, pin: cleanPin }, { onConflict: 'phone' });
-                    if (fallbackErr) {
-                        return { ok: false, error: fallbackErr.message || 'Save failed' };
-                    }
+                    const errDetail = error.message || JSON.stringify(error);
+                    alert('Supabase customer_pins upsert error: ' + errDetail);
+                    return { ok: false, error: errDetail };
                 }
                 return { ok: true };
             } catch (err) {
-                return { ok: false, error: err?.message || 'Save failed' };
+                const errDetail = err?.message || String(err);
+                alert('Supabase customer_pins upsert error: ' + errDetail);
+                return { ok: false, error: errDetail };
             }
         }
 
-        async function adminResetCustomerPin(rawPhone, customerName = '') {
+        async function adminManageCustomerPin(rawPhone, customerName = '') {
+            if (!state.adminAuthenticated) {
+                showToast('សម្រាប់តែ Owner / Admin ប៉ុណ្ណោះ');
+                return;
+            }
             const digits = normalizeCustomerPhoneDigits(rawPhone);
             if (digits.length < 8) {
                 showToast('លេខទូរស័ព្ទមិនត្រឹមត្រូវ');
                 return;
             }
             const label = customerName ? `${customerName} (${rawPhone})` : rawPhone;
-            const ok = await openConfirmModal(
-                '🔑 Reset Customer PIN',
-                `តើអ្នកពិតជាចង់លុបលេខសម្ងាត់ ៤ ខ្ទង់របស់ភ្ញៀវ ${label} មែនទេ? ភ្ញៀវនឹងអាចបង្កើត PIN ថ្មីបានពេលចូលមើលលើកក្រោយ។`
-            );
-            if (!ok) return;
+            const pinRec = await fetchCustomerPinRecord(digits);
+
+            const promptMsg = pinRec.exists
+                ? `ភ្ញៀវ ${label} មាន PIN រួចហើយ។\n• បញ្ចូលលេខ ៤ ខ្ទង់ថ្មី (ឧ. 1234) ដើម្បីកំណត់ PIN បណ្តោះអាសន្នថ្មី\n• ឬវាយពាក្យ RESET ដើម្បីលុប PIN ចាស់ចោល៖`
+                : `ភ្ញៀវ ${label} មិនទាន់មាន PIN នៅឡើយទេ។\nសូមបញ្ចូលលេខ PIN បណ្តោះអាសន្ន ៤ ខ្ទង់ (ឧ. 1234) ដើម្បីកំណត់ជូនភ្ញៀវ៖`;
+
+            const answer = await openCanvasPrompt('🔑 កំណត់ / Reset Customer PIN', promptMsg, '');
+            if (answer === null) return;
+            const trimmed = String(answer || '').trim();
+            if (!trimmed) return;
 
             initSupabaseClient();
             if (!supabaseClient) {
                 showToast('មិនអាចភ្ជាប់ទៅ Supabase បានទេ');
                 return;
             }
-            try {
-                const suffix8 = digits.slice(-8);
+
+            if (trimmed.toUpperCase() === 'RESET') {
                 const { error } = await supabaseClient
                     .from('customer_pins')
                     .delete()
-                    .ilike('phone', `%${suffix8}%`);
+                    .eq('phone', digits);
                 if (error) {
                     showToast(`មិនអាច Reset PIN បានទេ៖ ${error.message || 'Error'}`);
                     return;
                 }
-                // Also remove from local verified list if tested on same browser
+                const btn = document.getElementById('adminModalSetOrResetPinBtn');
+                if (btn) {
+                    btn.dataset.hasPin = '0';
+                    btn.textContent = '🔑 កំណត់ PIN ថ្មី';
+                }
                 try {
                     const nextList = getVerifiedPhonesList().filter((p) => p !== digits);
                     localStorage.setItem(VERIFIED_PHONES_STORAGE_KEY, JSON.stringify(nextList));
                 } catch (_) {}
                 showToast(`🔑 បាន Reset PIN សម្រាប់ ${label} រួចរាល់!`);
-            } catch (err) {
-                showToast(`មានបញ្ហាក្នុងការ Reset PIN៖ ${err?.message || 'Error'}`);
+                return;
             }
+
+            const newPin4 = extractFourDigitPinOnly(trimmed);
+            if (newPin4.length !== 4) {
+                showToast('សូមបញ្ចូលលេខ PIN ៤ ខ្ទង់ឱ្យបានត្រឹមត្រូវ (ឧ. 1234) ឬវាយ RESET');
+                return;
+            }
+
+            const saveRes = await saveCustomerPinRecord(digits, rawPhone, newPin4);
+            if (!saveRes.ok) {
+                showToast(`មិនអាចកំណត់ PIN បានទេ៖ ${saveRes.error || 'Error'}`);
+                return;
+            }
+            const btn = document.getElementById('adminModalSetOrResetPinBtn');
+            if (btn) {
+                btn.dataset.hasPin = '1';
+                btn.textContent = '🔑 កំណត់ / Reset PIN';
+            }
+            showToast(`🔑 បានកំណត់ PIN បណ្តោះអាសន្ន (${newPin4}) ជូន ${label} រួចរាល់!`);
         }
 
         function showCustomerPinBox(options) {
             const { mode, phoneDigits, formattedPhone, candidateOrders = [] } = options;
             pendingPhoneVerification = {
-                mode, // 'create' | 'verify'
+                mode, // 'verify' | 'locked_no_pin'
                 phoneDigits,
                 formattedPhone,
                 candidateOrders: Array.isArray(candidateOrders) ? candidateOrders : []
             };
-            const box = document.getElementById('phoneOwnershipVerifyBox');
+            const modal = document.getElementById('phoneOwnershipVerifyModal');
             const titleEl = document.getElementById('phoneVerifyTitleText');
+            const targetEl = document.getElementById('phoneVerifyTargetDisplay');
             const instrEl = document.getElementById('phoneVerifyInstructionText');
+            const formEl = document.getElementById('phoneVerifyPinForm');
+            const lockedFooterEl = document.getElementById('phoneVerifyLockedFooter');
             const inputEl = document.getElementById('phoneVerifyPinInput');
             const submitBtn = document.getElementById('phoneVerifySubmitBtn');
             const cancelBtn = document.getElementById('phoneVerifyCancelBtn');
             const errEl = document.getElementById('phoneVerifyErrorText');
 
+            if (targetEl) targetEl.textContent = formattedPhone;
             if (errEl) {
                 errEl.textContent = '';
                 errEl.classList.add('hidden');
             }
             if (inputEl) {
                 inputEl.value = '';
-                inputEl.placeholder = mode === 'create'
-                    ? 'បង្កើតលេខសម្ងាត់ ៤ ខ្ទង់ (ឧ. 1234)'
-                    : 'បញ្ចូលលេខសម្ងាត់ ៤ ខ្ទង់របស់អ្នក';
+                inputEl.placeholder = 'បញ្ចូល PIN ៤ ខ្ទង់ (e.g. 1234)';
             }
 
-            if (mode === 'create') {
-                if (titleEl) {
-                    titleEl.innerHTML = `បង្កើតលេខសម្ងាត់ ៤ ខ្ទង់ (<span id="phoneVerifyTargetDisplay">${escapeHtml(formattedPhone)}</span>)`;
-                }
+            if (mode === 'locked_no_pin') {
+                if (titleEl) titleEl.textContent = '🔒 ប្រវត្តិត្រូវបានចាក់សោរការពារឯកជនភាព';
                 if (instrEl) {
-                    instrEl.textContent = '🔒 បង្កើតលេខសម្ងាត់ ៤ ខ្ទង់សម្រាប់ហាង Aura Decor ដើម្បីការពារពិន្ទុ VIP និងរង្វាន់របស់អ្នក';
+                    instrEl.textContent = '🔒 លេខទូរស័ព្ទនេះមិនទាន់បានកំណត់លេខ PIN នៅលើទូរស័ព្ទដើមទេ — ដើម្បីការពារឯកជនភាព សូមកំណត់ PIN លើទូរស័ព្ទដើម ឬឆាតមកកាន់ហាងដើម្បីផ្ទៀងផ្ទាត់។';
                 }
-                if (submitBtn) {
-                    submitBtn.innerHTML = '<i class="fa-solid fa-shield-check mr-1"></i> រក្សាទុក PIN ៤ ខ្ទង់';
-                }
-                if (cancelBtn) {
-                    cancelBtn.textContent = 'ពេលក្រោយ';
-                }
+                if (formEl) formEl.classList.add('hidden');
+                if (lockedFooterEl) lockedFooterEl.classList.remove('hidden');
             } else {
-                if (titleEl) {
-                    titleEl.innerHTML = `ផ្ទៀងផ្ទាត់លេខសម្ងាត់ ៤ ខ្ទង់ (<span id="phoneVerifyTargetDisplay">${escapeHtml(formattedPhone)}</span>)`;
-                }
+                if (titleEl) titleEl.textContent = '🔐 បញ្ចូលលេខ PIN ៤ ខ្ទង់';
                 if (instrEl) {
-                    instrEl.textContent = '🔐 សូមបញ្ចូលលេខសម្ងាត់ ៤ ខ្ទង់របស់អ្នក ដើម្បីបើកមើលប្រវត្តិទិញ និងពិន្ទុ VIP៖';
+                    instrEl.textContent = 'សូមបញ្ចូលលេខ PIN ៤ ខ្ទង់របស់អ្នក ដើម្បីបើកមើលប្រវត្តិទិញ និងពិន្ទុ VIP៖';
                 }
-                if (submitBtn) {
-                    submitBtn.innerHTML = '<i class="fa-solid fa-lock-open mr-1"></i> ផ្ទៀងផ្ទាត់ &amp; បើកមើលប្រវត្តិ';
-                }
-                if (cancelBtn) {
-                    cancelBtn.textContent = 'បោះបង់';
-                }
-
-                // Hide sensitive customer profile details & Claim VIP Gift while unverified
-                const subEl = document.getElementById('customerHistorySubtitle');
-                if (subEl) {
-                    subEl.textContent = `កំពុងរង់ចាំផ្ទៀងផ្ទាត់លេខសម្ងាត់ ៤ ខ្ទង់សម្រាប់លេខ ${formattedPhone}...`;
-                }
+                if (formEl) formEl.classList.remove('hidden');
+                if (lockedFooterEl) lockedFooterEl.classList.add('hidden');
+                if (submitBtn) submitBtn.textContent = 'ផ្ទៀងផ្ទាត់ PIN';
+                if (cancelBtn) cancelBtn.textContent = 'បោះបង់';
             }
 
-            if (box) box.classList.remove('hidden');
+            if (modal) {
+                modal.classList.remove('hidden');
+                if (mode !== 'locked_no_pin') {
+                    setTimeout(() => inputEl?.focus(), 60);
+                }
+            }
             updateVipRewardsButton();
         }
 
         function hidePhoneOwnershipVerificationPrompt() {
             pendingPhoneVerification = null;
-            const box = document.getElementById('phoneOwnershipVerifyBox');
+            const modal = document.getElementById('phoneOwnershipVerifyModal');
             const errEl = document.getElementById('phoneVerifyErrorText');
-            if (box) box.classList.add('hidden');
+            if (modal) modal.classList.add('hidden');
             if (errEl) {
                 errEl.textContent = '';
                 errEl.classList.add('hidden');
@@ -17640,6 +17764,7 @@
             } catch (_) {}
 
             state.customerProfile = { name: '', phone: nextFormattedPhone || '', address: '' };
+            state.activePhoneHasPin = false;
             state.orders = [];
             state.customerVouchers = [];
             state.activeVipCode = '';
@@ -17702,18 +17827,156 @@
             showToast('🚪 បានចាកចេញ និងសម្អាតប្រវត្តិចេញពីឧបករណ៍នេះរួចរាល់។');
         }
 
+        function openCreateOrChangePinModal() {
+            const activePhoneStr = String(state.customerProfile?.phone || '').trim();
+            const digits = normalizeCustomerPhoneDigits(activePhoneStr);
+            if (digits.length < 8) {
+                showToast('សូមភ្ជាប់លេខទូរស័ព្ទជាមុនសិន');
+                return;
+            }
+            const modal = document.getElementById('customerCreatePinModal');
+            const titleEl = document.getElementById('customerCreatePinModalTitle');
+            const phoneEl = document.getElementById('customerCreatePinModalPhone');
+            const oldWrapEl = document.getElementById('createPinOldFieldWrapper');
+            const oldPinEl = document.getElementById('createPinOldInput');
+            const pin1El = document.getElementById('createPinNewInput');
+            const pin2El = document.getElementById('createPinConfirmInput');
+            const errEl = document.getElementById('createPinModalErrorText');
+            if (!modal) return;
+
+            const isChangeMode = Boolean(state.activePhoneHasPin);
+            if (titleEl) {
+                titleEl.textContent = isChangeMode
+                    ? '🔑 Change PIN (ប្តូរលេខសម្ងាត់)'
+                    : '🔑 Create PIN (បង្កើតលេខសម្ងាត់)';
+            }
+            if (phoneEl) phoneEl.textContent = activePhoneStr || digits;
+            if (oldWrapEl) oldWrapEl.classList.toggle('hidden', !isChangeMode);
+            if (oldPinEl) oldPinEl.value = '';
+            if (pin1El) {
+                pin1El.value = '';
+                pin1El.placeholder = isChangeMode
+                    ? 'បញ្ចូល PIN ថ្មី ៤ ខ្ទង់ (New PIN)'
+                    : 'បញ្ចូល PIN ៤ ខ្ទង់ e.g. 1234';
+            }
+            if (pin2El) {
+                pin2El.value = '';
+                pin2El.placeholder = isChangeMode
+                    ? 'បញ្ជាក់ PIN ថ្មីម្តងទៀត (Confirm New PIN)'
+                    : 'បញ្ជាក់ PIN ម្តងទៀត';
+            }
+            if (errEl) {
+                errEl.textContent = '';
+                errEl.classList.add('hidden');
+            }
+            modal.classList.remove('hidden');
+            setTimeout(() => (isChangeMode ? oldPinEl : pin1El)?.focus(), 60);
+        }
+
+        function closeCreateCustomerPinModal() {
+            document.getElementById('customerCreatePinModal')?.classList.add('hidden');
+        }
+
+        async function submitCreateCustomerPinModal(e) {
+            if (e) e.preventDefault();
+            const oldPinEl = document.getElementById('createPinOldInput');
+            const pin1El = document.getElementById('createPinNewInput');
+            const pin2El = document.getElementById('createPinConfirmInput');
+            const errEl = document.getElementById('createPinModalErrorText');
+            const submitBtn = document.getElementById('createPinModalSubmitBtn');
+
+            const activePhoneStr = String(state.customerProfile?.phone || '').trim();
+            const digits = normalizeCustomerPhoneDigits(activePhoneStr);
+            if (digits.length < 8) {
+                showToast('សូមភ្ជាប់លេខទូរស័ព្ទជាមុនសិន');
+                return;
+            }
+
+            const isChangeMode = Boolean(state.activePhoneHasPin);
+            const oldPin = extractFourDigitPinOnly(oldPinEl ? oldPinEl.value : '');
+            const p1 = extractFourDigitPinOnly(pin1El ? pin1El.value : '');
+            const p2 = extractFourDigitPinOnly(pin2El ? pin2El.value : '');
+
+            if (isChangeMode && oldPin.length !== 4) {
+                if (errEl) {
+                    errEl.textContent = 'សូមបញ្ចូល PIN ចាស់ ៤ ខ្ទង់ (Old PIN) ជាមុនសិន';
+                    errEl.classList.remove('hidden');
+                }
+                oldPinEl?.focus();
+                return;
+            }
+
+            if (p1.length !== 4 || p2.length !== 4) {
+                if (errEl) {
+                    errEl.textContent = isChangeMode
+                        ? 'សូមបញ្ចូល PIN ថ្មី ៤ ខ្ទង់ឱ្យបានគ្រប់ទាំង ២ ប្រអប់'
+                        : 'សូមបញ្ចូលលេខ PIN ៤ ខ្ទង់ឱ្យបានគ្រប់ទាំង ២ ប្រអប់';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+
+            if (p1 !== p2) {
+                if (errEl) {
+                    errEl.textContent = isChangeMode
+                        ? 'PIN ថ្មីទាំង ២ មិនដូចគ្នាទេ សូមពិនិត្យម្តងទៀត'
+                        : 'លេខ PIN ទាំង ២ មិនដូចគ្នាទេ សូមពិនិត្យម្តងទៀត';
+                    errEl.classList.remove('hidden');
+                }
+                pin2El?.focus();
+                return;
+            }
+
+            const origHtml = submitBtn ? submitBtn.innerHTML : '';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> កំពុងពិនិត្យ...';
+            }
+            try {
+                if (isChangeMode) {
+                    const existingRec = await fetchCustomerPinRecord(digits);
+                    if (!existingRec.exists || existingRec.pin !== oldPin) {
+                        if (errEl) {
+                            errEl.textContent = 'PIN ចាស់មិនត្រឹមត្រូវទេ សូមពិនិត្យម្តងទៀត';
+                            errEl.classList.remove('hidden');
+                        }
+                        oldPinEl?.focus();
+                        return;
+                    }
+                }
+
+                const saveRes = await saveCustomerPinRecord(digits, activePhoneStr, p1);
+                if (!saveRes.ok) {
+                    if (errEl) {
+                        errEl.textContent = `មិនអាចរក្សាទុក PIN បានទេ៖ ${saveRes.error || 'Error'}`;
+                        errEl.classList.remove('hidden');
+                    }
+                    return;
+                }
+                markPhoneVerifiedOnThisDevice(digits);
+                state.activePhoneHasPin = true;
+                closeCreateCustomerPinModal();
+                showToast(isChangeMode
+                    ? '🔑 បានប្តូរលេខ PIN ៤ ខ្ទង់ថ្មីជោគជ័យ!'
+                    : '🔒 បានរក្សាទុកលេខ PIN ៤ ខ្ទង់ជោគជ័យ!');
+                if (state.activeTab === 'me') {
+                    renderCustomerOrdersView();
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = origHtml;
+                }
+            }
+        }
+
         async function promptCreateCustomerPinIfMissing(rawPhone) {
             const digits = normalizeCustomerPhoneDigits(rawPhone);
             if (digits.length < 8) return;
-            const formattedPhone = String(rawPhone || '').trim() || digits;
             const pinRec = await fetchCustomerPinRecord(digits);
-            if (!pinRec.exists && !pinRec.error) {
-                showCustomerPinBox({
-                    mode: 'create',
-                    phoneDigits: digits,
-                    formattedPhone,
-                    candidateOrders: state.orders || []
-                });
+            state.activePhoneHasPin = Boolean(pinRec.exists);
+            if (state.activeTab === 'me') {
+                renderCustomerOrdersView();
             }
         }
 
@@ -17820,13 +18083,9 @@
                 renderChatMessages();
             }
 
-            if (shouldPromptCreatePin && hasOrders) {
-                showCustomerPinBox({
-                    mode: 'create',
-                    phoneDigits,
-                    formattedPhone,
-                    candidateOrders: matchedOrders
-                });
+            state.activePhoneHasPin = Boolean(!shouldPromptCreatePin && hasOrders);
+            if (state.activeTab === 'me') {
+                renderCustomerOrdersView();
             }
 
             if (!silent) {
@@ -17982,18 +18241,16 @@
                 const suffix8 = phoneDigits.slice(-8);
                 const devId = getUnifiedDeviceId();
 
-                const [{ data: phoneRows, error: phoneErr }, pinRec] = await Promise.all([
-                    supabaseClient
-                        .from('orders')
-                        .select('*')
-                        .ilike('customer_phone', `%${suffix8}%`)
-                        .order('created_at', { ascending: false })
-                        .limit(100),
-                    fetchCustomerPinRecord(phoneDigits)
-                ]);
+                // Step 2: Query orders & customer_pins BEFORE revealing anything in state/UI
+                const { data: phoneRows, error: phoneErr } = await supabaseClient
+                    .from('orders')
+                    .select('*')
+                    .ilike('customer_phone', `%${suffix8}%`)
+                    .order('created_at', { ascending: false })
+                    .limit(100);
 
                 const matchedOrderMap = new Map();
-                let placedOnThisBrowserOrDevice = false;
+                let placedOnThisDeviceOrSession = false;
 
                 if (!phoneErr && Array.isArray(phoneRows)) {
                     phoneRows.forEach((r) => {
@@ -18007,7 +18264,7 @@
                             const wasPlacedInPrevSession = prevMyIds.includes(String(r.id)) &&
                                 prevOrdersSnapshot.some((po) => String(po.id) === String(r.id) && normalizeCustomerPhoneDigits(po.customerPhone || '') === phoneDigits);
                             if ((metaDev && metaDev === devId) || wasPlacedInPrevSession) {
-                                placedOnThisBrowserOrDevice = true;
+                                placedOnThisDeviceOrSession = true;
                             }
                         }
                     });
@@ -18025,19 +18282,66 @@
                     });
                 }
 
-                // Case B — Returning Phone Without a PIN Yet:
-                // Open history/VIP points on their device and prompt once to create a 4-digit Secret PIN in customer_pins.
+                // Step 3: Check if normalizedPhone is trusted on THIS specific device:
+                // (1) in aura_verified_phones in localStorage, OR
+                // (2) at least one of those orders has order.device_id === currentDeviceId
+                const hasMatchingDeviceOrder = Array.from(matchedOrderMap.values()).some((ord) => {
+                    const ordDev = String(ord?.device_id || ord?.deviceId || '').trim();
+                    return ordDev !== '' && ordDev === devId;
+                });
+                const isTrustedDevice = isPhoneVerifiedOnThisDevice(phoneDigits) || hasMatchingDeviceOrder || placedOnThisDeviceOrSession;
+
+                // Query customer_pins before revealing anything
+                const pinRec = await fetchCustomerPinRecord(phoneDigits);
+
+                if (!isTrustedDevice) {
+                    // STRICTLY BLOCK & HIDE ALL orders, items, customer name, address, VIP points, and Claim VIP Gift (0 orders shown)
+                    state.orders = [];
+                    state.customerVouchers = [];
+                    state.customerProfile = { name: '', phone: '', address: '' };
+                    try {
+                        localStorage.setItem(MY_ORDER_IDS_KEY, JSON.stringify([]));
+                        localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify([]));
+                    } catch (_) {}
+
+                    renderOrderStatusTabs();
+                    updateMeOrderBadge();
+                    updateVipRewardsButton();
+                    updateVouchersBadge();
+                    renderCustomerOrdersView();
+
+                    // Show Verify PIN / Locked popup ONLY when user actively clicked "🔄 ទាញប្រវត្តិ" (not on initial page load)
+                    if (options.userInitiated) {
+                        if (!document.getElementById('vouchersWalletModal')?.classList.contains('hidden')) {
+                            closeVouchersModal();
+                        }
+                        if (state.activeTab !== 'me') {
+                            switchTab('me');
+                        }
+                        const meInput = document.getElementById('customerHistoryPhoneLookupInput');
+                        if (meInput) meInput.value = formattedPhone;
+
+                        showCustomerPinBox({
+                            mode: pinRec.exists ? 'verify' : 'locked_no_pin',
+                            phoneDigits,
+                            formattedPhone,
+                            candidateOrders: pinRec.exists ? matchedOrdersList : []
+                        });
+                    }
+                    return [];
+                }
+
+                // Trusted device: if no PIN exists yet, reveal history on this original device and show "🔑 Create PIN" button
                 if (!pinRec.exists) {
                     return await finalizeVerifiedPhoneHistory(phoneDigits, formattedPhone, matchedOrdersList, {
                         silent,
                         isBrandNewPhone: false,
-                        shouldPromptCreatePin: !pinRec.error
+                        shouldPromptCreatePin: true
                     });
                 }
 
-                // Case C — Returning Phone With a PIN in customer_pins:
-                const alreadyVerified = isPhoneVerifiedOnThisDevice(phoneDigits) || placedOnThisBrowserOrDevice;
-                if (!alreadyVerified) {
+                // Trusted device and PIN exists:
+                if (!isPhoneVerifiedOnThisDevice(phoneDigits)) {
                     // New/Unverified Device: keep all orders, address, VIP points, and Claim VIP Gift hidden until 4-digit PIN is entered
                     if (!document.getElementById('vouchersWalletModal')?.classList.contains('hidden')) {
                         closeVouchersModal();
@@ -18104,7 +18408,7 @@
                 btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> កំពុងទាញ...`;
             }
             try {
-                await syncCustomerHistoryByPhone(rawPhone, { silent: false });
+                await syncCustomerHistoryByPhone(rawPhone, { silent: false, userInitiated: true });
             } finally {
                 if (btn) {
                     btn.disabled = false;
@@ -18113,5 +18417,19 @@
             }
         }
     </script>
+<style>
+  input[placeholder*="Search"] {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 4px 14px !important;
+    border-radius: 10px !important;
+    max-width: 420px !important;
+  }
+  @media (max-width: 768px) {
+    input[placeholder*="Search"] {
+      max-width: 100% !important;
+    }
+  }
+</style>
 </body>
 </html>
