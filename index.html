@@ -1251,6 +1251,12 @@
                 </div>
                 <div id="orderStatusTabs" class="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-1"></div>
             </div>
+            <div id="unverifiedPinUnlockBanner" class="hidden">
+                <button type="button" onclick="handleVipCreatePinLinkClick()"
+                        class="w-full py-2.5 px-3.5 rounded-2xl bg-gradient-to-r from-gold-500/20 via-amber-500/20 to-gold-500/20 hover:from-gold-500/30 hover:to-amber-500/30 border border-gold-400/55 text-gold-300 text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition active:scale-[0.99]">
+                    🔐 បញ្ចូល PIN ដើម្បីទាញប្រវត្តិ &amp; ពិន្ទុសរុប
+                </button>
+            </div>
             <div id="customerOrdersList" class="space-y-3"></div>
 
             <!-- DISCOVERY PRODUCT GRID (Shuffled, prioritizing ordered categories) -->
@@ -9117,19 +9123,30 @@
 
                 if (!wasAlreadyVerifiedHere && remoteOrderPhoneHasPin) {
                     // Case A — Phone already has a PIN on another device:
-                    // Strictly hide all past orders, address, and VIP points until they enter the existing 4-digit PIN.
-                    state.orders = [];
+                    // Show ONLY orders placed directly on this current device (order.device_id === currentDeviceId).
+                    // Strictly HIDE all other-device orders, past addresses, and cross-device VIP points/vouchers until PIN is verified.
+                    const localDeviceOnlyOrders = (Array.isArray(state.orders) ? state.orders : []).filter((o) => {
+                        const ordDev = String(o?.device_id || o?.deviceId || '').trim();
+                        return ordDev !== '' && ordDev === currentDeviceId;
+                    });
+                    const keptOrders = [createdOrder, ...localDeviceOnlyOrders.filter((o) => String(o.id) !== String(createdOrder.id))];
+                    const keptOrderIds = Array.from(new Set(keptOrders.map((o) => String(o.id))));
+                    state.orders = keptOrders;
                     state.customerVouchers = [];
                     state.customerProfile = { name: '', phone: '', address: '' };
                     state.activePhoneHasPin = true;
                     state.unverifiedExistingPinPhone = normalizedOrderPhone;
                     state.unverifiedExistingPinFormatted = String(phone || '').trim() || normalizedOrderPhone;
                     try {
-                        localStorage.setItem(MY_ORDER_IDS_KEY, JSON.stringify([]));
-                        localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify([]));
+                        localStorage.setItem(MY_ORDER_IDS_KEY, JSON.stringify(keptOrderIds));
+                        localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(keptOrders));
                         localStorage.removeItem(STORAGE_KEYS.CUSTOMER_PROFILE);
-                        localStorage.setItem(STORAGE_KEYS.VOUCHERS, JSON.stringify([]));
+                        localStorage.removeItem(STORAGE_KEYS.VOUCHERS);
                     } catch (_) {}
+                    if (typeof renderOrderStatusTabs === 'function') renderOrderStatusTabs();
+                    if (typeof updateMeOrderBadge === 'function') updateMeOrderBadge();
+                    if (typeof updateVipRewardsButton === 'function') updateVipRewardsButton();
+                    if (typeof updateVouchersBadge === 'function') updateVouchersBadge();
                     if (typeof renderCustomerOrdersView === 'function') {
                         renderCustomerOrdersView();
                     }
@@ -11303,6 +11320,10 @@
             const vipInlineCreatePinBoxEl = document.getElementById('vipInlineCreatePinBox');
             const hasSavedPinForActivePhone = Boolean(state.activePhoneHasPin);
             const isBlockedExistingPinUnverified = Boolean(state.unverifiedExistingPinPhone) || (hasSavedPinForActivePhone && activePhoneDigits.length >= 8 && !isPhoneVerifiedOnThisDevice(activePhoneDigits));
+            const unverifiedUnlockBannerEl = document.getElementById('unverifiedPinUnlockBanner');
+            if (unverifiedUnlockBannerEl) {
+                unverifiedUnlockBannerEl.classList.toggle('hidden', !isBlockedExistingPinUnverified);
+            }
             if (vipCreatePinHelperEl) {
                 if (isBlockedExistingPinUnverified) {
                     vipCreatePinHelperEl.classList.remove('hidden');
@@ -19311,7 +19332,30 @@
 
                 // Case A — PIN exists on another device or not yet verified on this device:
                 if (!isPhoneVerifiedOnThisDevice(phoneDigits)) {
-                    // New/Unverified Device: keep all orders, address, VIP points, and Claim VIP Gift hidden until 4-digit PIN is entered
+                    // New/Unverified Device: show ONLY orders placed directly on this current device (order.device_id === devId);
+                    // hide all other-device orders, past addresses, and cross-device VIP points/vouchers until 4-digit PIN is entered.
+                    const sameDeviceOnlyForTracking = matchedOrdersList.filter((ord) => {
+                        const ordDev = String(ord?.device_id || ord?.deviceId || '').trim();
+                        return ordDev !== '' && ordDev === devId;
+                    });
+                    const trackingIds = Array.from(new Set(sameDeviceOnlyForTracking.map((o) => String(o.id))));
+                    state.orders = sameDeviceOnlyForTracking;
+                    state.customerVouchers = [];
+                    state.customerProfile = { name: '', phone: '', address: '' };
+                    state.activePhoneHasPin = true;
+                    state.unverifiedExistingPinPhone = phoneDigits;
+                    state.unverifiedExistingPinFormatted = formattedPhone;
+                    try {
+                        localStorage.setItem(MY_ORDER_IDS_KEY, JSON.stringify(trackingIds));
+                        localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(sameDeviceOnlyForTracking));
+                        localStorage.removeItem(STORAGE_KEYS.CUSTOMER_PROFILE);
+                        localStorage.removeItem(STORAGE_KEYS.VOUCHERS);
+                    } catch (_) {}
+                    renderOrderStatusTabs();
+                    updateMeOrderBadge();
+                    updateVipRewardsButton();
+                    updateVouchersBadge();
+                    renderCustomerOrdersView();
                     if (!document.getElementById('vouchersWalletModal')?.classList.contains('hidden')) {
                         closeVouchersModal();
                     }
