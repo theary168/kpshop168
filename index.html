@@ -10747,6 +10747,45 @@
             spinBtn.classList.add('opacity-50', 'cursor-not-allowed');
             if (closeBtn) closeBtn.disabled = true;
 
+            let redeemedBaseline = 0;
+            try {
+                redeemedBaseline = Math.max(0, parseInt(localStorage.getItem(VIP_REDEEMED_ITEMS_KEY) || '0', 10) || 0);
+            } catch (_) {}
+            const currentCycle = Math.max(1, Math.floor(redeemedBaseline / VIP_TARGET_ITEMS) + 1);
+            const rawSpinPhone = String(document.getElementById('vipSpinPhoneInput')?.value || state.customerProfile?.phone || '').trim();
+            const normalizedPhone = normalizeCustomerPhoneDigits(rawSpinPhone);
+
+            // Atomic server-side lock BEFORE spinning or generating any reward code
+            initSupabaseClient();
+            if (supabaseClient && normalizedPhone.length >= 8) {
+                let locked = false;
+                try {
+                    const { data: lockData, error: lockErr } = await supabaseClient.rpc('claim_vip_spin', {
+                        p_phone: normalizedPhone,
+                        p_cycle: currentCycle
+                    });
+                    locked = !lockErr && lockData === true;
+                } catch (_) {
+                    locked = false;
+                }
+                if (locked !== true) {
+                    isSpinningVipWheel = false;
+                    spinBtn.disabled = false;
+                    spinBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    if (closeBtn) closeBtn.disabled = false;
+                    closeVipSpinWheelModal();
+                    if (typeof syncVipGiftClaimsFromSupabase === 'function') {
+                        await syncVipGiftClaimsFromSupabase(normalizedPhone);
+                    }
+                    updateVipRewardsButton();
+                    if (state.activeTab === 'me' && typeof renderCustomerOrdersView === 'function') {
+                        renderCustomerOrdersView();
+                    }
+                    showToast('⚠️ រង្វាន់សម្រាប់ជុំនេះត្រូវបានបើករួចរាល់ហើយ!');
+                    return;
+                }
+            }
+
             const slices = getVipWheelRewards();
             const totalWeight = slices.reduce((s, r) => s + Math.max(1, Number(r.weight || 1)), 0);
             let roll = Math.random() * totalWeight;
@@ -10760,22 +10799,28 @@
             }
             const chosenSlice = slices[chosenIdx];
 
-            // Generate unique single-use code & lock cycle baseline immediately
+            // Generate unique single-use code & lock cycle baseline locally
             const rand4 = () => Math.random().toString(36).substring(2, 6).toUpperCase();
             const wonCode = `VIP-${rand4()}-${rand4()}`;
 
-            let redeemedBaseline = 0;
             try {
-                redeemedBaseline = Math.max(0, parseInt(localStorage.getItem(VIP_REDEEMED_ITEMS_KEY) || '0', 10) || 0);
                 const nextSpinBaseline = redeemedBaseline + VIP_TARGET_ITEMS;
-                const nextSpinCycleNumber = Math.max(1, Math.floor(nextSpinBaseline / VIP_TARGET_ITEMS));
                 localStorage.setItem(VIP_REDEEMED_ITEMS_KEY, String(nextSpinBaseline));
                 localStorage.setItem(VIP_ACTIVE_CODE_KEY, wonCode);
-                state.claimedVipCyclesCount = nextSpinCycleNumber;
-                const spinClaimPhone = String(document.getElementById('vipSpinPhoneInput')?.value || state.customerProfile?.phone || '').trim();
-                recordVipGiftClaimInSupabase(spinClaimPhone, nextSpinCycleNumber);
+                state.claimedVipCyclesCount = currentCycle;
             } catch (_) {}
             state.activeVipCode = wonCode;
+
+            // Update reward_won in vip_gift_claims for (normalizedPhone, currentCycle)
+            if (supabaseClient && normalizedPhone.length >= 8) {
+                try {
+                    await supabaseClient
+                        .from('vip_gift_claims')
+                        .update({ reward_won: `${chosenSlice.title} (${wonCode})` })
+                        .eq('phone', normalizedPhone)
+                        .eq('cycle_number', currentCycle);
+                } catch (_) {}
+            }
 
             const spinPhoneRaw = String(document.getElementById('vipSpinPhoneInput')?.value || '').trim();
             if (spinPhoneRaw) {
