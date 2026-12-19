@@ -9063,18 +9063,79 @@
                     renderProductsGrid();
                 }
 
-                saveMyOrderId(createdOrder.id);
-                if (typeof markPhoneVerifiedOnThisDevice === 'function') {
-                    markPhoneVerifiedOnThisDevice(phone);
-                }
-                state.customerProfile = { ...(state.customerProfile || {}), name, phone, address };
-                saveState(STORAGE_KEYS.CUSTOMER_PROFILE, state.customerProfile);
-                if (typeof scheduleUnifiedGuestStateCloudSave === 'function') {
-                    scheduleUnifiedGuestStateCloudSave();
+                const currentDeviceId = (typeof getUnifiedDeviceId === 'function') ? getUnifiedDeviceId() : '';
+                createdOrder.device_id = currentDeviceId;
+                const normalizedOrderPhone = normalizeCustomerPhoneDigits(phone);
+                const wasAlreadyVerifiedHere = (typeof isPhoneVerifiedOnThisDevice === 'function') && isPhoneVerifiedOnThisDevice(normalizedOrderPhone);
+                let remoteOrderPhoneHasPin = false;
+
+                if (!wasAlreadyVerifiedHere && normalizedOrderPhone.length >= 8 && supabaseClient) {
+                    try {
+                        const { data: hasPinData, error: pinStatErr } = await supabaseClient.rpc('get_customer_pin_status', { p_phone: normalizedOrderPhone });
+                        if (!pinStatErr) {
+                            remoteOrderPhoneHasPin = Boolean(hasPinData === true || (hasPinData && typeof hasPinData === 'object' && hasPinData.has_pin === true));
+                        } else if (typeof fetchCustomerPinRecord === 'function') {
+                            const fallbackRec = await fetchCustomerPinRecord(normalizedOrderPhone);
+                            remoteOrderPhoneHasPin = Boolean(fallbackRec && fallbackRec.exists);
+                        }
+                    } catch (_) {
+                        if (typeof fetchCustomerPinRecord === 'function') {
+                            const fallbackRec = await fetchCustomerPinRecord(normalizedOrderPhone);
+                            remoteOrderPhoneHasPin = Boolean(fallbackRec && fallbackRec.exists);
+                        }
+                    }
                 }
 
-                state.orders = [createdOrder, ...state.orders.filter((o) => String(o.id) !== String(createdOrder.id))];
-                saveState(STORAGE_KEYS.ORDERS, state.orders);
+                if (!wasAlreadyVerifiedHere && remoteOrderPhoneHasPin) {
+                    // Case A — Phone already has a PIN on another device:
+                    // Strictly hide all past orders, address, and VIP points until they enter the existing 4-digit PIN.
+                    state.orders = [];
+                    state.customerVouchers = [];
+                    state.customerProfile = { name: '', phone: '', address: '' };
+                    state.activePhoneHasPin = true;
+                    state.unverifiedExistingPinPhone = normalizedOrderPhone;
+                    state.unverifiedExistingPinFormatted = String(phone || '').trim() || normalizedOrderPhone;
+                    try {
+                        localStorage.setItem(MY_ORDER_IDS_KEY, JSON.stringify([]));
+                        localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify([]));
+                        localStorage.removeItem(STORAGE_KEYS.CUSTOMER_PROFILE);
+                        localStorage.setItem(STORAGE_KEYS.VOUCHERS, JSON.stringify([]));
+                    } catch (_) {}
+                    if (typeof renderCustomerOrdersView === 'function') {
+                        renderCustomerOrdersView();
+                    }
+                } else {
+                    // Case B (hasPin === false on unverified device) OR already verified device:
+                    saveMyOrderId(createdOrder.id);
+                    if (wasAlreadyVerifiedHere) {
+                        if (typeof markPhoneVerifiedOnThisDevice === 'function') {
+                            markPhoneVerifiedOnThisDevice(phone);
+                        }
+                        state.unverifiedExistingPinPhone = '';
+                        state.unverifiedExistingPinFormatted = '';
+                    } else {
+                        if (typeof clearPhoneLoggedOutOnThisDevice === 'function') {
+                            clearPhoneLoggedOutOnThisDevice(normalizedOrderPhone);
+                        }
+                        state.activePhoneHasPin = false;
+                        state.unverifiedExistingPinPhone = '';
+                        state.unverifiedExistingPinFormatted = '';
+                    }
+                    state.customerProfile = { ...(state.customerProfile || {}), name, phone, address };
+                    saveState(STORAGE_KEYS.CUSTOMER_PROFILE, state.customerProfile);
+                    if (typeof scheduleUnifiedGuestStateCloudSave === 'function') {
+                        scheduleUnifiedGuestStateCloudSave();
+                    }
+
+                    const baseLocalOrders = wasAlreadyVerifiedHere
+                        ? state.orders
+                        : state.orders.filter((o) => {
+                            const ordDev = String(o?.device_id || o?.deviceId || '').trim();
+                            return ordDev !== '' && ordDev === currentDeviceId;
+                        });
+                    state.orders = [createdOrder, ...baseLocalOrders.filter((o) => String(o.id) !== String(createdOrder.id))];
+                    saveState(STORAGE_KEYS.ORDERS, state.orders);
+                }
 
                 const usedPromoCode = String(createdOrder.promoCode || '').trim().toUpperCase();
                 if (usedPromoCode) {
@@ -9097,7 +9158,7 @@
                 openReceiptModal(createdOrder);
                 switchTab('me');
                 showToast('ការបញ្ជាទិញជោគជ័យ!');
-                if (typeof promptCreateCustomerPinIfMissing === 'function') {
+                if (!state.unverifiedExistingPinPhone && typeof promptCreateCustomerPinIfMissing === 'function') {
                     promptCreateCustomerPinIfMissing(phone);
                 }
                 if (typeof fbq === 'function') {
@@ -10967,8 +11028,17 @@
             const vipCreatePinHelperEl = document.getElementById('vipCreatePinHelperLine');
             const vipInlineCreatePinBoxEl = document.getElementById('vipInlineCreatePinBox');
             const hasSavedPinForActivePhone = Boolean(state.activePhoneHasPin);
+            const isBlockedExistingPinUnverified = Boolean(state.unverifiedExistingPinPhone) || (hasSavedPinForActivePhone && activePhoneDigits.length >= 8 && !isPhoneVerifiedOnThisDevice(activePhoneDigits));
             if (vipCreatePinHelperEl) {
-                vipCreatePinHelperEl.classList.toggle('hidden', hasSavedPinForActivePhone);
+                if (isBlockedExistingPinUnverified) {
+                    vipCreatePinHelperEl.classList.remove('hidden');
+                    vipCreatePinHelperEl.innerHTML = `<span onclick="handleVipCreatePinLinkClick()" style="color:#d4af37; text-decoration:underline; cursor:pointer; font-weight:600;">🔐 បញ្ចូល PIN</span>`;
+                } else if (hasSavedPinForActivePhone) {
+                    vipCreatePinHelperEl.classList.add('hidden');
+                } else {
+                    vipCreatePinHelperEl.classList.remove('hidden');
+                    vipCreatePinHelperEl.innerHTML = `រក្សារង្វាន់ <span onclick="handleVipCreatePinLinkClick()" style="color:#d4af37; text-decoration:underline; cursor:pointer; font-weight:600;">Create PIN</span>`;
+                }
             }
             if (vipInlineCreatePinBoxEl && hasSavedPinForActivePhone) {
                 vipInlineCreatePinBoxEl.classList.add('hidden');
@@ -18027,6 +18097,15 @@
         }
 
         async function handleVipCreatePinLinkClick() {
+            if (state.unverifiedExistingPinPhone) {
+                showToast('⚠️ លេខទូរស័ព្ទនេះធ្លាប់បង្កើត PIN រួចរាល់ហើយ!');
+                if (typeof openCustomerHistorySyncModal === 'function') {
+                    openCustomerHistorySyncModal();
+                    const inputEl = document.getElementById('customerHistoryPhoneLookupInput');
+                    if (inputEl) inputEl.value = state.unverifiedExistingPinFormatted || state.unverifiedExistingPinPhone;
+                }
+                return;
+            }
             const myOrders = getMyCustomerOrders();
             const activePhoneStr = String(state.customerProfile?.phone || myOrders[0]?.customerPhone || '').trim();
             const digits = normalizeCustomerPhoneDigits(activePhoneStr);
@@ -18043,7 +18122,7 @@
                 state.activePhoneHasPin = true;
                 closeVipInlineCreatePinBox();
                 if (state.activeTab === 'me') renderCustomerOrdersView();
-                showToast('🔑 លេខទូរស័ព្ទនេះមានលេខ PIN រួចហើយ');
+                showToast('⚠️ លេខទូរស័ព្ទនេះធ្លាប់បង្កើត PIN រួចរាល់ហើយ!');
                 return;
             }
 
@@ -18121,6 +18200,16 @@
                 submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             }
             try {
+                const { data: hasPinCheck } = await supabaseClient.rpc('get_customer_pin_status', { p_phone: digits });
+                if (hasPinCheck === true || (hasPinCheck && typeof hasPinCheck === 'object' && hasPinCheck.has_pin === true)) {
+                    state.activePhoneHasPin = true;
+                    if (errEl) {
+                        errEl.textContent = '⚠️ លេខទូរស័ព្ទនេះធ្លាប់បង្កើត PIN រួចរាល់ហើយ!';
+                        errEl.classList.remove('hidden');
+                    }
+                    showToast('⚠️ លេខទូរស័ព្ទនេះធ្លាប់បង្កើត PIN រួចរាល់ហើយ!');
+                    return;
+                }
                 const { error } = await supabaseClient
                     .from('customer_pins')
                     .insert({ phone: digits, pin_code: p1 });
@@ -18258,6 +18347,18 @@
                 submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> កំពុងពិនិត្យ...';
             }
             try {
+                if (!isChangeMode && !(typeof isPhoneVerifiedOnThisDevice === 'function' && isPhoneVerifiedOnThisDevice(digits))) {
+                    const existingCheck = await fetchCustomerPinRecord(digits);
+                    if (existingCheck && existingCheck.exists) {
+                        state.activePhoneHasPin = true;
+                        if (errEl) {
+                            errEl.textContent = '⚠️ លេខទូរស័ព្ទនេះធ្លាប់បង្កើត PIN រួចរាល់ហើយ!';
+                            errEl.classList.remove('hidden');
+                        }
+                        showToast('⚠️ លេខទូរស័ព្ទនេះធ្លាប់បង្កើត PIN រួចរាល់ហើយ!');
+                        return;
+                    }
+                }
                 if (isChangeMode) {
                     const existingRec = await fetchCustomerPinRecord(digits);
                     if (!existingRec.exists || existingRec.pin !== oldPin) {
@@ -18312,9 +18413,11 @@
             const { silent = false, isBrandNewPhone = false, shouldPromptCreatePin = false } = options;
             const hasOrders = Array.isArray(matchedOrders) && matchedOrders.length > 0;
 
-            if (hasOrders) {
+            if (hasOrders && !shouldPromptCreatePin) {
                 markPhoneVerifiedOnThisDevice(phoneDigits);
             }
+            state.unverifiedExistingPinPhone = '';
+            state.unverifiedExistingPinFormatted = '';
             hidePhoneOwnershipVerificationPrompt();
 
             // Load strictly per-phone cloud snapshot (only phone-scoped row, never bleeding another phone's data)
@@ -18569,13 +18672,44 @@
                 const suffix8 = phoneDigits.slice(-8);
                 const devId = getUnifiedDeviceId();
 
-                // Step 2: Query orders & customer_pins BEFORE revealing anything in state/UI
-                const { data: phoneRows, error: phoneErr } = await supabaseClient
-                    .from('orders')
-                    .select('*')
-                    .ilike('customer_phone', `%${suffix8}%`)
-                    .order('created_at', { ascending: false })
-                    .limit(100);
+                // Step 2: Run orders lookup & PIN status RPCs IN PARALLEL with a 6s timeout
+                const withLookupTimeout = (promise, ms = 6000) => Promise.race([
+                    promise,
+                    new Promise((_, reject) => setTimeout(() => reject(new Error('lookup_timeout')), ms))
+                ]);
+
+                const ordersPromise = supabaseClient
+                    .rpc('lookup_customer_orders', { p_phone: phoneDigits })
+                    .then(async (rpcRes) => {
+                        if (!rpcRes || rpcRes.error || !Array.isArray(rpcRes.data)) {
+                            return await supabaseClient
+                                .from('orders')
+                                .select('*')
+                                .ilike('customer_phone', `%${suffix8}%`)
+                                .order('created_at', { ascending: false })
+                                .limit(100);
+                        }
+                        return rpcRes;
+                    })
+                    .catch(async () => ({ data: [], error: new Error('lookup_failed') }));
+
+                const pinStatusPromise = supabaseClient
+                    .rpc('get_customer_pin_status', { p_phone: phoneDigits })
+                    .then(async (rpcRes) => {
+                        if (!rpcRes || rpcRes.error) {
+                            return await fetchCustomerPinRecord(phoneDigits);
+                        }
+                        const hasPinBool = Boolean(rpcRes.data === true || (rpcRes.data && typeof rpcRes.data === 'object' && rpcRes.data.has_pin === true));
+                        return { exists: hasPinBool, pin: '', error: null };
+                    })
+                    .catch(async () => await fetchCustomerPinRecord(phoneDigits));
+
+                const [ordersRes, pinRec] = await withLookupTimeout(
+                    Promise.all([ordersPromise, pinStatusPromise]),
+                    6000
+                );
+                const phoneRows = ordersRes?.data;
+                const phoneErr = ordersRes?.error;
 
                 const matchedOrderMap = new Map();
                 let placedOnThisDeviceOrSession = false;
@@ -18603,6 +18737,7 @@
                 // Case A — Brand-New Phone Number (0 Past Orders in Supabase):
                 // Open cleanly with 0 points / 0 orders and show a brief floating toast.
                 if (matchedOrdersList.length === 0) {
+                    if (typeof closeCustomerHistorySyncModal === 'function') closeCustomerHistorySyncModal();
                     return await finalizeVerifiedPhoneHistory(phoneDigits, formattedPhone, [], {
                         silent,
                         isBrandNewPhone: true,
@@ -18621,8 +18756,7 @@
                     isPhoneVerifiedOnThisDevice(phoneDigits) || hasMatchingDeviceOrder || placedOnThisDeviceOrSession
                 );
 
-                // Query customer_pins before revealing anything
-                const pinRec = await fetchCustomerPinRecord(phoneDigits);
+                // pinRec was already fetched in parallel above
 
                 if (!isTrustedDevice) {
                     // STRICTLY BLOCK & HIDE ALL orders, items, customer name, address, VIP points, and Claim VIP Gift (0 orders shown)
@@ -18651,6 +18785,7 @@
                         const meInput = document.getElementById('customerHistoryPhoneLookupInput');
                         if (meInput) meInput.value = formattedPhone;
 
+                        if (typeof closeCustomerHistorySyncModal === 'function') closeCustomerHistorySyncModal();
                         showCustomerPinBox({
                             mode: pinRec.exists ? 'verify' : 'locked_no_pin',
                             phoneDigits,
@@ -18661,16 +18796,21 @@
                     return [];
                 }
 
-                // Trusted device: if no PIN exists yet, reveal history on this original device and show "🔑 Create PIN" button
+                // Case B — No PIN exists yet: strictly keep ONLY orders placed on this exact device (order.device_id === devId).
+                // NEVER pull, merge, or display older unpinned orders from a different device_id.
                 if (!pinRec.exists) {
-                    return await finalizeVerifiedPhoneHistory(phoneDigits, formattedPhone, matchedOrdersList, {
+                    const sameDeviceOnlyOrders = matchedOrdersList.filter((ord) => {
+                        const ordDev = String(ord?.device_id || ord?.deviceId || '').trim();
+                        return ordDev !== '' && ordDev === devId;
+                    });
+                    return await finalizeVerifiedPhoneHistory(phoneDigits, formattedPhone, sameDeviceOnlyOrders, {
                         silent,
-                        isBrandNewPhone: false,
+                        isBrandNewPhone: sameDeviceOnlyOrders.length === 0,
                         shouldPromptCreatePin: true
                     });
                 }
 
-                // Trusted device and PIN exists:
+                // Case A — PIN exists on another device or not yet verified on this device:
                 if (!isPhoneVerifiedOnThisDevice(phoneDigits)) {
                     // New/Unverified Device: keep all orders, address, VIP points, and Claim VIP Gift hidden until 4-digit PIN is entered
                     if (!document.getElementById('vouchersWalletModal')?.classList.contains('hidden')) {
@@ -18682,6 +18822,7 @@
                     const meInput = document.getElementById('customerHistoryPhoneLookupInput');
                     if (meInput) meInput.value = formattedPhone;
 
+                    if (typeof closeCustomerHistorySyncModal === 'function') closeCustomerHistorySyncModal();
                     showCustomerPinBox({
                         mode: 'verify',
                         phoneDigits,
@@ -18702,7 +18843,13 @@
                 });
             } catch (err) {
                 console.warn('syncCustomerHistoryByPhone warning:', err);
-                if (!silent) showToast('មានបញ្ហាក្នុងការទាញប្រវត្តិពីប្រព័ន្ធ');
+                if (typeof closeCustomerHistorySyncModal === 'function') closeCustomerHistorySyncModal();
+                if (!silent) {
+                    const msg = err?.message === 'lookup_timeout'
+                        ? 'ការតភ្ជាប់យឺត សូមព្យាយាមម្តងទៀត'
+                        : 'មានបញ្ហាក្នុងការទាញប្រវត្តិពីប្រព័ន្ធ';
+                    showToast(msg);
+                }
                 return [];
             }
         }
@@ -18747,18 +18894,17 @@
             if (vchInput) vchInput.value = rawPhone;
 
             const btn = document.getElementById('customerHistoryPhoneLookupBtn');
-            const origHtml = btn ? btn.innerHTML : '';
             if (btn) {
                 btn.disabled = true;
                 btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> កំពុងទាញ...`;
             }
             try {
-                closeCustomerHistorySyncModal();
                 await syncCustomerHistoryByPhone(rawPhone, { silent: false, userInitiated: true });
             } finally {
+                closeCustomerHistorySyncModal();
                 if (btn) {
                     btn.disabled = false;
-                    btn.innerHTML = origHtml;
+                    btn.innerHTML = '🔄 ទាញប្រវត្តិ';
                 }
             }
         }
