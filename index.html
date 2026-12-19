@@ -2597,6 +2597,11 @@
                             <option value="Refund">បង្វិលប្រាក់ (Refund)</option>
                         </select>
                     </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-[11px] font-bold text-zinc-400 mb-1">📅 កាលបរិច្ឆេទវិក្កយបត្រ (Invoice Date — Owner Only)</label>
+                        <input id="ownerEditInvCreatedAt" type="datetime-local"
+                               class="w-full px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-gold-300 font-bold focus:outline-none focus:border-gold-400 disabled:opacity-50 disabled:cursor-not-allowed">
+                    </div>
                 </div>
 
                 <div class="space-y-2 pt-2 border-t border-zinc-800">
@@ -12983,6 +12988,19 @@
             setVal('ownerEditInvStatus', normalizeOrderStatusKey(ord.status) === 'Pending' && String(ord.status || '').toLowerCase() === 'refund' ? 'Refund' : (String(ord.status || '').trim().toLowerCase() === 'refund' ? 'Refund' : normalizeOrderStatusKey(ord.status)));
             setVal('ownerEditInvShippingFee', Number(ord.delivery_fee ?? ord.shippingFee ?? 0));
             setVal('ownerEditInvDiscount', Number(ord.discount || 0));
+            const dateEl = document.getElementById('ownerEditInvCreatedAt');
+            if (dateEl) {
+                let parsedDate = ord.created_at ? new Date(ord.created_at) : null;
+                if (!parsedDate || isNaN(parsedDate.getTime())) {
+                    parsedDate = new Date();
+                }
+                const pad2 = (n) => String(n).padStart(2, '0');
+                const localIso = `${parsedDate.getFullYear()}-${pad2(parsedDate.getMonth() + 1)}-${pad2(parsedDate.getDate())}T${pad2(parsedDate.getHours())}:${pad2(parsedDate.getMinutes())}`;
+                dateEl.value = localIso;
+                const isOwnerRole = state.adminRole === 'owner';
+                dateEl.disabled = !isOwnerRole;
+                dateEl.readOnly = !isOwnerRole;
+            }
 
             const addSel = document.getElementById('ownerEditInvAddProdSelect');
             if (addSel) {
@@ -13172,8 +13190,19 @@
                 const prevNote = String(ord.adminNote || '').trim();
                 const nextAdminNote = prevNote ? `${prevNote} ${auditTag}` : auditTag;
 
+                const rawEditDate = String(document.getElementById('ownerEditInvCreatedAt')?.value || '').trim();
+                let nextCreatedAtIso = ord.created_at || '';
+                let nextCreatedAtDisplay = ord.createdAt || '';
+                if (state.adminRole === 'owner' && rawEditDate) {
+                    const parsedEditDate = new Date(rawEditDate);
+                    if (!isNaN(parsedEditDate.getTime())) {
+                        nextCreatedAtIso = parsedEditDate.toISOString();
+                        nextCreatedAtDisplay = parsedEditDate.toLocaleString('km-KH');
+                    }
+                }
+
                 const updatedMeta = {
-                    createdAt: ord.createdAt || '',
+                    createdAt: nextCreatedAtDisplay,
                     customerAddress,
                     paymentMethod,
                     adminNote: nextAdminNote,
@@ -13195,7 +13224,8 @@
                         customer_phone: customerPhone,
                         items: updatedMeta,
                         total: total,
-                        status: newStatus
+                        status: newStatus,
+                        ...(state.adminRole === 'owner' && nextCreatedAtIso ? { created_at: nextCreatedAtIso } : {})
                     };
                     let { error: orderUpdateErr } = await supabaseClient
                         .from('orders')
@@ -13244,6 +13274,10 @@
                 ord.delivery_fee = nextShippingFee;
                 ord.total = total;
                 ord.adminNote = nextAdminNote;
+                if (state.adminRole === 'owner' && nextCreatedAtIso) {
+                    ord.created_at = nextCreatedAtIso;
+                    ord.createdAt = nextCreatedAtDisplay;
+                }
 
                 saveState(STORAGE_KEYS.ORDERS, state.orders);
 
