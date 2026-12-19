@@ -16555,7 +16555,7 @@
             }
             try {
                 const { imageBase64, mimeType } = await compressImageFileToBase64Jpeg(file, 1024, 0.82);
-                const res = await fetch('/api/scan-order', {
+                const res = await fetch('https://kpauradecor.com/api/scan-order', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ imageBase64, mimeType })
