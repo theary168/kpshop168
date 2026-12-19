@@ -2491,6 +2491,33 @@
         </div>
     </div>
 
+    <!-- COMPACT LOGOUT WARNING MODAL (WHEN GUEST HAS NO PIN) -->
+    <div id="guestLogoutWarningModal" onclick="if(event.target === this) closeGuestLogoutWarningModal()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div style="max-width: 340px; width: 100%;" class="bg-[#121216] border border-gold-400/60 rounded-3xl p-5 space-y-4 shadow-2xl shadow-gold-500/15">
+            <div class="flex items-start justify-between gap-2 border-b border-zinc-800 pb-2.5">
+                <h3 class="text-sm font-extrabold text-amber-300">⚠️ បញ្ជាក់ការចាកចេញ</h3>
+                <button type="button" onclick="closeGuestLogoutWarningModal()" class="w-7 h-7 rounded-full bg-surface hover:bg-zinc-700 flex items-center justify-center text-zinc-300 text-xs shrink-0">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p class="text-[12px] text-zinc-200 leading-relaxed text-center">
+                ⚠️ អ្នកមិនទាន់បានបង្កើត PIN ទេ! ប្រសិនបើចាកចេញដោយគ្មាន PIN អ្នកនឹងមិនអាចទាញប្រវត្តិ និងពិន្ទុ VIP មកមើលវិញ ឬបើកលើឧបករណ៍ផ្សេងបានឡើយ។
+            </p>
+            <div class="space-y-2 pt-1">
+                <button type="button"
+                        onclick="handleGuestLogoutCreatePinClick()"
+                        class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold transition active:scale-95">
+                    🔑 បង្កើត PIN ឥឡូវនេះ
+                </button>
+                <button type="button"
+                        onclick="confirmGuestLogoutWithoutPin()"
+                        class="w-full py-2 px-3 rounded-xl bg-surface hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[11.5px] font-bold transition active:scale-95">
+                    🚪 ចាកចេញដោយមិនបង្កើត
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- CUSTOMER ORDER HISTORY MODAL (ADMIN) -->
     <div id="customerHistoryModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
         <div class="bg-charcoal border border-gold-500/30 rounded-3xl max-w-xl w-full p-5 sm:p-6 space-y-4 my-auto shadow-2xl">
@@ -17501,7 +17528,9 @@
                         description: serialized
                     }
                 ];
-                const phoneRowId = getUnifiedPhoneRowId(snapshot.customerProfile?.phone || '');
+                const phoneDigitsForSync = normalizeCustomerPhoneDigits(snapshot.customerProfile?.phone || '');
+                const canSyncPhoneAcrossDevices = Boolean(state.activePhoneHasPin) && phoneDigitsForSync.length >= 8 && !(typeof isPhoneLoggedOutOnThisDevice === 'function' && isPhoneLoggedOutOnThisDevice(phoneDigitsForSync));
+                const phoneRowId = canSyncPhoneAcrossDevices ? getUnifiedPhoneRowId(phoneDigitsForSync) : '';
                 if (phoneRowId) {
                     rowsToUpsert.push({
                         id: phoneRowId,
@@ -17527,7 +17556,8 @@
             try {
                 const idsToFetch = [getUnifiedDeviceRowId()];
                 const profilePhoneDigits = normalizeCustomerPhoneDigits(extraPhoneDigits || state.customerProfile?.phone || '');
-                const phoneRowId = getUnifiedPhoneRowId(profilePhoneDigits);
+                const allowPhoneCloudLoad = profilePhoneDigits.length >= 8 && Boolean(state.activePhoneHasPin) && !(typeof isPhoneLoggedOutOnThisDevice === 'function' && isPhoneLoggedOutOnThisDevice(profilePhoneDigits));
+                const phoneRowId = allowPhoneCloudLoad ? getUnifiedPhoneRowId(profilePhoneDigits) : '';
                 if (phoneRowId) idsToFetch.push(phoneRowId);
 
                 const { data, error } = await supabaseClient
@@ -17821,7 +17851,7 @@
             if (mode === 'locked_no_pin') {
                 if (titleEl) titleEl.textContent = '🔒 ប្រវត្តិត្រូវបានចាក់សោរការពារឯកជនភាព';
                 if (instrEl) {
-                    instrEl.textContent = '🔒 លេខទូរស័ព្ទនេះមិនទាន់បានកំណត់លេខ PIN នៅលើទូរស័ព្ទដើមទេ — ដើម្បីការពារឯកជនភាព សូមកំណត់ PIN លើទូរស័ព្ទដើម ឬឆាតមកកាន់ហាងដើម្បីផ្ទៀងផ្ទាត់។';
+                    instrEl.textContent = '🔒 លេខនេះមិនទាន់បានបង្កើត PIN ដើម្បីរក្សាទុកទិន្នន័យទេ — សូមទាក់ទងហាងប្រសិនបើត្រូវការជំនួយ';
                 }
                 if (formEl) formEl.classList.add('hidden');
                 if (lockedFooterEl) lockedFooterEl.classList.remove('hidden');
@@ -17929,17 +17959,61 @@
             }
         }
 
-        function logoutCustomerHistorySession() {
+        function performCustomerHistoryLogout(activePhoneDigits) {
+            if (activePhoneDigits && activePhoneDigits.length >= 8) {
+                markPhoneLoggedOutOnThisDevice(activePhoneDigits);
+            }
+            clearActivePhoneSessionInMemoryAndUI({ clearInputs: true, nextFormattedPhone: '' });
+            showToast('🚪 បានចាកចេញ និងសម្អាតប្រវត្តិចេញពីឧបករណ៍នេះរួចរាល់។');
+        }
+
+        function openGuestLogoutWarningModal() {
+            const modal = document.getElementById('guestLogoutWarningModal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeGuestLogoutWarningModal() {
+            const modal = document.getElementById('guestLogoutWarningModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function handleGuestLogoutCreatePinClick() {
+            closeGuestLogoutWarningModal();
+            state.activePhoneHasPin = false;
+            openCreateOrChangePinModal();
+        }
+
+        function confirmGuestLogoutWithoutPin() {
+            closeGuestLogoutWarningModal();
             const activePhoneDigits = normalizeCustomerPhoneDigits(
                 state.customerProfile?.phone ||
                 (Array.isArray(state.orders) && state.orders[0]?.customerPhone) ||
                 ''
             );
-            if (activePhoneDigits.length >= 8) {
-                markPhoneLoggedOutOnThisDevice(activePhoneDigits);
+            performCustomerHistoryLogout(activePhoneDigits);
+        }
+
+        async function logoutCustomerHistorySession() {
+            const activePhoneDigits = normalizeCustomerPhoneDigits(
+                state.customerProfile?.phone ||
+                (Array.isArray(state.orders) && state.orders[0]?.customerPhone) ||
+                ''
+            );
+            let hasPin = Boolean(state.activePhoneHasPin);
+            if (!hasPin && activePhoneDigits.length >= 8 && typeof fetchCustomerPinRecord === 'function') {
+                try {
+                    const pinRec = await fetchCustomerPinRecord(activePhoneDigits);
+                    if (pinRec && pinRec.exists) {
+                        hasPin = true;
+                        state.activePhoneHasPin = true;
+                    }
+                } catch (_) {}
             }
-            clearActivePhoneSessionInMemoryAndUI({ clearInputs: true, nextFormattedPhone: '' });
-            showToast('🚪 បានចាកចេញ និងសម្អាតប្រវត្តិចេញពីឧបករណ៍នេះរួចរាល់។');
+            if (hasPin) {
+                performCustomerHistoryLogout(activePhoneDigits);
+                return;
+            }
+            openGuestLogoutWarningModal();
         }
 
         function closeVipInlineCreatePinBox() {
@@ -18062,6 +18136,9 @@
 
                 markPhoneVerifiedOnThisDevice(digits);
                 state.activePhoneHasPin = true;
+                if (typeof scheduleUnifiedGuestStateCloudSave === 'function') {
+                    scheduleUnifiedGuestStateCloudSave();
+                }
                 closeVipInlineCreatePinBox();
                 showToast('🔒 បានរក្សាទុកលេខ PIN ៤ ខ្ទង់ជោគជ័យ!');
                 if (state.activeTab === 'me') {
@@ -18203,6 +18280,9 @@
                 }
                 markPhoneVerifiedOnThisDevice(digits);
                 state.activePhoneHasPin = true;
+                if (typeof scheduleUnifiedGuestStateCloudSave === 'function') {
+                    scheduleUnifiedGuestStateCloudSave();
+                }
                 closeCreateCustomerPinModal();
                 showToast(isChangeMode
                     ? '🔑 បានប្តូរលេខ PIN ៤ ខ្ទង់ថ្មីជោគជ័យ!'
