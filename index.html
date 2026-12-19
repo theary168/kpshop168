@@ -18064,25 +18064,16 @@
             }
         }
 
-        async function saveCustomerPinRecord(phoneDigits, formattedPhone, pin4, options = {}) {
+        async function saveCustomerPinRecord(phoneDigits, formattedPhone, pin4) {
             const normalizedPhone = normalizeCustomerPhoneDigits(phoneDigits);
             const pin_code = extractFourDigitPinOnly(pin4);
             if (normalizedPhone.length < 8 || pin_code.length !== 4) return { ok: false, error: 'Invalid phone or PIN' };
             initSupabaseClient();
             if (!supabaseClient) return { ok: false, error: 'No Supabase connection' };
             try {
-                const currentDeviceId = (typeof getUnifiedDeviceId === 'function') ? getUnifiedDeviceId() : '';
-                const payload = options.isChangeMode
-                    ? { phone: normalizedPhone, pin_code }
-                    : {
-                        phone: normalizedPhone,
-                        pin_code,
-                        creator_device_id: currentDeviceId,
-                        created_at: new Date().toISOString()
-                    };
                 const { error } = await supabaseClient
                     .from('customer_pins')
-                    .upsert(payload);
+                    .upsert({ phone: normalizedPhone, pin_code });
                 if (error) {
                     const errDetail = error.message || JSON.stringify(error);
                     alert('Supabase customer_pins upsert error: ' + errDetail);
@@ -18488,15 +18479,9 @@
                     showToast('⚠️ លេខទូរស័ព្ទនេះធ្លាប់បង្កើត PIN រួចរាល់ហើយ!');
                     return;
                 }
-                const currentDeviceId = (typeof getUnifiedDeviceId === 'function') ? getUnifiedDeviceId() : '';
                 const { error } = await supabaseClient
                     .from('customer_pins')
-                    .insert({
-                        phone: digits,
-                        pin_code: p1,
-                        creator_device_id: currentDeviceId,
-                        created_at: new Date().toISOString()
-                    });
+                    .insert({ phone: digits, pin_code: p1 });
 
                 if (error) {
                     const errDetail = error.message || JSON.stringify(error);
@@ -18656,7 +18641,7 @@
                     }
                 }
 
-                const saveRes = await saveCustomerPinRecord(digits, activePhoneStr, p1, { isChangeMode });
+                const saveRes = await saveCustomerPinRecord(digits, activePhoneStr, p1);
                 if (!saveRes.ok) {
                     if (errEl) {
                         errEl.textContent = `មិនអាចរក្សាទុក PIN បានទេ៖ ${saveRes.error || 'Error'}`;
