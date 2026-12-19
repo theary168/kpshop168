@@ -4915,9 +4915,12 @@
                     if (typeof loadUnifiedGuestStateFromCloud === 'function') {
                         await loadUnifiedGuestStateFromCloud();
                     }
-                    const savedPhoneDigits = normalizeCustomerPhoneDigits(state.customerProfile?.phone || '');
+                    let activePhoneLS = '';
+                    try { activePhoneLS = localStorage.getItem('aura_active_phone') || ''; } catch (_) {}
+                    const savedPhoneDigits = normalizeCustomerPhoneDigits(activePhoneLS || state.customerProfile?.phone || '');
                     if (savedPhoneDigits.length >= 8 && !(typeof isPhoneLoggedOutOnThisDevice === 'function' && isPhoneLoggedOutOnThisDevice(savedPhoneDigits)) && typeof syncCustomerHistoryByPhone === 'function') {
                         await syncCustomerHistoryByPhone(savedPhoneDigits, { silent: true, skipGuestReload: true });
+                        if (typeof updateVipRewardsButton === 'function') updateVipRewardsButton();
                     } else {
                         const myIds = getMyOrderIds();
                         if (myIds.length > 0) {
@@ -17815,6 +17818,7 @@
             }
         }
 
+        const ACTIVE_PHONE_STORAGE_KEY = 'aura_active_phone';
         const VERIFIED_PHONES_STORAGE_KEY = 'aura_verified_phones';
         const LEGACY_VERIFIED_PHONES_STORAGE_KEY = 'aura_verified_customer_phones_v1';
         const LOGGED_OUT_PHONES_STORAGE_KEY = 'aura_logged_out_phones_v1';
@@ -17922,6 +17926,7 @@
             }
             try {
                 localStorage.setItem(VERIFIED_PHONES_STORAGE_KEY, JSON.stringify(list));
+                localStorage.setItem(ACTIVE_PHONE_STORAGE_KEY, digits);
             } catch (_) {}
         }
 
@@ -18129,6 +18134,7 @@
                 localStorage.removeItem(VIP_REDEEMED_ITEMS_KEY);
                 localStorage.removeItem(VIP_ACTIVE_CODE_KEY);
                 localStorage.removeItem(VIP_BANNER_REWARD_KEY);
+                if (!nextFormattedPhone) localStorage.removeItem(ACTIVE_PHONE_STORAGE_KEY);
             } catch (_) {}
 
             state.customerProfile = { name: '', phone: nextFormattedPhone || '', address: '' };
@@ -18577,6 +18583,8 @@
 
             if (hasOrders && !shouldPromptCreatePin) {
                 markPhoneVerifiedOnThisDevice(phoneDigits);
+            } else if (!shouldPromptCreatePin && isPhoneVerifiedOnThisDevice(phoneDigits)) {
+                try { localStorage.setItem(ACTIVE_PHONE_STORAGE_KEY, phoneDigits); } catch (_) {}
             }
             state.unverifiedExistingPinPhone = '';
             state.unverifiedExistingPinFormatted = '';
