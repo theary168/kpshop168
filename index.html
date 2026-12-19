@@ -6413,14 +6413,18 @@
             return getPurchasedProductIdsForCustomer().has(String(productId));
         }
 
-        function getExistingCustomerReviewForProduct(productId) {
+        function getExistingCustomerReviewForProduct(productId, orderId = '') {
             if (!productId) return null;
-            const myIds = new Set(getMyOrderIds());
-            if (myIds.size === 0) return null;
+            const targetOrderId = String(orderId || '').trim();
+            const myIds = new Set(getMyOrderIds().map(String));
+            if (!targetOrderId && myIds.size === 0) return null;
 
             return getMergedAllReviews().find((rv) => {
                 if (!rv || rv.isSample || String(rv.productId) !== String(productId)) return false;
-                return Boolean(rv.deviceOrderId) && myIds.has(String(rv.deviceOrderId));
+                const rvOrdId = String(rv.deviceOrderId || '').trim();
+                if (!rvOrdId) return false;
+                if (targetOrderId) return rvOrdId === targetOrderId;
+                return myIds.has(rvOrdId);
             }) || null;
         }
 
@@ -6681,7 +6685,7 @@
                 const prodMatch = state.products.find((p) => String(p.id) === pid);
                 const prodTitle = (prodMatch && prodMatch.name) || it.name || 'ទំនិញ';
                 const prodSku = (prodMatch && prodMatch.sku) || it.sku || '';
-                const existing = getExistingCustomerReviewForProduct(pid);
+                const existing = getExistingCustomerReviewForProduct(pid, ord.id);
 
                 if (existing) {
                     rows.push(`
@@ -9909,9 +9913,10 @@
                     const matchedProd = state.products.find((p) => itemId && String(p.id) === itemId)
                         || state.products.find((p) => String(p.name || '').trim().toLowerCase() === itemName.trim().toLowerCase());
                     const reviewProdId = itemId || (matchedProd ? String(matchedProd.id) : '');
-                    if (!reviewProdId || seenProdIds.has(reviewProdId)) return;
-                    seenProdIds.add(reviewProdId);
-                    if (!getExistingCustomerReviewForProduct(reviewProdId)) {
+                    const orderProdKey = `${String(ord.id)}::${reviewProdId}`;
+                    if (!reviewProdId || seenProdIds.has(orderProdKey)) return;
+                    seenProdIds.add(orderProdKey);
+                    if (!getExistingCustomerReviewForProduct(reviewProdId, ord.id)) {
                         const itemImg = it.image_url || it.image || (matchedProd && matchedProd.images && matchedProd.images[0]) || '';
                         pendingList.push({
                             orderId: String(ord.id),
@@ -10108,6 +10113,107 @@
 
         loadCustomerVouchers();
 
+        async function syncVipGiftClaimsFromSupabase(phoneDigits) {
+            const normalizedPhone = normalizeCustomerPhoneDigits(phoneDigits || state.customerProfile?.phone || '');
+            if (normalizedPhone.length < 8 || !supabaseClient) return 0;
+            try {
+                const { data: claimRows, error } = await supabaseClient
+                    .from('vip_gift_claims')
+                    .select('cycle_number')
+                    .eq('phone', normalizedPhone);
+                if (error || !Array.isArray(claimRows)) return 0;
+
+                const uniqueCycles = new Set();
+                let maxCycleNum = 0;
+                claimRows.forEach((row) => {
+                    const cNum = Math.max(0, parseInt(row?.cycle_number, 10) || 0);
+                    if (cNum > 0) {
+                        uniqueCycles.add(cNum);
+                        if (cNum > maxCycleNum) maxCycleNum = cNum;
+                    }
+                });
+                const claimedCycles = Math.max(uniqueCycles.size, maxCycleNum);
+                const cloudBaseline = claimedCycles * VIP_TARGET_ITEMS;
+
+                let localBaseline = 0;
+                try {
+                    localBaseline = Math.max(0, parseInt(localStorage.getItem(VIP_REDEEMED_ITEMS_KEY) || '0', 10) || 0);
+                } catch (_) {}
+
+                const lockedBaseline = Math.max(localBaseline, cloudBaseline);
+                state.claimedVipCyclesCount = claimedCycles;
+                try {
+                    localStorage.setItem(VIP_REDEEMED_ITEMS_KEY, String(lockedBaseline));
+                } catch (_) {}
+                return claimedCycles;
+            } catch (err) {
+                console.warn('syncVipGiftClaimsFromSupabase warning:', err);
+                return 0;
+            }
+        }
+
+        async function recordVipGiftClaimInSupabase(phoneDigits, cycleNumber) {
+            const normalizedPhone = normalizeCustomerPhoneDigits(phoneDigits || state.customerProfile?.phone || '');
+            const cNum = Math.max(1, parseInt(cycleNumber, 10) || 1);
+            if (normalizedPhone.length < 8 || !supabaseClient) return false;
+            try {
+                const { error } = await supabaseClient
+                    .from('vip_gift_claims')
+                    .insert({ phone: normalizedPhone, cycle_number: cNum });
+                if (error) {
+                    // Treat duplicate cycle insert cleanly as already locked
+                    const msg = String(error.message || '').toLowerCase();
+                    if (!msg.includes('duplicate') && !msg.includes('unique')) {
+                        console.warn('recordVipGiftClaimInSupabase warning:', error.message || error);
+                    }
+                }
+                return true;
+            } catch (err) {
+                console.warn('recordVipGiftClaimInSupabase exception:', err);
+                return false;
+            }
+        }
+
+        async function syncOrderProductReviewsFromSupabase(orderIds) {
+            const cleanIds = Array.from(new Set((Array.isArray(orderIds) ? orderIds : []).map(String).filter(Boolean)));
+            if (cleanIds.length === 0 || !supabaseClient) return [];
+            try {
+                const { data: reviewRows, error } = await supabaseClient
+                    .from('product_reviews')
+                    .select('*')
+                    .in('order_id', cleanIds);
+                if (error || !Array.isArray(reviewRows)) return [];
+
+                state.cloudProductReviews = Array.isArray(state.cloudProductReviews) ? state.cloudProductReviews : [];
+                state.reviews = Array.isArray(state.reviews) ? state.reviews : [];
+
+                const cloudMap = new Map(state.cloudProductReviews.map((rv) => [`${String(rv.deviceOrderId || '')}::${String(rv.productId || '')}`, rv]));
+                const localMap = new Map(state.reviews.map((rv) => [`${String(rv.deviceOrderId || '')}::${String(rv.productId || '')}`, rv]));
+
+                const mappedList = [];
+                reviewRows.forEach((row) => {
+                    if (!row || !row.order_id || !row.product_id) return;
+                    const mapped = {
+                        ...mapProductReviewRow(row),
+                        isOwnCustomerReview: true,
+                        isSample: false
+                    };
+                    const dedupKey = `${String(mapped.deviceOrderId)}::${String(mapped.productId)}`;
+                    cloudMap.set(dedupKey, mapped);
+                    localMap.set(dedupKey, mapped);
+                    mappedList.push(mapped);
+                });
+
+                state.cloudProductReviews = Array.from(cloudMap.values());
+                state.reviews = Array.from(localMap.values());
+                saveState(STORAGE_KEYS.REVIEWS, state.reviews);
+                return mappedList;
+            } catch (err) {
+                console.warn('syncOrderProductReviewsFromSupabase warning:', err);
+                return [];
+            }
+        }
+
         async function issueSingleVipCycleReward() {
             let redeemedBaseline = 0;
             try {
@@ -10158,8 +10264,12 @@
 
             state.activeVipCode = issuedCode;
             try {
+                const nextBaseline = redeemedBaseline + VIP_TARGET_ITEMS;
+                const nextCycleNumber = Math.max(1, Math.floor(nextBaseline / VIP_TARGET_ITEMS));
                 localStorage.setItem(VIP_ACTIVE_CODE_KEY, issuedCode);
-                localStorage.setItem(VIP_REDEEMED_ITEMS_KEY, String(redeemedBaseline + VIP_TARGET_ITEMS));
+                localStorage.setItem(VIP_REDEEMED_ITEMS_KEY, String(nextBaseline));
+                state.claimedVipCyclesCount = nextCycleNumber;
+                recordVipGiftClaimInSupabase(state.customerProfile?.phone || '', nextCycleNumber);
             } catch (_) {}
 
             return savedVoucher;
@@ -10224,13 +10334,15 @@
             const myIds = new Set(getMyOrderIds());
             const uniqueReviewed = new Set();
 
-            (state.reviews || []).forEach((rv) => {
+            const allMerged = (typeof getMergedAllReviews === 'function') ? getMergedAllReviews() : (state.reviews || []);
+            allMerged.forEach((rv) => {
                 if (!rv || rv.isSample) return;
                 const pid = String(rv.productId || '');
+                const oid = String(rv.deviceOrderId || '').trim();
                 if (!pid || !purchasedIds.has(pid)) return;
-                const belongsToCustomer = Boolean(rv.isOwnCustomerReview) || (Boolean(rv.deviceOrderId) && myIds.has(String(rv.deviceOrderId)));
+                const belongsToCustomer = oid ? myIds.has(oid) : Boolean(rv.isOwnCustomerReview);
                 if (belongsToCustomer) {
-                    uniqueReviewed.add(pid);
+                    uniqueReviewed.add(oid ? `${oid}::${pid}` : pid);
                 }
             });
             return uniqueReviewed.size;
@@ -10655,8 +10767,13 @@
             let redeemedBaseline = 0;
             try {
                 redeemedBaseline = Math.max(0, parseInt(localStorage.getItem(VIP_REDEEMED_ITEMS_KEY) || '0', 10) || 0);
-                localStorage.setItem(VIP_REDEEMED_ITEMS_KEY, String(redeemedBaseline + VIP_TARGET_ITEMS));
+                const nextSpinBaseline = redeemedBaseline + VIP_TARGET_ITEMS;
+                const nextSpinCycleNumber = Math.max(1, Math.floor(nextSpinBaseline / VIP_TARGET_ITEMS));
+                localStorage.setItem(VIP_REDEEMED_ITEMS_KEY, String(nextSpinBaseline));
                 localStorage.setItem(VIP_ACTIVE_CODE_KEY, wonCode);
+                state.claimedVipCyclesCount = nextSpinCycleNumber;
+                const spinClaimPhone = String(document.getElementById('vipSpinPhoneInput')?.value || state.customerProfile?.phone || '').trim();
+                recordVipGiftClaimInSupabase(spinClaimPhone, nextSpinCycleNumber);
             } catch (_) {}
             state.activeVipCode = wonCode;
 
@@ -18475,6 +18592,15 @@
 
                 state.orders = [];
                 try { localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify([])); } catch (_) {}
+            }
+
+            if (supabaseClient) {
+                const syncTasks = [syncVipGiftClaimsFromSupabase(phoneDigits)];
+                if (hasOrders) {
+                    const syncOrderIds = Array.from(new Set(matchedOrders.map((o) => String(o.id))));
+                    syncTasks.push(syncOrderProductReviewsFromSupabase(syncOrderIds));
+                }
+                await Promise.all(syncTasks);
             }
 
             const currentVouchers = loadCustomerVouchers();
