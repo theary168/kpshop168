@@ -3056,7 +3056,7 @@
                 </div>
                 <div class="w-[264px] h-[264px] rounded-full p-1.5 bg-gradient-to-br from-[#E5BE52] via-[#8F6B1A] to-[#E5BE52] shadow-[0_0_28px_rgba(212,175,55,0.3)] relative">
                     <canvas id="vipSpinWheelCanvas" width="252" height="252"
-                            style="transition: transform 4.3s cubic-bezier(0.15, 0.85, 0.2, 1); transform: rotate(0deg);"
+                            style="-webkit-transition: -webkit-transform 4.3s cubic-bezier(0.15, 0.85, 0.2, 1); transition: transform 4.3s cubic-bezier(0.15, 0.85, 0.2, 1); -webkit-transform: rotate(0deg); transform: rotate(0deg);"
                             class="w-full h-full rounded-full block bg-[#111116]"></canvas>
                     <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
                         <div class="w-12 h-12 rounded-full bg-[#101014] border-2 border-[#E5BE52] shadow-lg flex items-center justify-center">
@@ -10618,24 +10618,62 @@
         let isSpinningVipWheel = false;
         let currentWheelRotationDeg = 0;
 
+        function formatVipWheelShortLabel(rawTitle, index) {
+            const s = String(rawTitle || '').trim();
+            if (!s) return `រង្វាន់ ${index + 1}`;
+            const lower = s.toLowerCase();
+            // Shorten common verbose titles so Khmer/English labels fit cleanly inside each wedge
+            const dollarMatch = s.match(/\$\s*\d+(?:\.\d+)?/);
+            if (dollarMatch && (lower.includes('off') || lower.includes('បញ្ចុះ') || lower.includes('discount'))) {
+                return `បញ្ចុះ ${dollarMatch[0].replace(/\s+/g, '')}`;
+            }
+            const pctMatch = s.match(/\d+\s*%/);
+            if (pctMatch && (lower.includes('off') || lower.includes('បញ្ចុះ') || lower.includes('discount'))) {
+                return `បញ្ចុះ ${pctMatch[0].replace(/\s+/g, '')}`;
+            }
+            if (lower.includes('free ship') || lower.includes('ដឹកឥតគិតថ្លៃ') || lower.includes('ដឹកហ្វ្រី')) {
+                return 'ដឹកឥតគិតថ្លៃ';
+            }
+            if (lower.includes('vip') && (lower.includes('gift') || lower.includes('កាដូ'))) {
+                return 'កាដូ VIP';
+            }
+            if (lower.includes('special') || lower.includes('ពិសេស') || lower.includes('mystery')) {
+                return 'កាដូពិសេស';
+            }
+            if (s.length > 12) return s.slice(0, 11) + '…';
+            return s;
+        }
+
         function drawVipSpinWheel(slices) {
             const canvas = document.getElementById('vipSpinWheelCanvas');
             if (!canvas || !canvas.getContext) return;
+            const logicalSize = 252;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            if (canvas.width !== logicalSize * dpr || canvas.height !== logicalSize * dpr) {
+                canvas.width = logicalSize * dpr;
+                canvas.height = logicalSize * dpr;
+            }
             const ctx = canvas.getContext('2d');
-            const size = canvas.width;
-            const cx = size / 2;
-            const cy = size / 2;
-            const radius = size / 2 - 2;
-            ctx.clearRect(0, 0, size, size);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, logicalSize, logicalSize);
+
+            const cx = logicalSize / 2;
+            const cy = logicalSize / 2;
+            const radius = logicalSize / 2 - 2;
 
             const n = slices.length;
             const sliceRad = (2 * Math.PI) / n;
             const palette = ['#17171F', '#2B220E', '#1C1C26', '#3A2C10'];
 
+            // Center hub is 48px diameter (24px radius), outer rim is 124px -> mid-radius ~58% sits cleanly inside every wedge
+            const labelRadius = radius * 0.58;
+            const maxLabelWidth = radius * 0.54;
+
             slices.forEach((slice, i) => {
                 // Start at -90deg (top) so index 0 aligns predictably
                 const startAngle = -Math.PI / 2 + i * sliceRad;
                 const endAngle = startAngle + sliceRad;
+                const midAngle = startAngle + sliceRad / 2;
 
                 ctx.beginPath();
                 ctx.moveTo(cx, cy);
@@ -10649,13 +10687,13 @@
 
                 ctx.save();
                 ctx.translate(cx, cy);
-                ctx.rotate(startAngle + sliceRad / 2);
-                ctx.textAlign = 'right';
+                ctx.rotate(midAngle);
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
                 ctx.fillStyle = (i % 2 === 1) ? '#FDE68A' : '#FFFFFF';
-                ctx.font = 'bold 10px "Plus Jakarta Sans", "Noto Sans Khmer", sans-serif';
-                const rawTitle = String(slice.title || '');
-                const label = rawTitle.length > 16 ? rawTitle.slice(0, 15) + '…' : rawTitle;
-                ctx.fillText(label, radius - 14, 3);
+                ctx.font = '700 12px "Noto Sans Khmer", "Plus Jakarta Sans", sans-serif';
+                const label = formatVipWheelShortLabel(slice.title, i);
+                ctx.fillText(label, labelRadius, 0, maxLabelWidth);
                 ctx.restore();
             });
         }
@@ -10671,7 +10709,9 @@
 
             isSpinningVipWheel = false;
             currentWheelRotationDeg = 0;
+            canvas.style.webkitTransition = 'none';
             canvas.style.transition = 'none';
+            canvas.style.webkitTransform = 'rotate(0deg)';
             canvas.style.transform = 'rotate(0deg)';
             drawVipSpinWheel(slices);
 
@@ -10854,7 +10894,9 @@
             const targetDeg = (360 * 6) + (360 - sliceCenterDeg) + jitter;
 
             requestAnimationFrame(() => {
+                canvas.style.webkitTransition = '-webkit-transform 4.3s cubic-bezier(0.15, 0.85, 0.2, 1)';
                 canvas.style.transition = 'transform 4.3s cubic-bezier(0.15, 0.85, 0.2, 1)';
+                canvas.style.webkitTransform = `rotate(${targetDeg}deg)`;
                 canvas.style.transform = `rotate(${targetDeg}deg)`;
             });
 
