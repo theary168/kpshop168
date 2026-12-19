@@ -4920,7 +4920,11 @@
                     const savedPhoneDigits = normalizeCustomerPhoneDigits(activePhoneLS || state.customerProfile?.phone || '');
                     if (savedPhoneDigits.length >= 8 && !(typeof isPhoneLoggedOutOnThisDevice === 'function' && isPhoneLoggedOutOnThisDevice(savedPhoneDigits)) && typeof syncCustomerHistoryByPhone === 'function') {
                         await syncCustomerHistoryByPhone(savedPhoneDigits, { silent: true, skipGuestReload: true });
+                        if (typeof renderOrderStatusTabs === 'function') renderOrderStatusTabs();
+                        if (typeof updateMeOrderBadge === 'function') updateMeOrderBadge();
                         if (typeof updateVipRewardsButton === 'function') updateVipRewardsButton();
+                        if (typeof updateVouchersBadge === 'function') updateVouchersBadge();
+                        if (typeof renderCustomerOrdersView === 'function') renderCustomerOrdersView();
                     } else {
                         const myIds = getMyOrderIds();
                         if (myIds.length > 0) {
@@ -18198,6 +18202,7 @@
         }
 
         function performCustomerHistoryLogout(activePhoneDigits) {
+            try { localStorage.removeItem('aura_active_phone'); } catch (_) {}
             if (activePhoneDigits && activePhoneDigits.length >= 8) {
                 markPhoneLoggedOutOnThisDevice(activePhoneDigits);
             }
@@ -18391,6 +18396,7 @@
                     return;
                 }
 
+                try { localStorage.setItem('aura_active_phone', digits); } catch (_) {}
                 markPhoneVerifiedOnThisDevice(digits);
                 state.activePhoneHasPin = true;
                 if (typeof scheduleUnifiedGuestStateCloudSave === 'function') {
@@ -18547,6 +18553,7 @@
                     }
                     return;
                 }
+                try { localStorage.setItem('aura_active_phone', digits); } catch (_) {}
                 markPhoneVerifiedOnThisDevice(digits);
                 state.activePhoneHasPin = true;
                 if (typeof scheduleUnifiedGuestStateCloudSave === 'function') {
@@ -18777,6 +18784,7 @@
                         showToast(saveErrMsg);
                         return;
                     }
+                    try { localStorage.setItem('aura_active_phone', phoneDigits); } catch (_) {}
                     markPhoneVerifiedOnThisDevice(phoneDigits);
                     hidePhoneOwnershipVerificationPrompt();
                     showToast('🔒 បានបង្កើត និងរក្សាទុកលេខសម្ងាត់ ៤ ខ្ទង់ជោគជ័យ!');
@@ -18815,6 +18823,7 @@
 
                 // PIN matched: reset failure counter & remember verified phone permanently on this device
                 phoneVerifyAttemptState = { count: 0, lockedUntil: 0 };
+                try { localStorage.setItem('aura_active_phone', phoneDigits); } catch (_) {}
                 await finalizeVerifiedPhoneHistory(phoneDigits, formattedPhone, candidateOrders, {
                     silent: false,
                     isBrandNewPhone: false,
@@ -18829,20 +18838,27 @@
         }
 
         async function syncCustomerHistoryByPhone(rawPhone, options = {}) {
-            const { silent = false } = options;
+            const { silent = false, userInitiated = false } = options;
             const phoneDigits = normalizeCustomerPhoneDigits(rawPhone);
             if (phoneDigits.length < 8) {
                 if (!silent) showToast('សូមបញ្ចូលលេខទូរស័ព្ទឱ្យបានត្រឹមត្រូវ (យ៉ាងតិច 8 ខ្ទង់)');
                 return [];
             }
 
+            if (!userInitiated && window._activePhoneSyncInFlight === phoneDigits) {
+                return state.orders || [];
+            }
+            window._activePhoneSyncInFlight = phoneDigits;
+
             const formattedPhone = String(rawPhone || '').trim() || phoneDigits;
 
-            // Step 1: Strict Per-Phone Isolation — immediately clear previous phone's orders, VIP points, and vouchers
-            // from memory & UI before querying Supabase so numbers never bleed into each other.
+            // Step 1: Strict Per-Phone Isolation — clear previous phone's orders only when switching numbers or user-initiated lookup
             const prevOrdersSnapshot = Array.isArray(state.orders) ? [...state.orders] : [];
             const prevMyIds = getMyOrderIds();
-            clearActivePhoneSessionInMemoryAndUI({ clearInputs: false, nextFormattedPhone: formattedPhone });
+            const curActiveDigits = normalizeCustomerPhoneDigits(state.customerProfile?.phone || '');
+            if (userInitiated || (curActiveDigits && curActiveDigits !== phoneDigits)) {
+                clearActivePhoneSessionInMemoryAndUI({ clearInputs: false, nextFormattedPhone: formattedPhone });
+            }
 
             initSupabaseClient();
             if (!supabaseClient) return [];
@@ -19030,6 +19046,10 @@
                     showToast(msg);
                 }
                 return [];
+            } finally {
+                if (window._activePhoneSyncInFlight === phoneDigits) {
+                    window._activePhoneSyncInFlight = '';
+                }
             }
         }
 
@@ -19053,6 +19073,25 @@
         function closeCustomerHistorySyncModal() {
             document.getElementById('customerHistorySyncModal')?.classList.add('hidden');
         }
+
+        // Guaranteed page-load auto-sync for aura_active_phone after supabaseClient initializes
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(async () => {
+                let savedPhone = '';
+                try { savedPhone = localStorage.getItem('aura_active_phone') || ''; } catch (_) {}
+                const digits = normalizeCustomerPhoneDigits(savedPhone);
+                if (digits.length < 8) return;
+                if (typeof isPhoneLoggedOutOnThisDevice === 'function' && isPhoneLoggedOutOnThisDevice(digits)) return;
+                initSupabaseClient();
+                if (!supabaseClient) return;
+                await syncCustomerHistoryByPhone(digits, { silent: true, skipGuestReload: true });
+                if (typeof renderOrderStatusTabs === 'function') renderOrderStatusTabs();
+                if (typeof updateMeOrderBadge === 'function') updateMeOrderBadge();
+                if (typeof updateVipRewardsButton === 'function') updateVipRewardsButton();
+                if (typeof updateVouchersBadge === 'function') updateVouchersBadge();
+                if (typeof renderCustomerOrdersView === 'function') renderCustomerOrdersView();
+            }, 150);
+        });
 
         async function handleCustomerPhoneLookupSubmit(e) {
             if (e) e.preventDefault();
