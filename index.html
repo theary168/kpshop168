@@ -18155,12 +18155,26 @@
                     return { ok: false, alreadyExists: true, error: '⚠️ លេខទូរស័ព្ទនេះធ្លាប់បង្កើត PIN រួចរាល់ហើយ!' };
                 }
 
+                const activeSessionOrders = (typeof getMyCustomerOrders === 'function')
+                    ? getMyCustomerOrders()
+                    : (Array.isArray(state.orders) ? state.orders : []);
+                const sessionIdSet = new Set();
+                activeSessionOrders.forEach((o) => {
+                    if (!o || typeof o !== 'object') return;
+                    [o.id, o.order_number, o.invoice_number, o.orderNumber, o.invoiceNumber].forEach((val) => {
+                        const s = String(val || '').trim();
+                        if (s) sessionIdSet.add(s);
+                    });
+                });
+                const currentSessionOrderIds = Array.from(sessionIdSet);
+
                 const { error } = await supabaseClient
                     .from('customer_pins')
                     .insert({
                         phone: phone,
                         pin_code: pin_code,
                         creator_device_id: currentDeviceId,
+                        linked_order_ids: currentSessionOrderIds,
                         created_at: new Date().toISOString()
                     });
 
@@ -18186,13 +18200,18 @@
                                 orderMap.set(String(r.id), mapOrderRowToState(r));
                             }
                         });
-                        syncedOrders = Array.from(orderMap.values());
-                        state.orders = syncedOrders;
-                        try {
-                            const syncedIds = syncedOrders.map((o) => String(o.id));
-                            localStorage.setItem(MY_ORDER_IDS_KEY, JSON.stringify(syncedIds));
-                            localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(syncedOrders));
-                        } catch (_) {}
+                        const fetchedOrders = Array.from(orderMap.values());
+                        if (fetchedOrders.length > 0) {
+                            syncedOrders = fetchedOrders;
+                            state.orders = syncedOrders;
+                            try {
+                                const syncedIds = syncedOrders.map((o) => String(o.id));
+                                localStorage.setItem(MY_ORDER_IDS_KEY, JSON.stringify(syncedIds));
+                                localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(syncedOrders));
+                            } catch (_) {}
+                        } else if (activeSessionOrders.length > 0) {
+                            syncedOrders = activeSessionOrders;
+                        }
                     }
                 } catch (syncErr) {
                     console.warn('createCustomerPin immediate lookup sync warning:', syncErr);
