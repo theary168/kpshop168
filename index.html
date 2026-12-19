@@ -10046,7 +10046,42 @@
             state.vipBannerReward = null;
         }
 
+        function getActiveVerifiedVoucherPhoneDigits() {
+            const rawPhone = String(state.customerProfile?.phone || '').trim();
+            const digits = (typeof normalizeCustomerPhoneDigits === 'function')
+                ? normalizeCustomerPhoneDigits(rawPhone)
+                : rawPhone.replace(/\D/g, '');
+            if (digits.length < 8) return '';
+            if (typeof isPhoneLoggedOutOnThisDevice === 'function' && isPhoneLoggedOutOnThisDevice(digits)) return '';
+            if (typeof isPendingPhoneVerificationActive === 'function' && isPendingPhoneVerificationActive()) return '';
+            if (state.unverifiedExistingPinPhone) return '';
+            if (state.activePhoneHasPin && typeof isPhoneVerifiedOnThisDevice === 'function' && !isPhoneVerifiedOnThisDevice(digits)) {
+                return '';
+            }
+            return digits;
+        }
+
+        function getVoucherOwnerPhoneDigits(voucher) {
+            if (!voucher || typeof voucher !== 'object') return '';
+            const raw = String(voucher.phone || voucher.customer_phone || '').trim();
+            if (!raw) return '';
+            return (typeof normalizeCustomerPhoneDigits === 'function')
+                ? normalizeCustomerPhoneDigits(raw)
+                : raw.replace(/\D/g, '');
+        }
+
+        function voucherBelongsToActivePhone(voucher, activePhoneDigits) {
+            if (!voucher || !voucher.code || !activePhoneDigits || activePhoneDigits.length < 8) return false;
+            const ownerDigits = getVoucherOwnerPhoneDigits(voucher);
+            return ownerDigits.length >= 8 && ownerDigits === activePhoneDigits;
+        }
+
         function loadCustomerVouchers() {
+            const activeDigits = getActiveVerifiedVoucherPhoneDigits();
+            if (!activeDigits) {
+                state.customerVouchers = [];
+                return [];
+            }
             let list = [];
             try {
                 const raw = localStorage.getItem(STORAGE_KEYS.VOUCHERS);
@@ -10055,18 +10090,19 @@
                     if (Array.isArray(parsed)) list = parsed;
                 }
             } catch (_) {}
-            if (list.length === 0 && Array.isArray(state.customerProfile?.vouchers)) {
-                list = state.customerProfile.vouchers;
-            }
-            state.customerVouchers = list.filter((v) => v && v.code);
+            state.customerVouchers = list.filter((v) => voucherBelongsToActivePhone(v, activeDigits));
             return state.customerVouchers;
         }
 
         function saveCustomerVouchers(list) {
-            state.customerVouchers = Array.isArray(list) ? list : [];
+            const activeDigits = getActiveVerifiedVoucherPhoneDigits();
+            const safeList = (Array.isArray(list) ? list : [])
+                .filter((v) => v && v.code)
+                .filter((v) => !activeDigits ? false : voucherBelongsToActivePhone(v, activeDigits));
+            state.customerVouchers = safeList;
             saveState(STORAGE_KEYS.VOUCHERS, state.customerVouchers);
             if (state.customerProfile && typeof state.customerProfile === 'object') {
-                state.customerProfile.vouchers = state.customerVouchers;
+                delete state.customerProfile.vouchers;
                 saveState(STORAGE_KEYS.CUSTOMER_PROFILE, state.customerProfile);
             }
             updateVouchersBadge();
@@ -10076,7 +10112,7 @@
         }
 
         function getUnusedVouchersCount() {
-            return (state.customerVouchers || []).filter((v) => v && v.status !== 'used').length;
+            return loadCustomerVouchers().filter((v) => v && v.status !== 'used').length;
         }
 
         function updateVouchersBadge() {
@@ -10090,12 +10126,18 @@
         function addCustomerVoucher(voucher) {
             if (!voucher || !voucher.code) return null;
             const codeUpper = String(voucher.code).trim().toUpperCase();
+            const rawOwner = String(voucher.phone || voucher.customer_phone || state.customerProfile?.phone || '').trim();
+            const ownerDigits = (typeof normalizeCustomerPhoneDigits === 'function')
+                ? normalizeCustomerPhoneDigits(rawOwner)
+                : rawOwner.replace(/\D/g, '');
             const current = loadCustomerVouchers();
             const existing = current.find((v) => String(v.code || '').toUpperCase() === codeUpper);
             if (existing) return existing;
             const entry = {
                 id: voucher.id || ('vch-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
                 code: codeUpper,
+                phone: ownerDigits,
+                customer_phone: ownerDigits,
                 title: voucher.title || 'រង្វាន់ VIP Club (10% Off)',
                 rewardType: voucher.rewardType === 'gift' ? 'gift' : 'discount',
                 description: voucher.description || 'ប្រើបាន ១ ដង សម្រាប់ការបញ្ជាទិញលើវេបសាយ',
@@ -10106,6 +10148,7 @@
                 usedAt: null,
                 usedOrderId: ''
             };
+            if (!ownerDigits || ownerDigits.length < 8) return entry;
             const updated = [entry, ...current];
             saveCustomerVouchers(updated);
             return entry;
@@ -10272,6 +10315,7 @@
 
             const savedVoucher = addCustomerVoucher({
                 code: issuedCode,
+                phone: state.customerProfile?.phone || '',
                 title: rewardTitle,
                 rewardType,
                 description: rewardDesc,
@@ -10887,6 +10931,7 @@
             registerVipWheelCodeInSupabase(wonCode, chosenSlice);
             addCustomerVoucher({
                 code: wonCode,
+                phone: spinPhoneRaw || state.customerProfile?.phone || '',
                 title: chosenSlice.title,
                 rewardType: chosenSlice.rewardType === 'gift' ? 'gift' : 'discount',
                 description: chosenSlice.rewardType === 'gift'
@@ -17803,9 +17848,14 @@
                 }
             }
 
-            if (Array.isArray(snap.vouchers) && snap.vouchers.length > 0) {
+            const activeVoucherPhone = getActiveVerifiedVoucherPhoneDigits();
+            if (!isSnapPhoneLoggedOut && activeVoucherPhone && snapPhoneDigits === activeVoucherPhone && Array.isArray(snap.vouchers) && snap.vouchers.length > 0) {
+                const scopedSnapVouchers = snap.vouchers
+                    .filter((v) => v && v.code)
+                    .map((v) => ({ ...v, phone: getVoucherOwnerPhoneDigits(v) || snapPhoneDigits, customer_phone: getVoucherOwnerPhoneDigits(v) || snapPhoneDigits }))
+                    .filter((v) => voucherBelongsToActivePhone(v, activeVoucherPhone));
                 const localV = loadCustomerVouchers();
-                const mergedV = mergeVouchersLists(localV, snap.vouchers);
+                const mergedV = mergeVouchersLists(localV, scopedSnapVouchers);
                 if (JSON.stringify(mergedV) !== JSON.stringify(localV)) {
                     state.customerVouchers = mergedV;
                     try { localStorage.setItem(STORAGE_KEYS.VOUCHERS, JSON.stringify(mergedV)); } catch (_) {}
@@ -18759,6 +18809,17 @@
             state.unverifiedExistingPinFormatted = '';
             hidePhoneOwnershipVerificationPrompt();
 
+            // Strict per-phone voucher isolation: immediately wipe previous phone's cached vouchers before loading new phone
+            state.customerVouchers = [];
+            state.activeVipCode = '';
+            state.vipBannerReward = null;
+            try {
+                localStorage.removeItem(STORAGE_KEYS.VOUCHERS);
+                localStorage.removeItem(VIP_ACTIVE_CODE_KEY);
+                localStorage.removeItem(VIP_BANNER_REWARD_KEY);
+            } catch (_) {}
+            updateVouchersBadge();
+
             // Load strictly per-phone cloud snapshot (only phone-scoped row, never bleeding another phone's data)
             if (supabaseClient) {
                 const phoneRowId = getUnifiedPhoneRowId(phoneDigits);
@@ -18771,8 +18832,11 @@
                         if (Array.isArray(pRows) && pRows.length > 0 && pRows[0]?.description) {
                             const snap = JSON.parse(pRows[0].description);
                             if (snap && typeof snap === 'object') {
-                                if (Array.isArray(snap.vouchers)) {
-                                    state.customerVouchers = snap.vouchers.filter((v) => v && v.code);
+                                if (hasOrders && Array.isArray(snap.vouchers)) {
+                                    state.customerVouchers = snap.vouchers
+                                        .filter((v) => v && v.code)
+                                        .map((v) => ({ ...v, phone: getVoucherOwnerPhoneDigits(v) || phoneDigits, customer_phone: getVoucherOwnerPhoneDigits(v) || phoneDigits }))
+                                        .filter((v) => getVoucherOwnerPhoneDigits(v) === phoneDigits);
                                     try { localStorage.setItem(STORAGE_KEYS.VOUCHERS, JSON.stringify(state.customerVouchers)); } catch (_) {}
                                 }
                                 const cloudBaseline = Math.max(0, Number(snap.vipRedeemedBaseline || 0));
@@ -19120,6 +19184,9 @@
                     try {
                         localStorage.setItem(MY_ORDER_IDS_KEY, JSON.stringify([]));
                         localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify([]));
+                        localStorage.removeItem(STORAGE_KEYS.VOUCHERS);
+                        localStorage.removeItem(VIP_ACTIVE_CODE_KEY);
+                        localStorage.removeItem(VIP_BANNER_REWARD_KEY);
                     } catch (_) {}
 
                     renderOrderStatusTabs();
