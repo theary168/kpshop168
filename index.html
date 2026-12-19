@@ -515,12 +515,87 @@
         /* ABA Mobile Black-and-Gold Luxury Theme (Scoped ONLY to #view-me) */
         #view-me .aba-vip-gold-card {
             position: relative !important;
-            overflow: hidden !important;
+            overflow: visible !important;
             background: linear-gradient(135deg, #e6c98a 0%, #c9a356 55%, #a88238 100%) !important;
             border: 1px solid rgba(255, 240, 200, 0.55) !important;
             border-radius: 20px !important;
             color: #141210 !important;
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5) !important;
+        }
+        #view-me .aba-watermark-clip {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            border-radius: 20px;
+            pointer-events: none;
+            z-index: 0;
+        }
+        #view-me .aba-profile-avatar-btn {
+            position: relative;
+            width: 52px;
+            height: 52px;
+            border-radius: 9999px;
+            background: #181614;
+            border: 2px solid #181614;
+            box-shadow: 0 0 0 1.5px rgba(245, 216, 150, 0.8), 0 6px 14px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: transform 0.14s ease;
+        }
+        #view-me .aba-profile-avatar-btn:active {
+            transform: scale(0.95);
+        }
+        #view-me .aba-avatar-cam-badge {
+            position: absolute;
+            right: -2px;
+            bottom: -2px;
+            width: 19px;
+            height: 19px;
+            border-radius: 9999px;
+            background: #181614;
+            border: 1.5px solid #e6c98a;
+            color: #f5d896;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+        }
+        #view-me .aba-profile-dropdown {
+            position: absolute;
+            top: calc(100% + 10px);
+            left: 0;
+            min-width: 215px;
+            background: #181614;
+            border: 1px solid rgba(212, 175, 55, 0.48);
+            border-radius: 16px;
+            padding: 6px;
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
+            z-index: 45;
+        }
+        #view-me .aba-profile-dropdown-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 12px;
+            border-radius: 11px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #f5d896;
+            text-align: left;
+            transition: background 0.14s ease;
+        }
+        #view-me .aba-profile-dropdown-item:hover {
+            background: rgba(212, 175, 55, 0.14);
+        }
+        #view-me .aba-profile-dropdown-item.aba-logout-item {
+            color: #fda4af;
+        }
+        #view-me .aba-profile-dropdown-item.aba-logout-item:hover {
+            background: rgba(244, 63, 94, 0.14);
         }
         #view-me .aba-vip-gold-card > .aba-vip-gold-content {
             position: relative;
@@ -1267,9 +1342,42 @@
         <!-- ME / ORDER HISTORY VIEW -->
         <section id="view-me" class="hidden space-y-6">
             <div class="aba-vip-gold-card p-5 sm:p-6">
-                <img id="meVipCardWatermark" src="" alt="" aria-hidden="true">
+                <div class="aba-watermark-clip">
+                    <img id="meVipCardWatermark" src="" alt="" aria-hidden="true">
+                </div>
                 <div class="aba-vip-gold-content flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div class="flex items-center gap-3.5">
+                    <!-- Logged-In ABA Mobile Profile Avatar + Name/Phone + Dropdown -->
+                    <div id="meLoggedInHeader" class="hidden flex items-center gap-3.5 min-w-0">
+                        <div class="relative shrink-0" id="meProfileAvatarMenuWrap">
+                            <button type="button" id="meProfileAvatarBtn" onclick="toggleMeProfileDropdown(event)" class="aba-profile-avatar-btn" aria-label="Profile menu">
+                                <img id="meProfileAvatarImg" src="" alt="Profile" class="hidden w-full h-full rounded-full object-cover">
+                                <span id="meProfileAvatarFallback" class="text-[#f5d896] text-lg font-extrabold flex items-center justify-center"><i class="fa-solid fa-user"></i></span>
+                                <span class="aba-avatar-cam-badge"><i class="fa-solid fa-camera"></i></span>
+                            </button>
+                            <input type="file" id="meProfileAvatarFileInput" accept="image/*" class="hidden" onchange="handleMeProfileAvatarChange(event)">
+                            <div id="meProfileDropdownMenu" class="hidden aba-profile-dropdown">
+                                <button type="button" onclick="triggerMeProfileAvatarUpload()" class="aba-profile-dropdown-item">
+                                    <span>📷</span><span>ប្តូររូប Profile</span>
+                                </button>
+                                <button type="button" onclick="closeMeProfileDropdown(); openCustomerHistorySyncModal();" class="aba-profile-dropdown-item">
+                                    <span>🔄</span><span>ទាញប្រវត្តិ</span>
+                                </button>
+                                <button type="button" onclick="closeMeProfileDropdown(); openCreateOrChangePinModal();" class="aba-profile-dropdown-item">
+                                    <span>🔑</span><span>ប្តូរកូដ PIN</span>
+                                </button>
+                                <div style="height: 1px; background: rgba(212, 175, 55, 0.2); margin: 4px 8px;"></div>
+                                <button type="button" onclick="closeMeProfileDropdown(); logoutCustomerHistorySession();" class="aba-profile-dropdown-item aba-logout-item">
+                                    <span>🚪</span><span>ចាកចេញ</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="min-w-0">
+                            <p id="meProfileCustomerName" class="text-base font-extrabold text-[#141210] truncate leading-tight">អតិថិជន Aura Decor</p>
+                            <p id="meProfileCustomerPhone" class="text-xs font-mono font-bold text-[#141210]/80 mt-0.5 truncate"></p>
+                        </div>
+                    </div>
+                    <!-- Logged-Out Guest Header -->
+                    <div id="meLoggedOutHeader" class="flex items-center gap-3.5">
                         <div class="aba-card-icon w-12 h-12 rounded-2xl flex items-center justify-center text-xl shrink-0">
                             <i class="fa-solid fa-clock-rotate-left"></i>
                         </div>
@@ -1285,18 +1393,8 @@
                                         class="aba-dark-pill whitespace-nowrap">
                                     🔄 ទាញប្រវត្តិ
                                 </button>
-                                <button type="button"
-                                        id="customerHistoryChangePinBtn"
-                                        onclick="openCreateOrChangePinModal()"
-                                        class="hidden aba-dark-pill whitespace-nowrap">
-                                    🔑 Change PIN
-                                </button>
-                                <button type="button"
-                                        id="customerHistoryLogoutBtn"
-                                        onclick="logoutCustomerHistorySession()"
-                                        class="hidden aba-dark-pill whitespace-nowrap">
-                                    🚪 ចាកចេញ
-                                </button>
+                                <button type="button" id="customerHistoryChangePinBtn" onclick="openCreateOrChangePinModal()" class="hidden">🔑 Change PIN</button>
+                                <button type="button" id="customerHistoryLogoutBtn" onclick="logoutCustomerHistorySession()" class="hidden">🚪 ចាកចេញ</button>
                             </div>
                         </div>
                     </div>
@@ -11636,6 +11734,95 @@
             }
         }
 
+        function getMeProfileAvatarStorageKey(phoneDigits) {
+            const digits = normalizeCustomerPhoneDigits(phoneDigits || '');
+            return digits.length >= 8 ? `aura_profile_avatar_${digits}` : '';
+        }
+
+        function refreshMeProfileAvatarUI(phoneDigits, displayName = '') {
+            const imgEl = document.getElementById('meProfileAvatarImg');
+            const fallbackEl = document.getElementById('meProfileAvatarFallback');
+            if (!imgEl || !fallbackEl) return;
+            const key = getMeProfileAvatarStorageKey(phoneDigits);
+            let dataUrl = '';
+            if (key) {
+                try { dataUrl = localStorage.getItem(key) || ''; } catch (_) {}
+            }
+            if (dataUrl) {
+                imgEl.src = dataUrl;
+                imgEl.classList.remove('hidden');
+                fallbackEl.classList.add('hidden');
+            } else {
+                imgEl.src = '';
+                imgEl.classList.add('hidden');
+                fallbackEl.classList.remove('hidden');
+            }
+        }
+
+        function toggleMeProfileDropdown(e) {
+            if (e) e.stopPropagation();
+            const menu = document.getElementById('meProfileDropdownMenu');
+            if (!menu) return;
+            menu.classList.toggle('hidden');
+        }
+
+        function closeMeProfileDropdown() {
+            const menu = document.getElementById('meProfileDropdownMenu');
+            if (menu) menu.classList.add('hidden');
+        }
+
+        function triggerMeProfileAvatarUpload() {
+            closeMeProfileDropdown();
+            const input = document.getElementById('meProfileAvatarFileInput');
+            if (input) input.click();
+        }
+
+        function handleMeProfileAvatarChange(e) {
+            const file = e && e.target && e.target.files && e.target.files[0];
+            if (!file) return;
+            const activeDigits = normalizeCustomerPhoneDigits(state.customerProfile?.phone || '');
+            const key = getMeProfileAvatarStorageKey(activeDigits);
+            if (!key) {
+                showToast('សូមភ្ជាប់លេខទូរស័ព្ទជាមុនសិន');
+                e.target.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const size = 120;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+                    const srcW = img.naturalWidth || size;
+                    const srcH = img.naturalHeight || size;
+                    const minSide = Math.min(srcW, srcH);
+                    const sx = (srcW - minSide) / 2;
+                    const sy = (srcH - minSide) / 2;
+                    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+                    const thumbDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+                    try {
+                        localStorage.setItem(key, thumbDataUrl);
+                    } catch (_) {}
+                    refreshMeProfileAvatarUI(activeDigits, state.customerProfile?.name || '');
+                    showToast('✅ បានប្តូររូប Profile រួចរាល់!');
+                };
+                img.src = String(reader.result || '');
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        }
+
+        document.addEventListener('click', (evt) => {
+            const wrap = document.getElementById('meProfileAvatarMenuWrap');
+            const menu = document.getElementById('meProfileDropdownMenu');
+            if (menu && !menu.classList.contains('hidden') && wrap && !wrap.contains(evt.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+
         function renderCustomerOrdersView() {
             updateVipRewardsButton();
             renderMeSavedItemsSection();
@@ -11690,12 +11877,22 @@
             if (vipInlineCreatePinBoxEl && hasSavedPinForActivePhone) {
                 vipInlineCreatePinBoxEl.classList.add('hidden');
             }
-            if (changePinBtnEl) {
-                changePinBtnEl.classList.toggle('hidden', !(isVerifiedActiveSession && hasSavedPinForActivePhone));
+            const loggedInHeaderEl = document.getElementById('meLoggedInHeader');
+            const loggedOutHeaderEl = document.getElementById('meLoggedOutHeader');
+            const profileNameEl = document.getElementById('meProfileCustomerName');
+            const profilePhoneEl = document.getElementById('meProfileCustomerPhone');
+            if (loggedInHeaderEl) loggedInHeaderEl.classList.toggle('hidden', !isVerifiedActiveSession);
+            if (loggedOutHeaderEl) loggedOutHeaderEl.classList.toggle('hidden', isVerifiedActiveSession);
+            if (isVerifiedActiveSession) {
+                const displayName = String(state.customerProfile?.name || '').trim() || 'អតិថិជន Aura Decor';
+                if (profileNameEl) profileNameEl.textContent = displayName;
+                if (profilePhoneEl) profilePhoneEl.textContent = activePhoneStr;
+                if (typeof refreshMeProfileAvatarUI === 'function') refreshMeProfileAvatarUI(activePhoneDigits, displayName);
+            } else if (typeof closeMeProfileDropdown === 'function') {
+                closeMeProfileDropdown();
             }
-            if (logoutBtnEl) {
-                logoutBtnEl.classList.toggle('hidden', !isVerifiedActiveSession);
-            }
+            if (changePinBtnEl) changePinBtnEl.classList.add('hidden');
+            if (logoutBtnEl) logoutBtnEl.classList.add('hidden');
 
             if (!state.orderStatusFilter) {
                 if (listEl) {
