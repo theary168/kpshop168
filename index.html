@@ -2597,10 +2597,15 @@
                             <option value="Refund">បង្វិលប្រាក់ (Refund)</option>
                         </select>
                     </div>
-                    <div class="sm:col-span-2">
-                        <label class="block text-[11px] font-bold text-zinc-400 mb-1">📅 កាលបរិច្ឆេទវិក្កយបត្រ (Invoice Date — Owner Only)</label>
-                        <input id="ownerEditInvCreatedAt" type="datetime-local"
-                               class="w-full px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-gold-300 font-bold focus:outline-none focus:border-gold-400 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <div id="ownerEditInvDateToggleWrap" class="sm:col-span-2 space-y-1.5">
+                        <label class="inline-flex items-center gap-2 cursor-pointer select-none px-3 py-1.5 rounded-xl bg-surface/80 border border-zinc-700 hover:border-gold-400/50 transition">
+                            <input id="ownerEditInvDateToggle" type="checkbox"
+                                   onchange="toggleOwnerEditInvoiceDate(this.checked)"
+                                   class="w-3.5 h-3.5 accent-[#D4AF37] rounded">
+                            <span class="text-[11px] font-bold text-gold-300">📅 កែកាលបរិច្ឆេទ (Edit Date)</span>
+                        </label>
+                        <input id="ownerEditInvCreatedAt" type="datetime-local" disabled
+                               class="hidden w-full px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-gold-300 font-bold focus:outline-none focus:border-gold-400 disabled:opacity-50 disabled:cursor-not-allowed">
                     </div>
                 </div>
 
@@ -12988,7 +12993,12 @@
             setVal('ownerEditInvStatus', normalizeOrderStatusKey(ord.status) === 'Pending' && String(ord.status || '').toLowerCase() === 'refund' ? 'Refund' : (String(ord.status || '').trim().toLowerCase() === 'refund' ? 'Refund' : normalizeOrderStatusKey(ord.status)));
             setVal('ownerEditInvShippingFee', Number(ord.delivery_fee ?? ord.shippingFee ?? 0));
             setVal('ownerEditInvDiscount', Number(ord.discount || 0));
+            const isOwnerRole = state.adminRole === 'owner';
+            const dateToggleWrap = document.getElementById('ownerEditInvDateToggleWrap');
+            const dateToggleEl = document.getElementById('ownerEditInvDateToggle');
             const dateEl = document.getElementById('ownerEditInvCreatedAt');
+            if (dateToggleWrap) dateToggleWrap.classList.toggle('hidden', !isOwnerRole);
+            if (dateToggleEl) dateToggleEl.checked = false;
             if (dateEl) {
                 let parsedDate = ord.created_at ? new Date(ord.created_at) : null;
                 if (!parsedDate || isNaN(parsedDate.getTime())) {
@@ -12997,9 +13007,9 @@
                 const pad2 = (n) => String(n).padStart(2, '0');
                 const localIso = `${parsedDate.getFullYear()}-${pad2(parsedDate.getMonth() + 1)}-${pad2(parsedDate.getDate())}T${pad2(parsedDate.getHours())}:${pad2(parsedDate.getMinutes())}`;
                 dateEl.value = localIso;
-                const isOwnerRole = state.adminRole === 'owner';
-                dateEl.disabled = !isOwnerRole;
-                dateEl.readOnly = !isOwnerRole;
+                dateEl.disabled = true;
+                dateEl.readOnly = true;
+                dateEl.classList.add('hidden');
             }
 
             const addSel = document.getElementById('ownerEditInvAddProdSelect');
@@ -13014,6 +13024,15 @@
             renderOwnerEditInvItemsList();
             recalcOwnerEditInvSummary();
             document.getElementById('ownerEditInvoiceModal')?.classList.remove('hidden');
+        }
+
+        function toggleOwnerEditInvoiceDate(checked) {
+            const dateEl = document.getElementById('ownerEditInvCreatedAt');
+            if (!dateEl) return;
+            const unlocked = Boolean(checked) && state.adminRole === 'owner';
+            dateEl.disabled = !unlocked;
+            dateEl.readOnly = !unlocked;
+            dateEl.classList.toggle('hidden', !unlocked);
         }
 
         function closeOwnerEditInvoiceModal() {
@@ -13190,10 +13209,11 @@
                 const prevNote = String(ord.adminNote || '').trim();
                 const nextAdminNote = prevNote ? `${prevNote} ${auditTag}` : auditTag;
 
+                const isDateEditUnlocked = state.adminRole === 'owner' && Boolean(document.getElementById('ownerEditInvDateToggle')?.checked);
                 const rawEditDate = String(document.getElementById('ownerEditInvCreatedAt')?.value || '').trim();
-                let nextCreatedAtIso = ord.created_at || '';
+                let nextCreatedAtIso = '';
                 let nextCreatedAtDisplay = ord.createdAt || '';
-                if (state.adminRole === 'owner' && rawEditDate) {
+                if (isDateEditUnlocked && rawEditDate) {
                     const parsedEditDate = new Date(rawEditDate);
                     if (!isNaN(parsedEditDate.getTime())) {
                         nextCreatedAtIso = parsedEditDate.toISOString();
@@ -13225,7 +13245,7 @@
                         items: updatedMeta,
                         total: total,
                         status: newStatus,
-                        ...(state.adminRole === 'owner' && nextCreatedAtIso ? { created_at: nextCreatedAtIso } : {})
+                        ...(isDateEditUnlocked && nextCreatedAtIso ? { created_at: nextCreatedAtIso } : {})
                     };
                     let { error: orderUpdateErr } = await supabaseClient
                         .from('orders')
@@ -13274,7 +13294,7 @@
                 ord.delivery_fee = nextShippingFee;
                 ord.total = total;
                 ord.adminNote = nextAdminNote;
-                if (state.adminRole === 'owner' && nextCreatedAtIso) {
+                if (isDateEditUnlocked && nextCreatedAtIso) {
                     ord.created_at = nextCreatedAtIso;
                     ord.createdAt = nextCreatedAtDisplay;
                 }
