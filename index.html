@@ -2530,6 +2530,30 @@
             </div>
 
             <form id="adminCreateInvoiceForm" onsubmit="submitAdminCreateInvoice(event)" class="modal-scroll-area flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+                <!-- Dual-Mode Smart Auto-Fill Bar (Text Paste + Ctrl+V / Gemini Image Scan) -->
+                <div class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-gold-500/10 to-amber-500/10 border border-gold-400/40 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-gold-300">⚡ Smart Auto-Fill (Paste អក្សរ ឬ Scan រូបភាពខ្មែរ/អង់គ្លេស)</span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="applyAdminSmartAutoFillFromText()"
+                                    class="px-2.5 py-1 rounded-lg bg-gold-500/20 hover:bg-gold-500/30 border border-gold-400/45 text-gold-300 text-[11px] font-extrabold transition">
+                                ⚡ បំពេញអូតូ
+                            </button>
+                            <label id="adminInvOcrScanBtn"
+                                   class="cursor-pointer px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-300 text-[11px] font-extrabold transition inline-flex items-center gap-1">
+                                <span>📷 Scan រូបភាព (ខ្មែរ/EN)</span>
+                                <input id="adminInvOcrFileInput" type="file" accept="image/*" class="hidden" onchange="handleAdminInvoiceOcrScan(event)">
+                            </label>
+                        </div>
+                    </div>
+                    <textarea id="adminInvSmartPasteInput" rows="2"
+                              onpaste="handleAdminSmartPasteEvent(event)"
+                              oninput="applyAdminSmartAutoFillFromText(this.value, { silent: true })"
+                              placeholder="Paste សារភ្ញៀវ (ខ្មែរ/អង់គ្លេស) ឬ Paste រូបភាព (Ctrl+V) នៅទីនេះ..."
+                              class="w-full px-3 py-2 rounded-xl bg-charcoal border border-gold-500/35 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400"></textarea>
+                    <p id="adminInvSmartFillStatus" class="hidden text-[11px] font-bold text-emerald-300"></p>
+                </div>
+
                 <!-- Searchable Product Picker -->
                 <div class="p-3.5 rounded-2xl bg-surface/70 border border-gold-500/25 space-y-2.5">
                     <label class="block text-xs font-extrabold text-gold-300">
@@ -16326,6 +16350,338 @@
             }
         }
 
+        function loadTesseractScriptOnce() {
+            if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+                return Promise.resolve(window.Tesseract);
+            }
+            if (window._tesseractLoadPromise) return window._tesseractLoadPromise;
+            window._tesseractLoadPromise = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+                script.async = true;
+                script.onload = () => resolve(window.Tesseract);
+                script.onerror = () => {
+                    window._tesseractLoadPromise = null;
+                    reject(new Error('Failed to load Tesseract.js'));
+                };
+                document.head.appendChild(script);
+            });
+            return window._tesseractLoadPromise;
+        }
+
+        function parseSmartDeliveryText(rawText) {
+            const text = String(rawText || '').trim();
+            if (!text) return { name: '', phone: '', amount: null, currency: '', address: '' };
+
+            // Extract labeled Customer Name (Khmer/English)
+            let name = '';
+            let working = text;
+            const nameMatch = working.match(/(?:ឈ្មោះ|អតិថិជន|Name|Customer)\s*[:៖\-]?\s*([^\n,|•$0-9]{2,50})/i);
+            if (nameMatch && nameMatch[1]) {
+                name = nameMatch[1].trim();
+                working = working.replace(nameMatch[0], ' ');
+            }
+
+            // Normalize spaced/dashed phone numbers for reliable Cambodian phone detection (0xxxxxxxx or 0xxxxxxxxx)
+            const compactPhoneMatch = text.match(/(?:\+?855[\s.-]?|0)\d[\s.-]?\d{2,3}[\s.-]?\d{3,4}[\s.-]?\d{0,2}/);
+            let phone = '';
+            let remaining = working;
+            if (compactPhoneMatch) {
+                let digits = compactPhoneMatch[0].replace(/\D/g, '');
+                if (digits.startsWith('855')) digits = '0' + digits.slice(3);
+                if (/^0\d{8,9}$/.test(digits)) {
+                    phone = digits;
+                    remaining = remaining.replace(compactPhoneMatch[0], ' ');
+                }
+            }
+            if (!phone) {
+                const strictMatch = text.replace(/[^0-9\s]/g, ' ').match(/\b(0\d{8,9})\b/);
+                if (strictMatch) {
+                    phone = strictMatch[1];
+                }
+            }
+
+            // Extract USD ($...) or KHR riel amount
+            let amount = null;
+            let currency = '';
+            const usdMatch = remaining.match(/\$\s*(\d+(?:[.,]\d{1,2})?)|(\d+(?:[.,]\d{1,2})?)\s*(?:USD|\$)/i);
+            if (usdMatch) {
+                const numStr = String(usdMatch[1] || usdMatch[2] || '').replace(/,/g, '');
+                const parsed = parseFloat(numStr);
+                if (Number.isFinite(parsed) && parsed > 0) {
+                    amount = parsed;
+                    currency = 'USD';
+                    remaining = remaining.replace(usdMatch[0], ' ');
+                }
+            } else {
+                const khrMatch = remaining.match(/(\d{1,3}(?:,\d{3})+|\d{4,7})\s*(?:៛|KHR|riel|រៀល)/i);
+                if (khrMatch) {
+                    const rielVal = parseInt(khrMatch[1].replace(/,/g, ''), 10);
+                    if (Number.isFinite(rielVal) && rielVal > 0) {
+                        amount = rielVal;
+                        currency = 'KHR';
+                        remaining = remaining.replace(khrMatch[0], ' ');
+                    }
+                }
+            }
+
+            const address = remaining
+                .replace(/[|•]+/g, ' ')
+                .replace(/\s{2,}/g, ' ')
+                .replace(/^[,.:;\-\s]+|[,.:;\-\s]+$/g, '')
+                .trim();
+
+            return { name, phone, amount, currency, address };
+        }
+
+        function applyAdminSmartAutoFillFromText(rawTextArg, options = {}) {
+            const silent = Boolean(options && options.silent);
+            const textarea = document.getElementById('adminInvSmartPasteInput');
+            const statusEl = document.getElementById('adminInvSmartFillStatus');
+            const text = rawTextArg !== undefined ? String(rawTextArg || '') : (textarea ? textarea.value : '');
+            const parsed = parseSmartDeliveryText(text);
+
+            const filled = [];
+            if (parsed.name) {
+                const nameEl = document.getElementById('adminInvCustName');
+                if (nameEl) {
+                    nameEl.value = parsed.name;
+                    filled.push(`👤 ${parsed.name}`);
+                }
+            }
+            if (parsed.phone) {
+                const phoneEl = document.getElementById('adminInvCustPhone');
+                if (phoneEl) {
+                    phoneEl.value = parsed.phone;
+                    filled.push(`📞 ${parsed.phone}`);
+                }
+            }
+            if (parsed.address) {
+                const addrEl = document.getElementById('adminInvCustAddress');
+                if (addrEl) {
+                    addrEl.value = parsed.address;
+                    filled.push('📍 ទីតាំង');
+                }
+            }
+            if (parsed.amount !== null) {
+                const noteEl = document.getElementById('adminInvNote');
+                const priceTag = parsed.currency === 'KHR'
+                    ? `${parsed.amount.toLocaleString()}៛`
+                    : `$${parsed.amount.toFixed(2)}`;
+                if (noteEl) {
+                    const existing = noteEl.value.trim();
+                    const codPrefix = `COD/Price: ${priceTag}`;
+                    if (!existing.includes(priceTag)) {
+                        noteEl.value = existing ? `${codPrefix} • ${existing}` : codPrefix;
+                    }
+                }
+                filled.push(`💵 ${priceTag}`);
+            }
+
+            if (statusEl) {
+                if (filled.length > 0) {
+                    statusEl.textContent = `✅ បានបំពេញអូតូ៖ ${filled.join(' • ')}`;
+                    statusEl.classList.remove('hidden');
+                } else {
+                    statusEl.classList.add('hidden');
+                }
+            }
+            if (!silent) {
+                if (filled.length > 0) {
+                    showToast(`⚡ Auto-Fill រួចរាល់៖ ${filled.join(' • ')}`);
+                } else {
+                    showToast('រកមិនឃើញលេខទូរស័ព្ទ ទីតាំង ឬតម្លៃទេ');
+                }
+            }
+            return parsed;
+        }
+
+        function compressImageFileToBase64Jpeg(file, maxWidth = 1024, quality = 0.82) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('Failed to read image file'));
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('Invalid image file'));
+                    img.onload = () => {
+                        const origW = img.naturalWidth || maxWidth;
+                        const origH = img.naturalHeight || maxWidth;
+                        const scale = origW > maxWidth ? (maxWidth / origW) : 1;
+                        const targetW = Math.max(1, Math.round(origW * scale));
+                        const targetH = Math.max(1, Math.round(origH * scale));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = targetW;
+                        canvas.height = targetH;
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, targetW, targetH);
+                        ctx.drawImage(img, 0, 0, targetW, targetH);
+                        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                        const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+                        resolve({ imageBase64: base64, mimeType: 'image/jpeg' });
+                    };
+                    img.src = String(reader.result || '');
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function handleAdminSmartPasteEvent(e) {
+            const items = e && e.clipboardData && e.clipboardData.items;
+            if (!items) return;
+            for (let i = 0; i < items.length; i += 1) {
+                const item = items[i];
+                if (item && item.type && item.type.startsWith('image/')) {
+                    const imgFile = item.getAsFile();
+                    if (imgFile) {
+                        e.preventDefault();
+                        scanOrderImageWithGemini(imgFile);
+                        return;
+                    }
+                }
+            }
+        }
+
+        async function scanOrderImageWithGemini(file) {
+            if (!file) return;
+            const scanBtn = document.getElementById('adminInvOcrScanBtn');
+            const statusEl = document.getElementById('adminInvSmartFillStatus');
+            const labelSpan = scanBtn ? scanBtn.querySelector('span') : null;
+            const origLabel = labelSpan ? labelSpan.textContent : '📷 Scan រូបភាព (ខ្មែរ/EN)';
+            if (labelSpan) labelSpan.textContent = '⏳ កំពុង Scan...';
+            if (statusEl) {
+                statusEl.textContent = '⏳ កំពុងបង្រួមរូបភាព និងវិភាគព័ត៌មាន (ខ្មែរ/EN)...';
+                statusEl.classList.remove('hidden');
+            }
+            try {
+                const { imageBase64, mimeType } = await compressImageFileToBase64Jpeg(file, 1024, 0.82);
+                const res = await fetch('/api/scan-order', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ imageBase64, mimeType })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data || typeof data !== 'object') {
+                    throw new Error(data?.error || `HTTP ${res.status}`);
+                }
+
+                const filled = [];
+                const nameVal = String(data.name || '').trim();
+                const phoneVal = String(data.phone || '').trim();
+                const addrVal = String(data.address || '').trim();
+                const priceVal = String(data.price ?? '').trim();
+                const noteVal = String(data.note || '').trim();
+
+                if (nameVal) {
+                    const nameEl = document.getElementById('adminInvCustName');
+                    if (nameEl) {
+                        nameEl.value = nameVal;
+                        filled.push(`👤 ${nameVal}`);
+                    }
+                }
+                if (phoneVal) {
+                    const phoneEl = document.getElementById('adminInvCustPhone');
+                    if (phoneEl) {
+                        phoneEl.value = phoneVal;
+                        filled.push(`📞 ${phoneVal}`);
+                    }
+                }
+                if (addrVal) {
+                    const addrEl = document.getElementById('adminInvCustAddress');
+                    if (addrEl) {
+                        addrEl.value = addrVal;
+                        filled.push('📍 ទីតាំង');
+                    }
+                }
+                if (priceVal || noteVal) {
+                    const noteEl = document.getElementById('adminInvNote');
+                    const parts = [];
+                    if (priceVal) {
+                        parts.push(`COD/Price: ${priceVal}`);
+                        filled.push(`💵 ${priceVal}`);
+                    }
+                    if (noteVal) {
+                        parts.push(noteVal);
+                        filled.push('📝 ចំណាំ');
+                    }
+                    if (noteEl && parts.length > 0) {
+                        noteEl.value = parts.join(' • ');
+                    }
+                }
+
+                if (statusEl) {
+                    if (filled.length > 0) {
+                        statusEl.textContent = `✅ បានបំពេញអូតូពីរូបភាព៖ ${filled.join(' • ')}`;
+                        statusEl.classList.remove('hidden');
+                    } else {
+                        statusEl.textContent = '⚠️ រកមិនឃើញព័ត៌មានភ្ញៀវច្បាស់លាស់ក្នុងរូបភាពទេ';
+                        statusEl.classList.remove('hidden');
+                    }
+                }
+                if (filled.length > 0) {
+                    showToast(`⚡ Scan រូបភាពជោគជ័យ៖ ${filled.join(' • ')}`);
+                } else {
+                    showToast('រកមិនឃើញព័ត៌មានក្នុងរូបភាពទេ');
+                }
+            } catch (err) {
+                console.warn('Gemini image scan error:', err);
+                showToast(`មិនអាច Scan រូបភាពបានទេ៖ ${err?.message || 'Error'}`);
+                if (statusEl) statusEl.classList.add('hidden');
+            } finally {
+                if (labelSpan) labelSpan.textContent = origLabel || '📷 Scan រូបភាព (ខ្មែរ/EN)';
+            }
+        }
+
+        async function handleAdminInvoiceOcrScan(e) {
+            const file = e && e.target && e.target.files && e.target.files[0];
+            if (!file) return;
+            try {
+                await scanOrderImageWithGemini(file);
+            } finally {
+                if (e.target) e.target.value = '';
+            }
+        }
+
+        async function copyAdminOrderForDelivery(orderId) {
+            const ord = (state.orders || []).find((o) => String(o.id) === String(orderId));
+            if (!ord) {
+                showToast('រកមិនឃើញវិក្កយបត្រនេះទេ');
+                return;
+            }
+            const itemLines = (ord.items || []).map((i) => {
+                const varStr = (typeof formatVariantDisplay === 'function')
+                    ? formatVariantDisplay(i.selectedColor, i.selectedSize)
+                    : '';
+                return `- ${i.name || 'Item'} (x${i.qty || 1})${varStr ? ` [${varStr}]` : ''}`;
+            }).join('\n');
+            const totalUsd = Number(ord.total || 0).toFixed(2);
+            const copyText = [
+                `📞 ទូរស័ព្ទ៖ ${ord.customerPhone || '-'}`,
+                `📍 ទីតាំង៖ ${ord.customerAddress || '-'}`,
+                `📦 ទំនិញ៖`,
+                itemLines || '- -',
+                `💵 COD សរុប៖ $${totalUsd}`
+            ].join('\n');
+
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(copyText);
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = copyText;
+                    ta.style.position = 'fixed';
+                    ta.style.left = '-9999px';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                }
+                showToast(`🚚 បាន Copy ព័ត៌មានដឹកជញ្ជូន (${ord.id}) រួចរាល់!`);
+            } catch (_) {
+                showToast('មិនអាច Copy បានទេ សូមព្យាយាមម្តងទៀត');
+            }
+        }
+
         function renderAdminOrdersList() {
             const container = document.getElementById('adminSectionOrders');
             if (!container) return;
@@ -16460,6 +16816,11 @@
                                         class="px-3 py-1.5 rounded-xl bg-gold-500/20 hover:bg-gold-500/30 border border-gold-400/40 text-gold-300 text-xs font-extrabold flex items-center gap-1 transition">
                                     <i class="fa-solid fa-file-invoice"></i>
                                     <span>View Invoice</span>
+                                </button>
+                                <button type="button" onclick="copyAdminOrderForDelivery('${escapeAttr(ord.id)}')"
+                                        title="Copy ព័ត៌មានដាក់ដឹកជញ្ជូន (J&amp;T, VET, Grab...)"
+                                        class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-300 text-xs font-extrabold flex items-center gap-1 transition">
+                                    <span>🚚 Copy ដឹក</span>
                                 </button>
                                 <select onchange="updateOrderStatus('${escapeAttr(ord.id)}', this.value)"
                                         class="px-3 py-1.5 rounded-xl bg-surface border border-gold-500/30 text-xs font-bold text-gold-300">
