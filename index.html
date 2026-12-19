@@ -10625,11 +10625,11 @@
             // Shorten common verbose titles so Khmer/English labels fit cleanly inside each wedge
             const dollarMatch = s.match(/\$\s*\d+(?:\.\d+)?/);
             if (dollarMatch && (lower.includes('off') || lower.includes('បញ្ចុះ') || lower.includes('discount'))) {
-                return `បញ្ចុះ ${dollarMatch[0].replace(/\s+/g, '')}`;
+                return `បញ្ចុះ ${dollarMatch[0].replace(/\s+/g, '').replace(/\.00$/, '')}`;
             }
             const pctMatch = s.match(/\d+\s*%/);
             if (pctMatch && (lower.includes('off') || lower.includes('បញ្ចុះ') || lower.includes('discount'))) {
-                return `បញ្ចុះ ${pctMatch[0].replace(/\s+/g, '')}`;
+                return `បញ្ចុះ ${pctMatch[0].replace(/\s+/g, '').replace(/\.00(?=%$)/, '')}`;
             }
             if (lower.includes('free ship') || lower.includes('ដឹកឥតគិតថ្លៃ') || lower.includes('ដឹកហ្វ្រី')) {
                 return 'ដឹកឥតគិតថ្លៃ';
@@ -10666,8 +10666,8 @@
             const palette = ['#17171F', '#2B220E', '#1C1C26', '#3A2C10'];
 
             // Center hub is 48px diameter (24px radius), outer rim is 124px -> mid-radius ~58% sits cleanly inside every wedge
-            const labelRadius = radius * 0.58;
-            const maxLabelWidth = radius * 0.54;
+            const labelRadius = radius * 0.48;
+            const maxLabelWidth = radius * 0.50;
 
             slices.forEach((slice, i) => {
                 // Start at -90deg (top) so index 0 aligns predictably
@@ -10691,7 +10691,7 @@
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillStyle = (i % 2 === 1) ? '#FDE68A' : '#FFFFFF';
-                ctx.font = '700 12px "Noto Sans Khmer", "Plus Jakarta Sans", sans-serif';
+                ctx.font = '700 10.5px "Noto Sans Khmer", "Plus Jakarta Sans", sans-serif';
                 const label = formatVipWheelShortLabel(slice.title, i);
                 ctx.fillText(label, labelRadius, 0, maxLabelWidth);
                 ctx.restore();
