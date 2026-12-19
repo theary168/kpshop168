@@ -18087,6 +18087,85 @@
             }
         }
 
+        async function createCustomerPin(normalizedPhone, newPin) {
+            const phone = normalizeCustomerPhoneDigits(normalizedPhone);
+            const pin_code = extractFourDigitPinOnly(newPin);
+            if (phone.length < 8 || pin_code.length !== 4) {
+                return { ok: false, error: 'Invalid phone or PIN' };
+            }
+            initSupabaseClient();
+            if (!supabaseClient) {
+                return { ok: false, error: 'មិនអាចភ្ជាប់ទៅ Supabase បានទេ' };
+            }
+            const currentDeviceId = (typeof getUnifiedDeviceId === 'function') ? getUnifiedDeviceId() : '';
+            try {
+                const { data: hasPinCheck } = await supabaseClient.rpc('get_customer_pin_status', { p_phone: phone });
+                if (hasPinCheck === true || (hasPinCheck && typeof hasPinCheck === 'object' && hasPinCheck.has_pin === true)) {
+                    state.activePhoneHasPin = true;
+                    return { ok: false, alreadyExists: true, error: '⚠️ លេខទូរស័ព្ទនេះធ្លាប់បង្កើត PIN រួចរាល់ហើយ!' };
+                }
+
+                const { error } = await supabaseClient
+                    .from('customer_pins')
+                    .insert({
+                        phone: phone,
+                        pin_code: pin_code,
+                        creator_device_id: currentDeviceId,
+                        created_at: new Date().toISOString()
+                    });
+
+                if (error) {
+                    const errDetail = error.message || JSON.stringify(error);
+                    return { ok: false, error: errDetail };
+                }
+
+                try { localStorage.setItem('aura_active_phone', phone); } catch (_) {}
+                markPhoneVerifiedOnThisDevice(phone);
+                state.activePhoneHasPin = true;
+
+                let syncedOrders = [];
+                try {
+                    const { data: rpcRows, error: rpcErr } = await supabaseClient
+                        .rpc('lookup_customer_orders', { p_phone: phone });
+                    if (!rpcErr && Array.isArray(rpcRows)) {
+                        const suffix8 = phone.slice(-8);
+                        const orderMap = new Map();
+                        rpcRows.forEach((r) => {
+                            const rowDigits = normalizeCustomerPhoneDigits(r.customer_phone || '');
+                            if (rowDigits === phone || (suffix8.length === 8 && rowDigits.endsWith(suffix8))) {
+                                orderMap.set(String(r.id), mapOrderRowToState(r));
+                            }
+                        });
+                        syncedOrders = Array.from(orderMap.values());
+                        state.orders = syncedOrders;
+                        try {
+                            const syncedIds = syncedOrders.map((o) => String(o.id));
+                            localStorage.setItem(MY_ORDER_IDS_KEY, JSON.stringify(syncedIds));
+                            localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(syncedOrders));
+                        } catch (_) {}
+                    }
+                } catch (syncErr) {
+                    console.warn('createCustomerPin immediate lookup sync warning:', syncErr);
+                }
+
+                if (typeof scheduleUnifiedGuestStateCloudSave === 'function') {
+                    scheduleUnifiedGuestStateCloudSave();
+                }
+
+                if (typeof renderOrderStatusTabs === 'function') renderOrderStatusTabs();
+                if (typeof updateMeOrderBadge === 'function') updateMeOrderBadge();
+                if (typeof updateVipRewardsButton === 'function') updateVipRewardsButton();
+                if (typeof updateVouchersBadge === 'function') updateVouchersBadge();
+                if (state.activeTab === 'me' && typeof renderCustomerOrdersView === 'function') {
+                    renderCustomerOrdersView();
+                }
+
+                return { ok: true, orders: syncedOrders };
+            } catch (err) {
+                return { ok: false, error: err?.message || String(err) };
+            }
+        }
+
         async function adminManageCustomerPin(rawPhone, customerName = '') {
             if (!state.adminAuthenticated) {
                 showToast('សម្រាប់តែ Owner / Admin ប៉ុណ្ណោះ');
@@ -18469,40 +18548,20 @@
                 submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             }
             try {
-                const { data: hasPinCheck } = await supabaseClient.rpc('get_customer_pin_status', { p_phone: digits });
-                if (hasPinCheck === true || (hasPinCheck && typeof hasPinCheck === 'object' && hasPinCheck.has_pin === true)) {
-                    state.activePhoneHasPin = true;
+                const createRes = await createCustomerPin(digits, p1);
+                if (!createRes.ok) {
                     if (errEl) {
-                        errEl.textContent = '⚠️ លេខទូរស័ព្ទនេះធ្លាប់បង្កើត PIN រួចរាល់ហើយ!';
+                        errEl.textContent = createRes.alreadyExists
+                            ? createRes.error
+                            : `មិនអាចរក្សាទុក PIN បានទេ៖ ${createRes.error || 'Error'}`;
                         errEl.classList.remove('hidden');
                     }
-                    showToast('⚠️ លេខទូរស័ព្ទនេះធ្លាប់បង្កើត PIN រួចរាល់ហើយ!');
-                    return;
-                }
-                const { error } = await supabaseClient
-                    .from('customer_pins')
-                    .insert({ phone: digits, pin_code: p1 });
-
-                if (error) {
-                    const errDetail = error.message || JSON.stringify(error);
-                    if (errEl) {
-                        errEl.textContent = `មិនអាចរក្សាទុក PIN បានទេ៖ ${errDetail}`;
-                        errEl.classList.remove('hidden');
-                    }
+                    if (createRes.alreadyExists) showToast(createRes.error);
                     return;
                 }
 
-                try { localStorage.setItem('aura_active_phone', digits); } catch (_) {}
-                markPhoneVerifiedOnThisDevice(digits);
-                state.activePhoneHasPin = true;
-                if (typeof scheduleUnifiedGuestStateCloudSave === 'function') {
-                    scheduleUnifiedGuestStateCloudSave();
-                }
                 closeVipInlineCreatePinBox();
                 showToast('🔒 បានរក្សាទុកលេខ PIN ៤ ខ្ទង់ជោគជ័យ!');
-                if (state.activeTab === 'me') {
-                    renderCustomerOrdersView();
-                }
             } finally {
                 if (submitBtn) {
                     submitBtn.disabled = false;
@@ -18641,25 +18700,32 @@
                     }
                 }
 
-                const saveRes = await saveCustomerPinRecord(digits, activePhoneStr, p1);
+                const saveRes = isChangeMode
+                    ? await saveCustomerPinRecord(digits, activePhoneStr, p1)
+                    : await createCustomerPin(digits, p1);
                 if (!saveRes.ok) {
                     if (errEl) {
-                        errEl.textContent = `មិនអាចរក្សាទុក PIN បានទេ៖ ${saveRes.error || 'Error'}`;
+                        errEl.textContent = saveRes.alreadyExists
+                            ? saveRes.error
+                            : `មិនអាចរក្សាទុក PIN បានទេ៖ ${saveRes.error || 'Error'}`;
                         errEl.classList.remove('hidden');
                     }
+                    if (saveRes.alreadyExists) showToast(saveRes.error);
                     return;
                 }
-                try { localStorage.setItem('aura_active_phone', digits); } catch (_) {}
-                markPhoneVerifiedOnThisDevice(digits);
-                state.activePhoneHasPin = true;
-                if (typeof scheduleUnifiedGuestStateCloudSave === 'function') {
-                    scheduleUnifiedGuestStateCloudSave();
+                if (isChangeMode) {
+                    try { localStorage.setItem('aura_active_phone', digits); } catch (_) {}
+                    markPhoneVerifiedOnThisDevice(digits);
+                    state.activePhoneHasPin = true;
+                    if (typeof scheduleUnifiedGuestStateCloudSave === 'function') {
+                        scheduleUnifiedGuestStateCloudSave();
+                    }
                 }
                 closeCreateCustomerPinModal();
                 showToast(isChangeMode
                     ? '🔑 បានប្តូរលេខ PIN ៤ ខ្ទង់ថ្មីជោគជ័យ!'
                     : '🔒 បានរក្សាទុកលេខ PIN ៤ ខ្ទង់ជោគជ័យ!');
-                if (state.activeTab === 'me') {
+                if (isChangeMode && state.activeTab === 'me') {
                     renderCustomerOrdersView();
                 }
             } finally {
@@ -18870,9 +18936,11 @@
 
             try {
                 if (mode === 'create') {
-                    const saveRes = await saveCustomerPinRecord(phoneDigits, formattedPhone, enteredPin);
+                    const saveRes = await createCustomerPin(phoneDigits, enteredPin);
                     if (!saveRes.ok) {
-                        const saveErrMsg = `មិនអាចរក្សាទុក PIN បានទេ៖ ${saveRes.error || 'សូមព្យាយាមម្តងទៀត'}`;
+                        const saveErrMsg = saveRes.alreadyExists
+                            ? saveRes.error
+                            : `មិនអាចរក្សាទុក PIN បានទេ៖ ${saveRes.error || 'សូមព្យាយាមម្តងទៀត'}`;
                         if (errEl) {
                             errEl.textContent = saveErrMsg;
                             errEl.classList.remove('hidden');
@@ -18880,13 +18948,8 @@
                         showToast(saveErrMsg);
                         return;
                     }
-                    try { localStorage.setItem('aura_active_phone', phoneDigits); } catch (_) {}
-                    markPhoneVerifiedOnThisDevice(phoneDigits);
                     hidePhoneOwnershipVerificationPrompt();
                     showToast('🔒 បានបង្កើត និងរក្សាទុកលេខសម្ងាត់ ៤ ខ្ទង់ជោគជ័យ!');
-                    if (state.activeTab === 'me') {
-                        renderCustomerOrdersView();
-                    }
                     return;
                 }
 
