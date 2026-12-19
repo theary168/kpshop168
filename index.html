@@ -2405,6 +2405,9 @@
                        placeholder="បញ្ចូល PIN ៤ ខ្ទង់ (e.g. 1234)"
                        style="font-size: 16px; text-align: center; letter-spacing: 0.3em;"
                        class="w-full px-3 py-2.5 rounded-xl bg-surface border border-gold-500/45 font-mono text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                <p id="phoneVerifyForgotPinHelp" style="font-size: 11.5px; color: #a1a1aa; margin-top: 8px;" class="text-center leading-relaxed">
+                    ភ្លេចលេខ PIN? ឆាតមកកាន់ <a href="https://t.me/+855962213223" target="_blank" rel="noopener noreferrer" style="color: #d4af37; text-decoration: underline; font-weight: 600;">Telegram</a> ឬ <a href="https://m.me/kponline.tech" target="_blank" rel="noopener noreferrer" style="color: #d4af37; text-decoration: underline; font-weight: 600;">Facebook</a> ហាងដើម្បី Reset
+                </p>
                 <p id="phoneVerifyErrorText" class="hidden text-[11px] font-bold text-rose-400 text-center"></p>
                 <div class="grid grid-cols-2 gap-2 pt-1">
                     <button type="button" id="phoneVerifyCancelBtn" onclick="cancelPendingPhoneVerification()"
@@ -2530,6 +2533,11 @@
                     <button type="button" id="adminModalSetOrResetPinBtn" onclick="adminManageCustomerPin(this.dataset.phone || '', this.dataset.name || '')"
                             class="hidden px-2.5 py-1 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-amber-300 text-xs font-extrabold transition">
                         🔑 កំណត់ / Reset PIN
+                    </button>
+                    <button type="button" id="adminModalQuickResetPinBtn" onclick="adminQuickResetCustomerPin(this.dataset.phone || '', this.dataset.name || '')"
+                            title="Reset PIN ទៅជា 0000"
+                            class="hidden px-2.5 py-1 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/45 text-rose-300 text-xs font-extrabold transition">
+                        🔑 Reset PIN
                     </button>
                 </div>
                 <button type="button" onclick="closeCustomerHistoryModal()" class="w-8 h-8 rounded-full bg-surface hover:bg-zinc-700 flex items-center justify-center text-zinc-300">
@@ -15319,6 +15327,12 @@
                 managePinBtn.dataset.name = String(name || '');
                 managePinBtn.dataset.hasPin = '0';
                 managePinBtn.classList.toggle('hidden', !(state.adminAuthenticated && pDigits.length >= 8));
+                const quickResetBtn = document.getElementById('adminModalQuickResetPinBtn');
+                if (quickResetBtn) {
+                    quickResetBtn.dataset.phone = String(phone || '');
+                    quickResetBtn.dataset.name = String(name || '');
+                    quickResetBtn.classList.toggle('hidden', !(state.adminAuthenticated && pDigits.length >= 8));
+                }
                 if (state.adminAuthenticated && pDigits.length >= 8) {
                     managePinBtn.textContent = '🔑 កំណត់ PIN';
                     fetchCustomerPinRecord(pDigits).then((pinRec) => {
@@ -18232,6 +18246,51 @@
                 return { ok: true, orders: syncedOrders };
             } catch (err) {
                 return { ok: false, error: err?.message || String(err) };
+            }
+        }
+
+        async function adminQuickResetCustomerPin(rawPhone, customerName = '') {
+            if (!state.adminAuthenticated) {
+                showToast('សម្រាប់តែ Owner / Admin ប៉ុណ្ណោះ');
+                return;
+            }
+            const customerPhone = normalizeCustomerPhoneDigits(rawPhone);
+            if (customerPhone.length < 8) {
+                showToast('លេខទូរស័ព្ទមិនត្រឹមត្រូវ');
+                return;
+            }
+            const label = customerName ? `${customerName} (${rawPhone})` : rawPhone;
+            if (!window.confirm(`តើអ្នកពិតជាចង់ Reset PIN របស់ ${label} ទៅជា 0000 មែនទេ?\n(ប្រវត្តិទិញ និងពិន្ទុ VIP ទាំងអស់នឹងត្រូវបានរក្សាទុកដដែល)`)) {
+                return;
+            }
+            initSupabaseClient();
+            if (!supabaseClient) {
+                showToast('មិនអាចភ្ជាប់ទៅ Supabase បានទេ');
+                return;
+            }
+            const btn = document.getElementById('adminModalQuickResetPinBtn');
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            }
+            try {
+                const { error } = await supabaseClient.rpc('admin_reset_customer_pin', {
+                    p_phone: customerPhone,
+                    p_temp_pin: '0000'
+                });
+                if (error) {
+                    showToast(`មិនអាច Reset PIN បានទេ៖ ${error.message || 'Error'}`);
+                    return;
+                }
+                showToast('✅ បាន Reset PIN ទៅជា 0000 រួចរាល់ — សូមប្រាប់ភ្ញៀវឱ្យវាយ 0000 រួចចុច Change PIN ដើម្បីដាក់លេខថ្មី', 6000);
+            } catch (err) {
+                showToast(`មិនអាច Reset PIN បានទេ៖ ${err?.message || 'Error'}`);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                }
             }
         }
 
