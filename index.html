@@ -580,7 +580,7 @@
             border-radius: 16px;
             padding: 6px;
             box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
-            z-index: 9999;
+            z-index: 50;
         }
         #view-me .aba-profile-dropdown-item {
             width: 100%;
@@ -1349,45 +1349,40 @@
         <!-- ME / ORDER HISTORY VIEW -->
         <section id="view-me" class="hidden space-y-4">
             <!-- Tier 1: ABA-Style User Profile Header on Dark Background (Guest & Logged-In) -->
-            <div style="background: #0f0e0d; position: relative; z-index: 9999;" class="rounded-2xl px-1 py-1.5">
+            <div style="background: #0f0e0d; position: relative; z-index: 50;" class="rounded-2xl px-1 py-1.5">
                 <div id="meProfileHeaderRow" class="flex items-center justify-between gap-3">
-                    <div id="meProfileAvatarMenuWrap" onclick="toggleMeProfileDropdown(event)" style="cursor: pointer; position: relative; z-index: 9999;" class="flex items-center gap-3 min-w-0 flex-1 select-none" role="button" tabindex="0" aria-label="Profile menu">
+                    <div id="meProfileAvatarMenuWrap" onclick="toggleMeProfileDropdown(event)" style="cursor: pointer; position: relative; z-index: 50;" class="flex items-center gap-3 min-w-0 flex-1 select-none" role="button" tabindex="0" aria-label="Profile menu">
                         <div id="meProfileAvatarBtn" class="aba-profile-avatar-btn shrink-0">
                             <img id="meProfileAvatarImg" src="" alt="Profile" class="hidden w-full h-full rounded-full object-cover">
                             <span id="meProfileAvatarFallback" class="text-[#f5d896] text-base font-extrabold flex items-center justify-center"><i class="fa-solid fa-user"></i></span>
                             <span class="aba-avatar-cam-badge"><i class="fa-solid fa-camera"></i></span>
                         </div>
                         <div class="min-w-0">
-                            <div class="flex items-center gap-1.5 min-w-0">
+                            <div class="flex items-center min-w-0">
                                 <p id="meProfileCustomerName" class="text-[15px] font-extrabold text-white truncate leading-tight">អតិថិជន</p>
-                                <button type="button" onclick="event.stopPropagation(); editMeProfileDisplayName();" title="ប្តូរឈ្មោះ" class="text-[11px] opacity-75 hover:opacity-100 transition shrink-0">✏️</button>
                             </div>
                             <p id="meProfileCustomerPhone" style="color: #a1a1aa;" class="hidden text-xs font-mono mt-0.5 truncate"></p>
                         </div>
                         <input type="file" id="meProfileAvatarFileInput" accept="image/*" class="hidden" onclick="event.stopPropagation();" onchange="handleMeProfileAvatarChange(event)">
-                        <div id="meProfileDropdownMenu" onclick="event.stopPropagation();" style="z-index: 9999;" class="hidden aba-profile-dropdown">
+                        <div id="meProfileDropdownMenu" onclick="event.stopPropagation();" style="z-index: 50;" class="hidden aba-profile-dropdown">
                             <button type="button" onclick="triggerMeProfileAvatarUpload()" class="aba-profile-dropdown-item">
-                                <span>📷</span><span>ប្តូររូប Profile</span>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d4af37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg><span>ប្តូររូប Profile</span>
                             </button>
                             <button type="button" onclick="closeMeProfileDropdown(); editMeProfileDisplayName();" class="aba-profile-dropdown-item">
-                                <span>✏️</span><span>ប្តូរឈ្មោះ</span>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d4af37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>ប្តូរឈ្មោះ</span>
                             </button>
                             <button type="button" onclick="closeMeProfileDropdown(); openCustomerHistorySyncModal();" class="aba-profile-dropdown-item">
-                                <span>🔄</span><span>ទាញប្រវត្តិ</span>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d4af37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg><span>ទាញប្រវត្តិ</span>
                             </button>
                             <button type="button" id="menuChangePinRow" onclick="closeMeProfileDropdown(); openCreateOrChangePinModal();" style="display: none;" class="hidden aba-profile-dropdown-item">
-                                <span>🔑</span><span>ប្តូរកូដ PIN</span>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d4af37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg><span>ប្តូរកូដ PIN</span>
                             </button>
                             <div id="menuLogoutDivider" class="hidden" style="display: none; height: 1px; background: rgba(212, 175, 55, 0.2); margin: 4px 8px;"></div>
                             <button type="button" id="menuLogoutRow" onclick="closeMeProfileDropdown(); logoutCustomerHistorySession();" style="display: none;" class="hidden aba-profile-dropdown-item aba-logout-item">
-                                <span>🚪</span><span>ចាកចេញ</span>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>ចាកចេញ</span>
                             </button>
                         </div>
                     </div>
-                    <button type="button" id="customerHistoryOpenSyncModalBtn" onclick="openCustomerHistorySyncModal()"
-                            class="aba-dark-pill whitespace-nowrap shrink-0">
-                        🔄 ទាញប្រវត្តិ
-                    </button>
                 </div>
                 <p id="customerHistorySubtitle" class="hidden"></p>
                 <button type="button" id="customerHistoryChangePinBtn" onclick="openCreateOrChangePinModal()" class="hidden">🔑 Change PIN</button>
@@ -2860,7 +2855,7 @@
 
     <!-- COMPACT LOGOUT WARNING MODAL (WHEN GUEST HAS NO PIN) -->
     <!-- COMPACT AURA CLUB VIP INFO POPUP -->
-    <div id="vipClubInfoModal" onclick="if(event.target === this) closeVipClubInfoModal()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="vipClubInfoModal" onclick="if(event.target === this) closeVipClubInfoModal()" style="position: fixed; inset: 0; z-index: 10000; display: none; align-items: center; justify-content: center; padding: 16px;" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
         <div style="max-width: 340px; width: 100%; background: #141210; border: 1px solid rgba(212, 175, 55, 0.55); border-radius: 22px;" class="p-5 space-y-3.5 shadow-2xl shadow-gold-500/15">
             <div class="flex items-start justify-between gap-2 border-b border-zinc-800 pb-2.5">
                 <h3 id="vipClubInfoGreeting" class="text-sm font-extrabold text-[#f5d896] leading-snug">👑 ស្វាគមន៍មកកាន់ AURA CLUB VIP!</h3>
@@ -11591,10 +11586,12 @@
                 pinNoteEl.classList.toggle('hidden', hasVerifiedLoggedInPin);
             }
             modal.classList.remove('hidden');
+            modal.style.display = 'flex';
         }
 
         function closeVipClubInfoModal() {
-            document.getElementById('vipClubInfoModal')?.classList.add('hidden');
+            const m = document.getElementById('vipClubInfoModal');
+            if (m) { m.classList.add('hidden'); m.style.display = 'none'; }
         }
 
         async function handleVipRewardsClick(ev) {
