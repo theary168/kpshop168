@@ -752,6 +752,48 @@
             border-color: #e6c98a !important;
             box-shadow: 0 0 0 1px rgba(230, 201, 138, 0.25), 0 6px 14px rgba(0, 0, 0, 0.35) !important;
         }
+        .admin-acc-card {
+            border-radius: 14px;
+            background: #1b1916;
+            border: 1px solid rgba(212, 175, 55, 0.25);
+            overflow: hidden;
+        }
+        .admin-acc-header {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 13px 15px;
+            background: transparent;
+            color: #f5d896;
+            font-size: 13px;
+            font-weight: 800;
+            text-align: left;
+            cursor: pointer;
+            transition: background 0.14s ease;
+        }
+        .admin-acc-header:hover {
+            background: rgba(212, 175, 55, 0.08);
+        }
+        .admin-acc-chevron {
+            transition: transform 0.2s ease;
+            color: #d4af37;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+        .admin-acc-card.is-open > .admin-acc-header .admin-acc-chevron {
+            transform: rotate(180deg);
+        }
+        .admin-acc-body {
+            display: none;
+            padding: 0 14px 14px 14px;
+            border-top: 1px solid rgba(212, 175, 55, 0.14);
+        }
+        .admin-acc-card.is-open > .admin-acc-body {
+            display: block;
+            padding-top: 14px;
+        }
     </style>
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-SES3BK28WC"></script>
@@ -905,6 +947,9 @@
                     <span>📖 របៀបបញ្ជាទិញ</span>
                 </button>
             </div>
+
+            <!-- 4-Pill Horizontal Swipeable Quick-Action Bar -->
+            <div id="homeQuickActionBar" class="hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
 
             <!-- Trust & Guarantee Bar -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
@@ -1068,6 +1113,18 @@
                 <i class="fa-solid fa-box-open text-4xl text-zinc-600 mb-3"></i>
                 <p class="text-zinc-300 font-bold">រកមិនឃើញទំនិញដែលលោកអ្នកស្វែងរកទេ</p>
                 <p class="text-xs text-zinc-500 mt-1">សូមសាកល្បងស្វែងរកពាក្យផ្សេង ឬជ្រើសរើសប្រភេទទំនិញផ្សេង។</p>
+            </div>
+
+            <!-- Aura in Your Space (Customer Real Photos) -->
+            <div id="homeAuraInSpaceSection" class="hidden rounded-3xl bg-[#11100e] border border-gold-500/25 p-4 sm:p-5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <h2 class="text-sm sm:text-base font-extrabold text-[#f5d896] truncate">✨ កន្លែងពិតរបស់អតិថិជន</h2>
+                        <span class="hidden sm:inline text-[11px] font-semibold text-zinc-400">Aura in Your Space</span>
+                    </div>
+                    <span class="text-[10.5px] font-bold text-gold-300/80 whitespace-nowrap">រូបភាពពិត</span>
+                </div>
+                <div id="homeAuraInSpaceRow" class="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
             </div>
 
             <!-- Mini Footer & FAQ -->
@@ -1682,9 +1739,11 @@
             <div id="adminSectionReviews" class="hidden space-y-4"></div>
             <div id="adminSectionStockLogs" class="hidden space-y-4"></div>
             <div id="adminSectionProfitLoss" class="hidden space-y-4"></div>
-            <div id="adminSectionBanner" class="hidden rounded-3xl bg-charcoal border border-zinc-800 p-5 sm:p-6 space-y-5">
+            <div id="adminSectionBanner" class="hidden rounded-3xl bg-charcoal border border-zinc-800 p-3.5 sm:p-5 space-y-2.5">
                 <!-- Store Icon Image Upload / URL & Save Image -->
-                <div class="p-4 rounded-2xl bg-surface/80 border border-gold-500/25 space-y-3">
+                <div class="admin-acc-card">
+                    <button type="button" onclick="toggleAdminAccordion(this)" class="admin-acc-header"><span>👑 Logo &amp; រូប Icon ហាង</span><i class="fa-solid fa-chevron-down admin-acc-chevron"></i></button>
+                    <div class="admin-acc-body space-y-3">
                     <h4 class="text-sm font-extrabold text-gold-300">
                         <i class="fa-solid fa-crown mr-1.5"></i> រូប Icon ហាង (Header &amp; Browser Tab Icon)
                     </h4>
@@ -1717,7 +1776,11 @@
                     </div>
                 </div>
 
+                </div>
                 <!-- Me Card Watermark Control (Owner Only) -->
+                <div class="admin-acc-card">
+                    <button type="button" onclick="toggleAdminAccordion(this)" class="admin-acc-header"><span>🏛️ Watermark កាតគណនី (Me Card)</span><i class="fa-solid fa-chevron-down admin-acc-chevron"></i></button>
+                    <div class="admin-acc-body space-y-3">
                 <div class="p-4 rounded-2xl bg-surface/80 border border-gold-500/25 space-y-3">
                     <div class="flex items-center justify-between gap-2 flex-wrap">
                         <h4 class="text-sm font-extrabold text-gold-300">
@@ -1768,7 +1831,86 @@
                     </div>
                 </div>
 
+                </div>
+                <!-- Home Sections Manager (Owner Only Store Settings) -->
+                <div class="admin-acc-card">
+                    <button type="button" onclick="toggleAdminAccordion(this)" class="admin-acc-header"><span>🏠 គ្រប់គ្រងទំព័រមុខ (Home Sections)</span><i class="fa-solid fa-chevron-down admin-acc-chevron"></i></button>
+                    <div class="admin-acc-body space-y-3">
+                <div id="adminHomeSectionsCard" class="p-4 rounded-2xl bg-surface/80 border border-gold-500/30 space-y-4">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <h4 class="text-sm font-extrabold text-gold-300">🏠 គ្រប់គ្រងទំព័រមុខ (Home Sections)</h4>
+                        <span class="text-[11px] text-zinc-400">Sync ទៅទំព័រមុខផ្ទាល់ (Supabase)</span>
+                    </div>
+
+                    <!-- Quick-Action Pills Control -->
+                    <div class="p-3 rounded-xl bg-charcoal/90 border border-zinc-800 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold text-white">⚡ របារ Quick-Action Pills (4 ប៊ូតុង)</span>
+                            <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-gold-300 cursor-pointer">
+                                <input type="checkbox" id="adminQaEnabledToggle" checked class="rounded border-gold-500/50 bg-surface text-gold-500">
+                                <span>បង្ហាញលើទំព័រមុខ</span>
+                            </label>
+                        </div>
+                        <div id="adminQaPillsEditor" class="space-y-2"></div>
+                    </div>
+
+                    <!-- Aura in Your Space Control -->
+                    <div class="p-3 rounded-xl bg-charcoal/90 border border-zinc-800 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold text-white">✨ កន្លែងពិតរបស់អតិថិជន (Aura in Your Space)</span>
+                            <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-gold-300 cursor-pointer">
+                                <input type="checkbox" id="adminSpaceEnabledToggle" checked class="rounded border-gold-500/50 bg-surface text-gold-500">
+                                <span>បង្ហាញលើទំព័រមុខ</span>
+                            </label>
+                        </div>
+
+                        <!-- Add Custom Showcase Photo -->
+                        <div class="p-2.5 rounded-xl bg-surface/80 border border-gold-500/20 space-y-2">
+                            <p class="text-[11px] font-bold text-gold-300">➕ បន្ថែមរូបភាព Showcase ថ្មី</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <input type="file" id="adminShowcaseFileInput" accept="image/*" onchange="handleAdminShowcaseFileUpload(event)"
+                                       class="w-full text-[11px] text-zinc-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-gold-500/20 file:text-gold-300 file:font-bold">
+                                <input type="text" id="adminShowcaseUrlInput" placeholder="ឬបញ្ចូល URL រូបភាព..."
+                                       class="w-full px-2.5 py-1.5 rounded-lg bg-charcoal border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <input type="text" id="adminShowcaseQuoteInput" placeholder="ពាក្យសរសើរខ្លី (1 line quote)"
+                                       class="w-full px-2.5 py-1.5 rounded-lg bg-charcoal border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                                <select id="adminShowcaseProductSelect"
+                                        class="w-full px-2.5 py-1.5 rounded-lg bg-charcoal border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                                    <option value="">-- ភ្ជាប់ទំនិញ (ស្រេចចិត្ត) --</option>
+                                </select>
+                            </div>
+                            <button type="button" onclick="addAdminCustomShowcaseItem()"
+                                    class="px-3 py-1.5 rounded-lg bg-gold-500/20 hover:bg-gold-500/30 border border-gold-400/45 text-gold-300 text-[11px] font-extrabold transition">
+                                ➕ បន្ថែមរូប Showcase
+                            </button>
+                        </div>
+
+                        <!-- Custom Showcase List -->
+                        <div class="space-y-1.5">
+                            <p class="text-[11px] font-bold text-zinc-300">រូបភាព Showcase ដែលបានបន្ថែម៖</p>
+                            <div id="adminCustomShowcaseList" class="space-y-1.5 max-h-40 overflow-y-auto pr-1"></div>
+                        </div>
+
+                        <!-- Approved Photo Reviews Show/Hide List -->
+                        <div class="space-y-1.5 pt-1 border-t border-zinc-800">
+                            <p class="text-[11px] font-bold text-zinc-300">Review ដែលមានរូបភាព (ចុចបិទ/បើកបង្ហាញលើទំព័រមុខ)៖</p>
+                            <div id="adminSpaceReviewsList" class="space-y-1.5 max-h-44 overflow-y-auto pr-1"></div>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="saveHomeSectionsConfigFromAdmin()"
+                            class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold transition active:scale-[0.99]">
+                        💾 រក្សាទុកការកំណត់ទំព័រមុខ
+                    </button>
+                </div>
+
+                </div>
                 <!-- Dynamic Category Manager (Store Settings) -->
+                <div class="admin-acc-card">
+                    <button type="button" onclick="toggleAdminAccordion(this)" class="admin-acc-header"><span>🏷️ គ្រប់គ្រងប្រភេទទំនិញ (Categories)</span><i class="fa-solid fa-chevron-down admin-acc-chevron"></i></button>
+                    <div class="admin-acc-body space-y-3">
                 <div class="p-4 rounded-2xl bg-surface/80 border border-gold-500/25 space-y-3">
                     <div class="flex items-center justify-between gap-2 flex-wrap">
                         <h3 class="text-sm font-extrabold text-gold-300 flex items-center gap-2">
@@ -1789,7 +1931,11 @@
                     <div id="adminStoreCatPills" class="flex flex-wrap gap-1.5"></div>
                 </div>
 
+                </div>
                 <!-- Title Sticker Manager (Store Settings) -->
+                <div class="admin-acc-card">
+                    <button type="button" onclick="toggleAdminAccordion(this)" class="admin-acc-header"><span>✨ Title Sticker Manager</span><i class="fa-solid fa-chevron-down admin-acc-chevron"></i></button>
+                    <div class="admin-acc-body space-y-3">
                 <div class="p-4 rounded-2xl bg-surface/80 border border-gold-500/25 space-y-3">
                     <div class="flex items-center justify-between gap-2 flex-wrap">
                         <h3 class="text-sm font-extrabold text-gold-300 flex items-center gap-2">
@@ -1859,7 +2005,10 @@
                     </div>
                 </div>
 
-                <h3 class="text-base font-extrabold text-gold-300">កែសម្រួលផ្ទាំងអក្សរ និងរូបភាពក្របមុខ (Hero Banner)</h3>
+                </div>
+                <div class="admin-acc-card">
+                    <button type="button" onclick="toggleAdminAccordion(this)" class="admin-acc-header"><span>🖼️ ក្របមុខ &amp; បញ្ជី Banner ផ្សព្វផ្សាយ (Hero Banner &amp; Slides)</span><i class="fa-solid fa-chevron-down admin-acc-chevron"></i></button>
+                    <div class="admin-acc-body space-y-4">
                 <form id="bannerSettingsForm" onsubmit="saveBannerSettings(event)" class="space-y-4">
                     <div>
                         <label class="block text-xs font-bold text-zinc-300 mb-1">អក្សរផ្លាកប្រូម៉ូសិន (Badge)</label>
@@ -1971,6 +2120,8 @@
                         </button>
                     </div>
                 </form>
+                    </div>
+                </div>
             </div>
         </section>
     </main>
@@ -4316,6 +4467,7 @@
 
             applyStoreIconToDOM();
         if (typeof applyMeCardWatermarkToDOM === 'function') applyMeCardWatermarkToDOM();
+        if (typeof renderHomeSections === 'function') renderHomeSections();
             applyBannerToDOM();
             prefillCustomerCheckoutForm();
             renderChatMessages();
@@ -4753,6 +4905,340 @@
             showToast('🔄 បាន Reset ទៅរូបក្លោងទ្វារអង្គរដើមរួចរាល់!');
         }
 
+        const HOME_SECTIONS_CONFIG_KEY = 'aura_home_sections_config_v1';
+        const DEFAULT_HOME_SECTIONS_CONFIG = {
+            quickActionsEnabled: true,
+            quickActions: [
+                { id: 'qa1', label: '🔥 លក់ដាច់បំផុត', actionType: 'category', target: 'all' },
+                { id: 'qa2', label: '🐉 ហុងស៊ុយ & តុបតែង', actionType: 'category', target: 'ហុងស៊ុយ' },
+                { id: 'qa3', label: '📅 Check-in (+0.2)', actionType: 'checkin', target: '' },
+                { id: 'qa4', label: '🎁 រង្វាន់ VIP', actionType: 'vip', target: '' }
+            ],
+            spaceEnabled: true,
+            hiddenReviewIds: [],
+            customShowcaseItems: []
+        };
+
+        function normalizeHomeSectionsConfig(raw) {
+            const src = (raw && typeof raw === 'object') ? raw : {};
+            const rawQa = Array.isArray(src.quickActions) ? src.quickActions : [];
+            const quickActions = DEFAULT_HOME_SECTIONS_CONFIG.quickActions.map((def, idx) => {
+                const item = (rawQa[idx] && typeof rawQa[idx] === 'object') ? rawQa[idx] : {};
+                const actionType = ['category', 'checkin', 'vip'].includes(item.actionType) ? item.actionType : def.actionType;
+                return {
+                    id: String(item.id || def.id),
+                    label: String(item.label ?? def.label).trim() || def.label,
+                    actionType,
+                    target: String(item.target ?? def.target).trim()
+                };
+            });
+            return {
+                quickActionsEnabled: src.quickActionsEnabled !== false,
+                quickActions,
+                spaceEnabled: src.spaceEnabled !== false,
+                hiddenReviewIds: Array.isArray(src.hiddenReviewIds) ? Array.from(new Set(src.hiddenReviewIds.map((x) => String(x || '')).filter(Boolean))) : [],
+                customShowcaseItems: Array.isArray(src.customShowcaseItems) ? src.customShowcaseItems.filter((x) => x && x.imageUrl).map((x) => ({
+                    id: String(x.id || ('sc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))),
+                    imageUrl: String(x.imageUrl || '').trim(),
+                    quote: String(x.quote || '').trim(),
+                    productId: String(x.productId || '').trim(),
+                    productName: String(x.productName || '').trim()
+                })) : []
+            };
+        }
+
+        function getHomeSectionsConfig() {
+            if (!state.homeSectionsConfig || typeof state.homeSectionsConfig !== 'object') {
+                try {
+                    const cached = localStorage.getItem(HOME_SECTIONS_CONFIG_KEY);
+                    state.homeSectionsConfig = cached ? normalizeHomeSectionsConfig(JSON.parse(cached)) : normalizeHomeSectionsConfig(null);
+                } catch (_) {
+                    state.homeSectionsConfig = normalizeHomeSectionsConfig(null);
+                }
+            }
+            return state.homeSectionsConfig;
+        }
+
+        function handleHomeQuickActionClick(idx) {
+            const cfg = getHomeSectionsConfig();
+            const item = cfg.quickActions[idx];
+            if (!item) return;
+            if (item.actionType === 'checkin') {
+                if (typeof switchTab === 'function') switchTab('me');
+                setTimeout(() => {
+                    const btn = document.getElementById('dailyCheckinClaimBtn');
+                    if (btn) btn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    if (typeof performDailyCheckin === 'function' && !state.dailyCheckedInToday) {
+                        performDailyCheckin();
+                    }
+                }, 120);
+                return;
+            }
+            if (item.actionType === 'vip') {
+                if (typeof switchTab === 'function') switchTab('me');
+                setTimeout(() => {
+                    if (typeof handleVipRewardsClick === 'function') handleVipRewardsClick();
+                }, 120);
+                return;
+            }
+            const targetCat = String(item.target || 'all').trim() || 'all';
+            if (typeof selectCategory === 'function') {
+                selectCategory(targetCat);
+            }
+            const grid = document.getElementById('productGrid');
+            if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function renderHomeQuickActionBar() {
+            const bar = document.getElementById('homeQuickActionBar');
+            if (!bar) return;
+            const cfg = getHomeSectionsConfig();
+            if (!cfg.quickActionsEnabled) {
+                bar.classList.add('hidden');
+                bar.innerHTML = '';
+                return;
+            }
+            bar.classList.remove('hidden');
+            bar.innerHTML = cfg.quickActions.map((item, idx) => `
+                <button type="button"
+                        onclick="handleHomeQuickActionClick(${idx})"
+                        style="background: #181614; border: 1px solid rgba(212, 175, 55, 0.38); color: #f5d896;"
+                        class="shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-[11.5px] sm:text-xs font-extrabold transition hover:border-gold-400 active:scale-95 shadow-sm">
+                    ${escapeHtml(item.label)}
+                </button>
+            `).join('');
+        }
+
+        function renderHomeAuraInSpace() {
+            const section = document.getElementById('homeAuraInSpaceSection');
+            const row = document.getElementById('homeAuraInSpaceRow');
+            if (!section || !row) return;
+            const cfg = getHomeSectionsConfig();
+            if (!cfg.spaceEnabled) {
+                section.classList.add('hidden');
+                row.innerHTML = '';
+                return;
+            }
+            const hiddenSet = new Set(cfg.hiddenReviewIds || []);
+            const customItems = (cfg.customShowcaseItems || []).map((it) => ({
+                imageUrl: it.imageUrl,
+                quote: it.quote || 'អតិថិជនពេញចិត្ត 100%',
+                productId: it.productId || '',
+                productName: it.productName || ((Array.isArray(state.products) && state.products.find((p) => String(p.id) === String(it.productId))?.name) || '')
+            }));
+            const cloudReviews = Array.isArray(state.cloudProductReviews) ? state.cloudProductReviews : [];
+            const reviewItems = cloudReviews
+                .filter((rv) => rv && rv.approved && rv.image && !hiddenSet.has(String(rv.id)))
+                .map((rv) => ({
+                    imageUrl: rv.image,
+                    quote: String(rv.comment || '').trim() || 'គុណភាពល្អ និងដឹកជញ្ជូនរហ័ស!',
+                    productId: String(rv.productId || ''),
+                    productName: String(rv.productName || '')
+                }));
+            const combined = [...customItems, ...reviewItems].slice(0, 20);
+            if (combined.length === 0) {
+                section.classList.add('hidden');
+                row.innerHTML = '';
+                return;
+            }
+            section.classList.remove('hidden');
+            row.innerHTML = combined.map((it) => {
+                const safeProdId = escapeHtml(it.productId || '');
+                const clickAttr = it.productId ? `onclick="openProductDetail('${safeProdId}')"` : '';
+                const cursorCls = it.productId ? 'cursor-pointer hover:border-gold-400/70' : '';
+                return `
+                    <div ${clickAttr}
+                         style="width: 165px; min-width: 165px; background: #161412; border: 1px solid rgba(212, 175, 55, 0.28); border-radius: 16px;"
+                         class="overflow-hidden shrink-0 flex flex-col transition ${cursorCls}">
+                        <div class="w-full aspect-square bg-zinc-900 overflow-hidden">
+                            <img src="${escapeHtml(it.imageUrl)}" alt="Customer space" loading="lazy" class="w-full h-full object-cover">
+                        </div>
+                        <div class="p-2.5 space-y-1 flex-1 flex flex-col justify-between">
+                            <div class="space-y-1">
+                                <div class="text-[10px] tracking-wider text-[#e5c158] leading-none">★★★★★</div>
+                                <p class="text-[11px] text-zinc-200 font-medium truncate">${escapeHtml(it.quote)}</p>
+                            </div>
+                            ${it.productName ? `<p class="text-[10px] font-bold text-[#f5d896] truncate pt-0.5 border-t border-zinc-800/80">${escapeHtml(it.productName)}</p>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderHomeSections() {
+            renderHomeQuickActionBar();
+            renderHomeAuraInSpace();
+        }
+
+        function renderAdminHomeSectionsEditor() {
+            const card = document.getElementById('adminHomeSectionsCard');
+            if (!card) return;
+            const cfg = getHomeSectionsConfig();
+            const qaToggle = document.getElementById('adminQaEnabledToggle');
+            const spToggle = document.getElementById('adminSpaceEnabledToggle');
+            if (qaToggle) qaToggle.checked = Boolean(cfg.quickActionsEnabled);
+            if (spToggle) spToggle.checked = Boolean(cfg.spaceEnabled);
+
+            const cats = (typeof getAllAvailableCategories === 'function') ? getAllAvailableCategories() : [];
+            const qaEditor = document.getElementById('adminQaPillsEditor');
+            if (qaEditor) {
+                qaEditor.innerHTML = cfg.quickActions.map((item, idx) => `
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5 items-center">
+                        <span class="hidden sm:inline sm:col-span-1 text-[10px] font-bold text-gold-300 text-center">#${idx + 1}</span>
+                        <input type="text" id="adminQaLabel_${idx}" value="${escapeHtml(item.label)}" placeholder="Label"
+                               class="sm:col-span-5 px-2.5 py-1.5 rounded-lg bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                        <select id="adminQaType_${idx}"
+                                class="sm:col-span-3 px-2 py-1.5 rounded-lg bg-surface border border-zinc-700 text-[11px] text-white focus:outline-none focus:border-gold-400">
+                            <option value="category" ${item.actionType === 'category' ? 'selected' : ''}>Category filter</option>
+                            <option value="checkin" ${item.actionType === 'checkin' ? 'selected' : ''}>Check-in</option>
+                            <option value="vip" ${item.actionType === 'vip' ? 'selected' : ''}>VIP Rewards</option>
+                        </select>
+                        <input type="text" id="adminQaTarget_${idx}" value="${escapeHtml(item.target)}" list="adminQaCatList" placeholder="all / ប្រភេទ"
+                               class="sm:col-span-3 px-2.5 py-1.5 rounded-lg bg-surface border border-zinc-700 text-[11px] text-zinc-200 focus:outline-none focus:border-gold-400">
+                    </div>
+                `).join('') + `<datalist id="adminQaCatList"><option value="all"></option>${cats.map((c) => `<option value="${escapeHtml(c)}"></option>`).join('')}</datalist>`;
+            }
+
+            const prodSelect = document.getElementById('adminShowcaseProductSelect');
+            if (prodSelect) {
+                const prods = Array.isArray(state.products) ? state.products : [];
+                const prev = prodSelect.value;
+                prodSelect.innerHTML = `<option value="">-- ភ្ជាប់ទំនិញ (ស្រេចចិត្ត) --</option>` +
+                    prods.map((p) => `<option value="${escapeHtml(String(p.id))}">${escapeHtml(p.name || 'Product')}</option>`).join('');
+                if (prev) prodSelect.value = prev;
+            }
+
+            const customListEl = document.getElementById('adminCustomShowcaseList');
+            if (customListEl) {
+                const items = cfg.customShowcaseItems || [];
+                if (items.length === 0) {
+                    customListEl.innerHTML = `<p class="text-[11px] text-zinc-500">មិនទាន់មានរូបភាព Showcase បន្ថែមនៅឡើយទេ។</p>`;
+                } else {
+                    customListEl.innerHTML = items.map((it) => `
+                        <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-surface/80 border border-zinc-800">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <img src="${escapeHtml(it.imageUrl)}" alt="" class="w-9 h-9 rounded-lg object-cover shrink-0 border border-gold-500/30">
+                                <div class="min-w-0">
+                                    <p class="text-[11px] text-white font-semibold truncate">${escapeHtml(it.quote || 'No quote')}</p>
+                                    <p class="text-[10px] text-gold-300 truncate">${escapeHtml(it.productName || 'General showcase')}</p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="removeAdminCustomShowcaseItem('${escapeHtml(it.id)}')" class="px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[10px] font-bold shrink-0">លុប</button>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            const rvListEl = document.getElementById('adminSpaceReviewsList');
+            if (rvListEl) {
+                const hiddenSet = new Set(cfg.hiddenReviewIds || []);
+                const photoRvs = (Array.isArray(state.cloudProductReviews) ? state.cloudProductReviews : []).filter((r) => r && r.approved && r.image);
+                if (photoRvs.length === 0) {
+                    rvListEl.innerHTML = `<p class="text-[11px] text-zinc-500">មិនទាន់មាន Review អនុម័តដែលមានរូបភាពទេ។</p>`;
+                } else {
+                    rvListEl.innerHTML = photoRvs.map((rv) => {
+                        const isHidden = hiddenSet.has(String(rv.id));
+                        return `
+                            <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-surface/80 border border-zinc-800">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <img src="${escapeHtml(rv.image)}" alt="" class="w-9 h-9 rounded-lg object-cover shrink-0">
+                                    <div class="min-w-0">
+                                        <p class="text-[11px] text-white truncate">${escapeHtml(rv.comment || rv.author || 'Photo Review')}</p>
+                                        <p class="text-[10px] text-zinc-400 truncate">${escapeHtml(rv.productName || '')}</p>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="toggleAdminSpaceReviewHidden('${escapeHtml(String(rv.id))}')"
+                                        class="px-2 py-1 rounded text-[10px] font-bold shrink-0 ${isHidden ? 'bg-zinc-700 text-zinc-300' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/35'}">
+                                    ${isHidden ? 'កំពុងលាក់' : 'កំពុងបង្ហាញ'}
+                                </button>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+        }
+
+        async function handleAdminShowcaseFileUpload(ev) {
+            const file = ev && ev.target && ev.target.files && ev.target.files[0];
+            if (!file) return;
+            showToast('⏳ កំពុង Upload រូបភាព Showcase...');
+            try {
+                const uploadedUrl = await uploadImageToSupabase(file, 'reviews');
+                if (uploadedUrl && /^https?:\/\//i.test(uploadedUrl)) {
+                    const urlInput = document.getElementById('adminShowcaseUrlInput');
+                    if (urlInput) urlInput.value = uploadedUrl;
+                    showToast('✅ Upload ទៅ Cloudflare R2 ជោគជ័យ!');
+                } else {
+                    showToast('⚠️ មិនអាច Upload ទៅ Cloudflare R2 បានទេ សូមព្យាយាមម្តងទៀត');
+                }
+            } catch (_) {
+                showToast('មានបញ្ហាក្នុងការ Upload រូបភាព');
+            }
+            ev.target.value = '';
+        }
+
+        function addAdminCustomShowcaseItem() {
+            const urlInput = document.getElementById('adminShowcaseUrlInput');
+            const quoteInput = document.getElementById('adminShowcaseQuoteInput');
+            const prodSelect = document.getElementById('adminShowcaseProductSelect');
+            const imageUrl = String(urlInput?.value || '').trim();
+            if (!imageUrl) {
+                showToast('សូម Upload ឬបញ្ចូល URL រូបភាពជាមុនសិន');
+                return;
+            }
+            const productId = String(prodSelect?.value || '').trim();
+            const matchedProd = productId && Array.isArray(state.products) ? state.products.find((p) => String(p.id) === productId) : null;
+            const cfg = getHomeSectionsConfig();
+            cfg.customShowcaseItems.unshift({
+                id: 'sc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                imageUrl,
+                quote: String(quoteInput?.value || '').trim(),
+                productId,
+                productName: matchedProd ? String(matchedProd.name || '') : ''
+            });
+            if (urlInput) urlInput.value = '';
+            if (quoteInput) quoteInput.value = '';
+            if (prodSelect) prodSelect.value = '';
+            renderAdminHomeSectionsEditor();
+            renderHomeAuraInSpace();
+            showToast('✅ បានបន្ថែម! សូមចុច "រក្សាទុកការកំណត់ទំព័រមុខ" ដើម្បី Sync ទៅ Cloud។');
+        }
+
+        function removeAdminCustomShowcaseItem(id) {
+            const cfg = getHomeSectionsConfig();
+            cfg.customShowcaseItems = (cfg.customShowcaseItems || []).filter((it) => String(it.id) !== String(id));
+            renderAdminHomeSectionsEditor();
+            renderHomeAuraInSpace();
+        }
+
+        function toggleAdminSpaceReviewHidden(reviewId) {
+            const cfg = getHomeSectionsConfig();
+            const list = Array.isArray(cfg.hiddenReviewIds) ? cfg.hiddenReviewIds : [];
+            const rid = String(reviewId);
+            cfg.hiddenReviewIds = list.includes(rid) ? list.filter((x) => x !== rid) : [...list, rid];
+            renderAdminHomeSectionsEditor();
+            renderHomeAuraInSpace();
+        }
+
+        async function saveHomeSectionsConfigFromAdmin() {
+            const cfg = getHomeSectionsConfig();
+            const qaToggle = document.getElementById('adminQaEnabledToggle');
+            const spToggle = document.getElementById('adminSpaceEnabledToggle');
+            cfg.quickActionsEnabled = qaToggle ? Boolean(qaToggle.checked) : true;
+            cfg.spaceEnabled = spToggle ? Boolean(spToggle.checked) : true;
+            cfg.quickActions = cfg.quickActions.map((item, idx) => ({
+                ...item,
+                label: String(document.getElementById(`adminQaLabel_${idx}`)?.value || item.label).trim() || item.label,
+                actionType: String(document.getElementById(`adminQaType_${idx}`)?.value || item.actionType),
+                target: String(document.getElementById(`adminQaTarget_${idx}`)?.value || '').trim()
+            }));
+            state.homeSectionsConfig = normalizeHomeSectionsConfig(cfg);
+            try { localStorage.setItem(HOME_SECTIONS_CONFIG_KEY, JSON.stringify(state.homeSectionsConfig)); } catch (_) {}
+            renderHomeSections();
+            await persistStoreBrandingCloud();
+            showToast('✅ បានរក្សាទុក និង Sync ការកំណត់ទំព័រមុខរួចរាល់!');
+        }
+
         async function persistStoreBrandingCloud() {
             if (!supabaseClient) return;
             try {
@@ -4772,7 +5258,8 @@
                         vipWheelRewards: getVipWheelRewards(),
                         branches: getActiveBranches(),
                         meCardWatermarkUrl: String(state.meCardWatermarkUrl || '').trim(),
-                        meCardWatermarkOpacity: Number.isFinite(Number(state.meCardWatermarkOpacity)) ? Math.max(5, Math.min(30, Number(state.meCardWatermarkOpacity))) : 14
+                        meCardWatermarkOpacity: Number.isFinite(Number(state.meCardWatermarkOpacity)) ? Math.max(5, Math.min(30, Number(state.meCardWatermarkOpacity))) : 14,
+                        homeSectionsConfig: getHomeSectionsConfig()
                     }),
                     image_url: state.storeIcon || DEFAULT_STORE_ICON
                 };
@@ -5225,6 +5712,12 @@
                                             try { localStorage.setItem(ME_CARD_WATERMARK_STORAGE_KEY, JSON.stringify({ url: nextWmUrl, opacity: nextWmOp })); } catch (_) {}
                                             applyMeCardWatermarkToDOM();
                                         }
+                                    }
+                                    if (cfg.homeSectionsConfig && typeof cfg.homeSectionsConfig === 'object') {
+                                        state.homeSectionsConfig = normalizeHomeSectionsConfig(cfg.homeSectionsConfig);
+                                        try { localStorage.setItem(HOME_SECTIONS_CONFIG_KEY, JSON.stringify(state.homeSectionsConfig)); } catch (_) {}
+                                        renderHomeSections();
+                                        if (state.activeTab === 'admin') renderAdminHomeSectionsEditor();
                                     }
                                     if (cfg.banner && typeof cfg.banner === 'object') {
                                         const nextBanner = { ...DEFAULT_BANNER, ...cfg.banner };
@@ -7349,6 +7842,8 @@
                 if (state.detailProductId) {
                     renderDetailReviewsSection(state.detailProductId);
                 }
+                if (typeof renderHomeAuraInSpace === 'function') renderHomeAuraInSpace();
+                if (state.activeTab === 'admin' && typeof renderAdminHomeSectionsEditor === 'function') renderAdminHomeSectionsEditor();
                 if (state.activeTab === 'admin' && state.adminTab === 'reviews') {
                     renderAdminReviewsSection(false);
                 }
@@ -12770,6 +13265,7 @@
                 syncChatMessagesFromCloud(true);
             }
             if (tab === 'banner') {
+                if (typeof renderAdminHomeSectionsEditor === 'function') renderAdminHomeSectionsEditor();
                 populateBannerForm();
                 if (typeof renderAdminVipWheelRewardsList === 'function') {
                     renderAdminVipWheelRewardsList();
@@ -17489,6 +17985,12 @@
 
         let adminBannerRightSlides = [];
 
+        function toggleAdminAccordion(btnEl) {
+            const card = btnEl && btnEl.closest ? btnEl.closest('.admin-acc-card') : null;
+            if (!card) return;
+            card.classList.toggle('is-open');
+        }
+
         function renderAdminBannerRightSlidesList() {
             const listEl = document.getElementById('adminBannerRightSlidesList');
             if (!listEl) return;
@@ -17506,29 +18008,37 @@
                         const sel = String(p.id) === selectedId ? ' selected' : '';
                         return `<option value="${escapeAttr(p.id)}"${sel}>${escapeHtml(label)}</option>`;
                     })).join('');
+                const isExpR = window._expandedRightSlideIdx === idx;
+                const linkedProdR = products.find((p) => String(p.id) === selectedId);
+                const badgeR = isBannerSlideVideoUrl(imgUrl, slide.mediaType) ? 'វីដេអូ' : 'រូបភាព';
                 return `
-                    <div class="p-3 rounded-xl bg-charcoal border border-zinc-800 space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2">
+                    <div class="rounded-xl bg-charcoal border border-zinc-800 overflow-hidden">
+                        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5" style="min-height: 56px;">
+                            <div class="flex items-center gap-2.5 min-w-0">
                                 ${isBannerSlideVideoUrl(imgUrl, slide.mediaType)
-                                    ? `<video id="adminBannerSlideThumb_${idx}" src="${escapeAttr(imgUrl)}" muted loop playsinline class="w-10 h-10 rounded-lg object-cover border border-gold-500/40 bg-surface shrink-0"></video>`
+                                    ? `<video id="adminBannerSlideThumb_${idx}" src="${escapeAttr(imgUrl)}" muted loop playsinline style="width: 44px; height: 44px;" class="rounded-lg object-cover border border-gold-500/40 bg-surface shrink-0"></video>`
                                     : `<img id="adminBannerSlideThumb_${idx}"
                                          src="${imgUrl ? escapeAttr(imgUrl) : 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Crect width=%2740%27 height=%2740%27 fill=%27%2318181b%27/%3E%3C/svg%3E'}"
                                          alt="Slide ${idx + 1}"
-                                         class="w-10 h-10 rounded-lg object-cover border border-zinc-700 bg-surface shrink-0">`
+                                         style="width: 44px; height: 44px;"
+                                         class="rounded-lg object-cover border border-zinc-700 bg-surface shrink-0">`
                                 }
-                                <span class="text-xs font-extrabold text-gold-300">Slide #${idx + 1}</span>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-xs font-extrabold text-gold-300 truncate">Slide #${idx + 1}</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-gold-500/15 text-[9.5px] font-bold text-gold-300 shrink-0">${badgeR}</span>
+                                    </div>
+                                    <p class="text-[10.5px] text-zinc-400 truncate">${escapeHtml(linkedProdR ? linkedProdR.name : (imgUrl ? 'មិនទាន់ភ្ជាប់ទំនិញ' : 'មិនទាន់មានរូបភាព'))}</p>
+                                </div>
                             </div>
-                            <div class="flex items-center gap-1">
-                                <button type="button" onclick="moveAdminBannerRightSlide(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}
-                                        class="w-7 h-7 rounded-lg bg-surface hover:bg-zinc-700 disabled:opacity-35 text-zinc-300 text-xs font-bold">↑</button>
-                                <button type="button" onclick="moveAdminBannerRightSlide(${idx}, 1)" ${idx === adminBannerRightSlides.length - 1 ? 'disabled' : ''}
-                                        class="w-7 h-7 rounded-lg bg-surface hover:bg-zinc-700 disabled:opacity-35 text-zinc-300 text-xs font-bold">↓</button>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="window._expandedRightSlideIdx = (${isExpR ? -1 : idx}); renderAdminBannerRightSlidesList();"
+                                        class="px-2 py-1 rounded-lg bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/35 text-gold-300 text-[10.5px] font-bold">✏️ កែ</button>
                                 <button type="button" onclick="removeAdminBannerRightSlide(${idx})"
-                                        class="w-7 h-7 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-xs font-extrabold">✕</button>
+                                        class="w-7 h-7 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-xs font-extrabold">🗑️</button>
                             </div>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="${isExpR ? '' : 'hidden '}px-2.5 pb-2.5 pt-2 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <div class="space-y-1.5">
                                 <label class="block text-[11px] font-bold text-zinc-300">រូបភាព ឬ វីដេអូ .mp4 (R2 Upload / Link)</label>
                                 <div class="flex items-center gap-2">
@@ -18804,29 +19314,37 @@
                         const sel = String(p.id) === selectedId ? ' selected' : '';
                         return `<option value="${escapeAttr(p.id)}"${sel}>${escapeHtml(label)}</option>`;
                     })).join('');
+                const isExpL = window._expandedLeftSlideIdx === idx;
+                const linkedProdL = products.find((p) => String(p.id) === selectedId);
+                const badgeL = isBannerSlideVideoUrl(imgUrl, slide.mediaType) ? 'វីដេអូ' : 'រូបភាព';
                 return `
-                    <div class="p-3 rounded-xl bg-charcoal border border-zinc-800 space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2">
+                    <div class="rounded-xl bg-charcoal border border-zinc-800 overflow-hidden">
+                        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5" style="min-height: 56px;">
+                            <div class="flex items-center gap-2.5 min-w-0">
                                 ${isBannerSlideVideoUrl(imgUrl, slide.mediaType)
-                                    ? `<video id="adminBannerLeftSlideThumb_${idx}" src="${escapeAttr(imgUrl)}" muted loop playsinline class="w-10 h-10 rounded-lg object-cover border border-gold-500/40 bg-surface shrink-0"></video>`
+                                    ? `<video id="adminBannerLeftSlideThumb_${idx}" src="${escapeAttr(imgUrl)}" muted loop playsinline style="width: 44px; height: 44px;" class="rounded-lg object-cover border border-gold-500/40 bg-surface shrink-0"></video>`
                                     : `<img id="adminBannerLeftSlideThumb_${idx}"
                                          src="${imgUrl ? escapeAttr(imgUrl) : 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Crect width=%2740%27 height=%2740%27 fill=%27%2318181b%27/%3E%3C/svg%3E'}"
                                          alt="Left Slide ${idx + 1}"
-                                         class="w-10 h-10 rounded-lg object-cover border border-zinc-700 bg-surface shrink-0">`
+                                         style="width: 44px; height: 44px;"
+                                         class="rounded-lg object-cover border border-zinc-700 bg-surface shrink-0">`
                                 }
-                                <span class="text-xs font-extrabold text-gold-300">Left Slide #${idx + 1}</span>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-xs font-extrabold text-gold-300 truncate">Slide #${idx + 1}</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-gold-500/15 text-[9.5px] font-bold text-gold-300 shrink-0">${badgeL}</span>
+                                    </div>
+                                    <p class="text-[10.5px] text-zinc-400 truncate">${escapeHtml(linkedProdL ? linkedProdL.name : (imgUrl ? 'មិនទាន់ភ្ជាប់ទំនិញ' : 'មិនទាន់មានរូបភាព'))}</p>
+                                </div>
                             </div>
-                            <div class="flex items-center gap-1">
-                                <button type="button" onclick="moveAdminBannerLeftSlide(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}
-                                        class="w-7 h-7 rounded-lg bg-surface hover:bg-zinc-700 disabled:opacity-35 text-zinc-300 text-xs font-bold">↑</button>
-                                <button type="button" onclick="moveAdminBannerLeftSlide(${idx}, 1)" ${idx === adminBannerLeftSlides.length - 1 ? 'disabled' : ''}
-                                        class="w-7 h-7 rounded-lg bg-surface hover:bg-zinc-700 disabled:opacity-35 text-zinc-300 text-xs font-bold">↓</button>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="window._expandedLeftSlideIdx = (${isExpL ? -1 : idx}); renderAdminBannerLeftSlidesList();"
+                                        class="px-2 py-1 rounded-lg bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/35 text-gold-300 text-[10.5px] font-bold">✏️ កែ</button>
                                 <button type="button" onclick="removeAdminBannerLeftSlide(${idx})"
-                                        class="w-7 h-7 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-xs font-extrabold">✕</button>
+                                        class="w-7 h-7 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-xs font-extrabold">🗑️</button>
                             </div>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="${isExpL ? '' : 'hidden '}px-2.5 pb-2.5 pt-2 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <div class="space-y-1.5">
                                 <label class="block text-[11px] font-bold text-zinc-300">រូបភាព ឬ វីដេអូ .mp4 (R2 Upload / Link)</label>
                                 <div class="flex items-center gap-2">
