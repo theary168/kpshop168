@@ -539,12 +539,12 @@
         }
         #view-me .aba-profile-avatar-btn {
             position: relative;
-            width: 52px;
-            height: 52px;
+            width: 48px;
+            height: 48px;
             border-radius: 9999px;
             background: #181614;
-            border: 2px solid #181614;
-            box-shadow: 0 0 0 1.5px rgba(245, 216, 150, 0.8), 0 6px 14px rgba(0, 0, 0, 0.3);
+            border: 2px solid #d4af37;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -580,7 +580,7 @@
             border-radius: 16px;
             padding: 6px;
             box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
-            z-index: 45;
+            z-index: 9999;
         }
         #view-me .aba-profile-dropdown-item {
             width: 100%;
@@ -1347,83 +1347,91 @@
         </section>
 
         <!-- ME / ORDER HISTORY VIEW -->
-        <section id="view-me" class="hidden space-y-6">
+        <section id="view-me" class="hidden space-y-4">
+            <!-- Tier 1: ABA-Style User Profile Header on Dark Background (Guest & Logged-In) -->
+            <div style="background: #0f0e0d; position: relative; z-index: 9999;" class="rounded-2xl px-1 py-1.5">
+                <div id="meProfileHeaderRow" class="flex items-center justify-between gap-3">
+                    <div id="meProfileAvatarMenuWrap" onclick="toggleMeProfileDropdown(event)" style="cursor: pointer; position: relative; z-index: 9999;" class="flex items-center gap-3 min-w-0 flex-1 select-none" role="button" tabindex="0" aria-label="Profile menu">
+                        <div id="meProfileAvatarBtn" class="aba-profile-avatar-btn shrink-0">
+                            <img id="meProfileAvatarImg" src="" alt="Profile" class="hidden w-full h-full rounded-full object-cover">
+                            <span id="meProfileAvatarFallback" class="text-[#f5d896] text-base font-extrabold flex items-center justify-center"><i class="fa-solid fa-user"></i></span>
+                            <span class="aba-avatar-cam-badge"><i class="fa-solid fa-camera"></i></span>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <p id="meProfileCustomerName" class="text-[15px] font-extrabold text-white truncate leading-tight">អតិថិជន</p>
+                                <button type="button" onclick="event.stopPropagation(); editMeProfileDisplayName();" title="ប្តូរឈ្មោះ" class="text-[11px] opacity-75 hover:opacity-100 transition shrink-0">✏️</button>
+                            </div>
+                            <p id="meProfileCustomerPhone" style="color: #a1a1aa;" class="hidden text-xs font-mono mt-0.5 truncate"></p>
+                        </div>
+                        <input type="file" id="meProfileAvatarFileInput" accept="image/*" class="hidden" onclick="event.stopPropagation();" onchange="handleMeProfileAvatarChange(event)">
+                        <div id="meProfileDropdownMenu" onclick="event.stopPropagation();" style="z-index: 9999;" class="hidden aba-profile-dropdown">
+                            <button type="button" onclick="triggerMeProfileAvatarUpload()" class="aba-profile-dropdown-item">
+                                <span>📷</span><span>ប្តូររូប Profile</span>
+                            </button>
+                            <button type="button" onclick="closeMeProfileDropdown(); editMeProfileDisplayName();" class="aba-profile-dropdown-item">
+                                <span>✏️</span><span>ប្តូរឈ្មោះ</span>
+                            </button>
+                            <button type="button" onclick="closeMeProfileDropdown(); openCustomerHistorySyncModal();" class="aba-profile-dropdown-item">
+                                <span>🔄</span><span>ទាញប្រវត្តិ</span>
+                            </button>
+                            <button type="button" id="menuChangePinRow" onclick="closeMeProfileDropdown(); openCreateOrChangePinModal();" style="display: none;" class="hidden aba-profile-dropdown-item">
+                                <span>🔑</span><span>ប្តូរកូដ PIN</span>
+                            </button>
+                            <div id="menuLogoutDivider" class="hidden" style="display: none; height: 1px; background: rgba(212, 175, 55, 0.2); margin: 4px 8px;"></div>
+                            <button type="button" id="menuLogoutRow" onclick="closeMeProfileDropdown(); logoutCustomerHistorySession();" style="display: none;" class="hidden aba-profile-dropdown-item aba-logout-item">
+                                <span>🚪</span><span>ចាកចេញ</span>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="button" id="customerHistoryOpenSyncModalBtn" onclick="openCustomerHistorySyncModal()"
+                            class="aba-dark-pill whitespace-nowrap shrink-0">
+                        🔄 ទាញប្រវត្តិ
+                    </button>
+                </div>
+                <p id="customerHistorySubtitle" class="hidden"></p>
+                <button type="button" id="customerHistoryChangePinBtn" onclick="openCreateOrChangePinModal()" class="hidden">🔑 Change PIN</button>
+                <button type="button" id="customerHistoryLogoutBtn" onclick="logoutCustomerHistorySession()" class="hidden">🚪 ចាកចេញ</button>
+            </div>
+
+            <!-- Tier 2: Clean "My Order" Metallic Gold Card -->
             <div class="aba-vip-gold-card p-5 sm:p-6">
                 <div class="aba-watermark-clip">
                     <img id="meVipCardWatermark" src="" alt="" aria-hidden="true">
                 </div>
                 <div class="aba-vip-gold-content flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <!-- Logged-In ABA Mobile Profile Avatar + Name/Phone + Dropdown -->
-                    <div id="meLoggedInHeader" class="hidden flex items-center gap-3.5 min-w-0">
-                        <div class="relative shrink-0" id="meProfileAvatarMenuWrap">
-                            <button type="button" id="meProfileAvatarBtn" onclick="toggleMeProfileDropdown(event)" class="aba-profile-avatar-btn" aria-label="Profile menu">
-                                <img id="meProfileAvatarImg" src="" alt="Profile" class="hidden w-full h-full rounded-full object-cover">
-                                <span id="meProfileAvatarFallback" class="text-[#f5d896] text-lg font-extrabold flex items-center justify-center"><i class="fa-solid fa-user"></i></span>
-                                <span class="aba-avatar-cam-badge"><i class="fa-solid fa-camera"></i></span>
-                            </button>
-                            <input type="file" id="meProfileAvatarFileInput" accept="image/*" class="hidden" onchange="handleMeProfileAvatarChange(event)">
-                            <div id="meProfileDropdownMenu" class="hidden aba-profile-dropdown">
-                                <button type="button" onclick="triggerMeProfileAvatarUpload()" class="aba-profile-dropdown-item">
-                                    <span>📷</span><span>ប្តូររូប Profile</span>
-                                </button>
-                                <button type="button" onclick="closeMeProfileDropdown(); openCustomerHistorySyncModal();" class="aba-profile-dropdown-item">
-                                    <span>🔄</span><span>ទាញប្រវត្តិ</span>
-                                </button>
-                                <button type="button" onclick="closeMeProfileDropdown(); openCreateOrChangePinModal();" class="aba-profile-dropdown-item">
-                                    <span>🔑</span><span>ប្តូរកូដ PIN</span>
-                                </button>
-                                <div style="height: 1px; background: rgba(212, 175, 55, 0.2); margin: 4px 8px;"></div>
-                                <button type="button" onclick="closeMeProfileDropdown(); logoutCustomerHistorySession();" class="aba-profile-dropdown-item aba-logout-item">
-                                    <span>🚪</span><span>ចាកចេញ</span>
-                                </button>
-                            </div>
-                        </div>
-                        <div class="min-w-0">
-                            <p id="meProfileCustomerName" class="text-base font-extrabold text-[#141210] truncate leading-tight">អតិថិជន Aura Decor</p>
-                            <p id="meProfileCustomerPhone" class="text-xs font-mono font-bold text-[#141210]/80 mt-0.5 truncate"></p>
-                        </div>
-                    </div>
-                    <!-- Logged-Out Guest Header -->
-                    <div id="meLoggedOutHeader" class="flex items-center gap-3.5">
+                    <div class="flex items-center gap-3.5 min-w-0">
                         <div class="aba-card-icon w-12 h-12 rounded-2xl flex items-center justify-center text-xl shrink-0">
-                            <i class="fa-solid fa-clock-rotate-left"></i>
+                            <i class="fa-solid fa-bag-shopping"></i>
                         </div>
-                        <div class="min-w-0">
-                            <h2 class="text-lg font-extrabold tracking-tight">ប្រវត្តិទិញ</h2>
-                            <p id="customerHistorySubtitle" class="text-xs mt-0.5 leading-snug">
-                                រក្សាទុកស្វ័យប្រវត្តិលើឧបករណ៍របស់លោកអ្នកសម្រាប់ការទិញលើកក្រោយៗ
-                            </p>
-                            <div class="flex flex-wrap items-center gap-2 mt-2.5">
-                                <button type="button"
-                                        id="customerHistoryOpenSyncModalBtn"
-                                        onclick="openCustomerHistorySyncModal()"
-                                        class="aba-dark-pill whitespace-nowrap">
-                                    🔄 ទាញប្រវត្តិ
-                                </button>
-                                <button type="button" id="customerHistoryChangePinBtn" onclick="openCreateOrChangePinModal()" class="hidden">🔑 Change PIN</button>
-                                <button type="button" id="customerHistoryLogoutBtn" onclick="logoutCustomerHistorySession()" class="hidden">🚪 ចាកចេញ</button>
-                            </div>
-                        </div>
+                        <h2 style="font-weight: 800; color: #141210;" class="text-xl tracking-tight">My Order</h2>
                     </div>
                     <div class="flex items-center gap-3 flex-wrap">
                         <div id="vipRewardsWrapper" class="relative">
                             <button type="button" id="vipRewardsBtn" onclick="handleVipRewardsClick(event)"
                                     class="vip-rewards-btn relative overflow-hidden px-3.5 py-2 rounded-2xl flex items-center gap-3 transition active:scale-95">
-                                <div class="relative w-10 h-10 flex items-center justify-center shrink-0">
-                                    <svg class="w-10 h-10 -rotate-90" viewBox="0 0 44 44" aria-hidden="true">
-                                        <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(212, 175, 55, 0.16)" stroke-width="3"></circle>
+                                <div style="width: 50px; height: 50px;" class="relative flex items-center justify-center shrink-0">
+                                    <svg style="width: 50px; height: 50px;" class="-rotate-90" viewBox="0 0 44 44" aria-hidden="true">
+                                        <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(212, 175, 55, 0.2)" stroke-width="4"></circle>
                                         <circle id="vipProgressCircle" class="vip-ring-progress"
                                                 cx="22" cy="22" r="18" fill="none"
-                                                stroke="#D4AF37" stroke-width="3.2" stroke-linecap="round"
+                                                stroke="#D4AF37" stroke-width="4" stroke-linecap="round"
                                                 stroke-dasharray="113.097" stroke-dashoffset="113.097"></circle>
                                     </svg>
-                                    <i class="fa-solid fa-crown text-[13px] text-[#D4AF37] absolute"></i>
+                                    <span id="vipRingPointsLabel" style="font-size: 13px; font-weight: 800; color: #f5d896; line-height: 1;" class="absolute">0.0</span>
                                 </div>
                                 <div class="text-left pr-1">
                                     <p class="text-[9px] uppercase tracking-[0.18em] text-[#D4AF37]/80 font-bold leading-none mb-1">Aura Club</p>
                                     <p id="vipRewardsBtnText" class="text-xs sm:text-sm font-extrabold text-[#D4AF37] tracking-wide leading-tight">VIP Rewards</p>
                                 </div>
                             </button>
+                            <div class="flex justify-center mt-1.5">
+                                <button type="button" id="dailyCheckinClaimBtn" onclick="performDailyCheckin()"
+                                        style="display: inline-flex; align-items: center; gap: 5px; background: #181614; color: #f5d896; font-size: 11px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(245, 216, 150, 0.38);"
+                                        class="font-bold whitespace-nowrap shadow-sm transition active:scale-95 disabled:opacity-80 disabled:cursor-default">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/></svg><span>Check-in (+0.2)</span>
+                                </button>
+                            </div>
                             <p id="vipCreatePinHelperLine"
                                style="font-size: 11.5px; margin-top: 6px; text-align: center;"
                                class="text-zinc-300 leading-tight">
@@ -2789,6 +2797,16 @@
                 </button>
             </div>
             <form onsubmit="submitCreateCustomerPinModal(event)" class="space-y-2.5">
+                <div id="createPinPhoneFieldWrapper" class="hidden space-y-1">
+                    <label for="createPinPhoneInput" class="block text-[11px] font-bold text-gold-300">📱 លេខទូរស័ព្ទ (Phone Number)</label>
+                    <input id="createPinPhoneInput"
+                           type="tel"
+                           inputmode="tel"
+                           autocomplete="tel"
+                           placeholder="ឧ. 012 345 678"
+                           style="font-size: 15px; text-align: center;"
+                           class="w-full px-3 py-2.5 rounded-xl bg-surface border border-gold-500/45 font-mono text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                </div>
                 <div id="createPinOldFieldWrapper" class="hidden">
                     <input id="createPinOldInput"
                            type="text"
@@ -2841,6 +2859,45 @@
     </div>
 
     <!-- COMPACT LOGOUT WARNING MODAL (WHEN GUEST HAS NO PIN) -->
+    <!-- COMPACT AURA CLUB VIP INFO POPUP -->
+    <div id="vipClubInfoModal" onclick="if(event.target === this) closeVipClubInfoModal()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div style="max-width: 340px; width: 100%; background: #141210; border: 1px solid rgba(212, 175, 55, 0.55); border-radius: 22px;" class="p-5 space-y-3.5 shadow-2xl shadow-gold-500/15">
+            <div class="flex items-start justify-between gap-2 border-b border-zinc-800 pb-2.5">
+                <h3 id="vipClubInfoGreeting" class="text-sm font-extrabold text-[#f5d896] leading-snug">👑 ស្វាគមន៍មកកាន់ AURA CLUB VIP!</h3>
+                <button type="button" onclick="closeVipClubInfoModal()" class="w-7 h-7 rounded-full bg-surface hover:bg-zinc-700 flex items-center justify-center text-zinc-300 text-xs shrink-0">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p id="vipClubInfoStatus" class="text-xs text-zinc-200 leading-relaxed"></p>
+            <div style="background: #1b1916; border: 1px solid rgba(212, 175, 55, 0.28); border-radius: 14px;" class="p-3 space-y-2 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-zinc-200">1. ទិញទំនិញ ១ មុខ</span>
+                    <span class="font-extrabold text-[#f5d896] whitespace-nowrap">+1.0 ពិន្ទុ</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-zinc-200">2. សរសេរ Review ១ ដង</span>
+                    <span class="font-extrabold text-[#f5d896] whitespace-nowrap">+0.2 ពិន្ទុ</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-zinc-200">3. ចុះឈ្មោះ Check-in ប្រចាំថ្ងៃ</span>
+                    <span class="font-extrabold text-[#f5d896] whitespace-nowrap">+0.2 ពិន្ទុ</span>
+                </div>
+            </div>
+            <div id="vipClubInfoCtaWrap" class="space-y-1.5">
+                <p id="vipClubInfoCheckinCta" class="hidden text-[11.5px] font-bold text-amber-300 leading-snug">
+                    💡 ចុចប៊ូតុង Check-in (+0.2) ឥឡូវនេះ ដើម្បីទទួលបានពិន្ទុបន្ថែមភ្លាមៗ!
+                </p>
+                <p id="vipClubInfoPinNote" class="hidden text-[11px] text-zinc-400 leading-snug">
+                    🔒 កុំភ្លេចភ្ជាប់លេខទូរស័ព្ទ និងបង្កើត PIN ដើម្បីរក្សាទុកពិន្ទុរបស់អ្នកជារៀងរហូត!
+                </p>
+            </div>
+            <button type="button" onclick="closeVipClubInfoModal()"
+                    class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#e6c98a] to-[#c9a356] hover:from-[#f0d89f] hover:to-[#d4af37] text-[#141210] text-xs font-extrabold transition active:scale-95">
+                យល់ព្រម
+            </button>
+        </div>
+    </div>
+
     <div id="guestLogoutWarningModal" onclick="if(event.target === this) closeGuestLogoutWarningModal()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div style="max-width: 340px; width: 100%;" class="bg-[#121216] border border-gold-400/60 rounded-3xl p-5 space-y-4 shadow-2xl shadow-gold-500/15">
             <div class="flex items-start justify-between gap-2 border-b border-zinc-800 pb-2.5">
@@ -2850,7 +2907,7 @@
                 </button>
             </div>
             <p class="text-[12px] text-zinc-200 leading-relaxed text-center">
-                ⚠️ អ្នកមិនទាន់បានបង្កើត PIN ទេ! ប្រសិនបើចាកចេញដោយគ្មាន PIN អ្នកនឹងមិនអាចទាញប្រវត្តិ និងពិន្ទុ VIP មកមើលវិញ ឬបើកលើឧបករណ៍ផ្សេងបានឡើយ។
+                ⚠️ អ្នកមិនទាន់បានបង្កើត PIN ទេ! ប្រសិនបើចាកចេញដោយគ្មាន PIN អ្នកនឹងបាត់បង់ពិន្ទុ VIP និងប្រវត្តិទាំងអស់ ហើយមិនអាចទាញមកវិញបានឡើយ។
             </p>
             <div class="space-y-2 pt-1">
                 <button type="button"
@@ -2861,7 +2918,7 @@
                 <button type="button"
                         onclick="confirmGuestLogoutWithoutPin()"
                         class="w-full py-2 px-3 rounded-xl bg-surface hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[11.5px] font-bold transition active:scale-95">
-                    🚪 ចាកចេញដោយមិនបង្កើត
+                    🚪 ចាកចេញដោយមិនរក្សាទុក
                 </button>
             </div>
         </div>
@@ -10926,7 +10983,8 @@
             } catch (_) {}
             const totalOrdered = getCustomerOrderedItemsCount();
             const reviewedItemsCount = getCustomerReviewedPurchasedItemsCount();
-            const exactProgressPoints = Number(((totalOrdered + (reviewedItemsCount * 0.2)) - redeemedBaseline).toFixed(4));
+            const checkinPts = Number(state.dailyCheckinPoints || 0);
+            const exactProgressPoints = Number(((totalOrdered + (reviewedItemsCount * 0.2) + checkinPts) - redeemedBaseline).toFixed(4));
             const ratio = Math.max(0, Math.min(1, exactProgressPoints / VIP_TARGET_ITEMS));
             return {
                 earned: Math.max(0, exactProgressPoints),
@@ -11488,7 +11546,7 @@
             if (!btn || !circle || !textEl) return;
 
             const lockedForVerify = typeof isPendingPhoneVerificationActive === 'function' && isPendingPhoneVerificationActive();
-            const { ratio, isFull } = lockedForVerify ? { ratio: 0, isFull: false } : getVipRewardProgress();
+            const { earned, ratio, isFull } = lockedForVerify ? { earned: 0, ratio: 0, isFull: false } : getVipRewardProgress();
             const displayRatio = isFull ? 1 : ratio;
             const offset = VIP_CIRCLE_CIRCUMFERENCE * (1 - displayRatio);
             circle.style.strokeDasharray = String(VIP_CIRCLE_CIRCUMFERENCE.toFixed(3));
@@ -11496,7 +11554,47 @@
 
             btn.classList.toggle('vip-ready', isFull);
             btn.classList.toggle('promo-shimmer', isFull);
+            const ringPtsEl = document.getElementById('vipRingPointsLabel');
+            if (ringPtsEl) {
+                const clampedPts = Math.max(0, Number(earned || 0));
+                ringPtsEl.textContent = clampedPts.toFixed(1);
+            }
             textEl.textContent = isFull ? 'Claim VIP Gift' : 'VIP Rewards';
+        }
+
+        function openVipClubInfoModal(currentPointsRaw) {
+            const modal = document.getElementById('vipClubInfoModal');
+            const greetingEl = document.getElementById('vipClubInfoGreeting');
+            const statusEl = document.getElementById('vipClubInfoStatus');
+            const checkinCtaEl = document.getElementById('vipClubInfoCheckinCta');
+            const pinNoteEl = document.getElementById('vipClubInfoPinNote');
+            if (!modal || !greetingEl || !statusEl) return;
+
+            const currentPoints = Math.max(0, Number(currentPointsRaw || 0));
+            const formattedPts = currentPoints.toFixed(1);
+            const remaining = Math.max(0, Number((VIP_TARGET_ITEMS - currentPoints).toFixed(1))).toFixed(1);
+
+            if (currentPoints <= 0) {
+                greetingEl.textContent = '👑 ស្វាគមន៍មកកាន់ AURA CLUB VIP!';
+                statusEl.textContent = 'អ្នកមិនទាន់មានពិន្ទុនៅឡើយទេ (0 / 5.0 ពិន្ទុ) — សន្សំឱ្យគ្រប់ 5.0 ពិន្ទុ ដើម្បីបង្វិលយកកាដូ & Voucher ពិសេស!';
+            } else {
+                greetingEl.textContent = '👑 សមាជិក AURA CLUB VIP';
+                statusEl.textContent = `ពិន្ទុបច្ចុប្បន្នរបស់អ្នក៖ ${formattedPts} / 5.0 (ខ្វះតែ ${remaining} ពិន្ទុទៀតប៉ុណ្ណោះ ដើម្បីបង្វិលយករង្វាន់!)`;
+            }
+
+            if (checkinCtaEl) {
+                checkinCtaEl.classList.toggle('hidden', Boolean(state.dailyCheckedInToday));
+            }
+            const activePhoneDigits = normalizeCustomerPhoneDigits(state.customerProfile?.phone || '');
+            const hasVerifiedLoggedInPin = activePhoneDigits.length >= 8 && Boolean(state.activePhoneHasPin) && (typeof isPhoneVerifiedOnThisDevice !== 'function' || isPhoneVerifiedOnThisDevice(activePhoneDigits));
+            if (pinNoteEl) {
+                pinNoteEl.classList.toggle('hidden', hasVerifiedLoggedInPin);
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closeVipClubInfoModal() {
+            document.getElementById('vipClubInfoModal')?.classList.add('hidden');
         }
 
         async function handleVipRewardsClick(ev) {
@@ -11509,18 +11607,12 @@
                 document.getElementById('phoneVerifyPinInput')?.focus();
                 return;
             }
-            const { isFull } = getVipRewardProgress();
+            const { earned, isFull } = getVipRewardProgress();
             if (isFull) {
                 openVipSpinWheelModal();
                 return;
             }
-
-            const ordersCount = getMyCustomerOrders().filter((ord) => ord && !['Cancelled', 'Refund'].includes(String(ord.status || ''))).length;
-            if (ordersCount === 0) {
-                showToast('ទិញទំនិញ ឬ Write Review ដើម្បីសន្សំពិន្ទុបំពេញរង្វង់ VIP ✨');
-            } else {
-                showToast('បន្តទិញទំនិញ ឬ Write Review ដើម្បីសន្សំពិន្ទុបំពេញរង្វង់ VIP ✨');
-            }
+            openVipClubInfoModal(earned);
         }
 
         async function fetchActivePublicPromoCodes() {
@@ -11765,9 +11857,163 @@
             }
         }
 
+        const DAILY_CHECKIN_CACHE_KEY_PREFIX = 'aura_daily_checkin_v1_';
+
+        function getCambodiaTodayDateStr() {
+            try {
+                return new Intl.DateTimeFormat('en-CA', {
+                    timeZone: 'Asia/Phnom_Penh',
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit'
+                }).format(new Date());
+            } catch (_) {
+                const now = new Date(Date.now() + 7 * 60 * 60 * 1000);
+                return now.toISOString().slice(0, 10);
+            }
+        }
+
+        function getDailyCheckinUserKey() {
+            const activeVerifiedPhone = (typeof getActiveVerifiedVoucherPhoneDigits === 'function')
+                ? getActiveVerifiedVoucherPhoneDigits()
+                : '';
+            const currentDeviceId = (typeof getUnifiedDeviceId === 'function')
+                ? getUnifiedDeviceId()
+                : '';
+            return activeVerifiedPhone || currentDeviceId || '';
+        }
+
+        function formatCleanCheckinPts(val) {
+            const num = Number(val || 0);
+            if (!Number.isFinite(num) || num <= 0) return '0';
+            return Number.isInteger(num) ? String(num) : Number(num.toFixed(1)).toString();
+        }
+
+        function renderDailyCheckinCard() {
+            const btnEl = document.getElementById('dailyCheckinClaimBtn');
+            if (!btnEl) return;
+            if (state.dailyCheckedInToday) {
+                btnEl.disabled = true;
+                btnEl.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.3 2.3 4.7-5.1"/></svg><span>Checked-in ថ្ងៃនេះ</span>';
+            } else {
+                btnEl.disabled = false;
+                btnEl.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/></svg><span>Check-in (+0.2)</span>';
+            }
+        }
+
+        async function loadDailyCheckinStatus() {
+            const userKey = getDailyCheckinUserKey();
+            if (!userKey) {
+                renderDailyCheckinCard();
+                return;
+            }
+            const todayKh = getCambodiaTodayDateStr();
+
+            // Hydrate quickly from local cache first
+            try {
+                const raw = localStorage.getItem(DAILY_CHECKIN_CACHE_KEY_PREFIX + userKey);
+                if (raw) {
+                    const cached = JSON.parse(raw);
+                    if (cached && typeof cached === 'object') {
+                        state.dailyCheckinDays = Math.max(0, Number(cached.totalDays || 0));
+                        state.dailyCheckinPoints = Number((cached.totalPoints ?? (state.dailyCheckinDays * 0.2)) || 0);
+                        state.dailyCheckedInToday = cached.lastDate === todayKh;
+                    }
+                }
+            } catch (_) {}
+            renderDailyCheckinCard();
+            updateVipRewardsButton();
+
+            initSupabaseClient();
+            if (!supabaseClient) return;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('daily_checkins')
+                    .select('checkin_date')
+                    .eq('user_key', userKey);
+                if (error || !Array.isArray(data)) return;
+                const uniqueDates = Array.from(new Set(data.map((r) => String(r?.checkin_date || '').slice(0, 10)).filter(Boolean)));
+                const totalDays = uniqueDates.length;
+                const totalPts = Number((totalDays * 0.2).toFixed(4));
+                const checkedToday = uniqueDates.includes(todayKh);
+                state.dailyCheckinDays = totalDays;
+                state.dailyCheckinPoints = totalPts;
+                state.dailyCheckedInToday = checkedToday;
+                try {
+                    localStorage.setItem(DAILY_CHECKIN_CACHE_KEY_PREFIX + userKey, JSON.stringify({
+                        totalDays,
+                        totalPoints: totalPts,
+                        lastDate: checkedToday ? todayKh : ''
+                    }));
+                } catch (_) {}
+                renderDailyCheckinCard();
+                updateVipRewardsButton();
+            } catch (err) {
+                console.warn('loadDailyCheckinStatus warning:', err);
+            }
+        }
+
+        async function performDailyCheckin() {
+            const userKey = getDailyCheckinUserKey();
+            if (!userKey) {
+                showToast('មិនអាចកំណត់គណនី Check-in បានទេ');
+                return;
+            }
+            const btnEl = document.getElementById('dailyCheckinClaimBtn');
+            if (btnEl && btnEl.disabled) return;
+            initSupabaseClient();
+            if (!supabaseClient) {
+                showToast('មិនអាចភ្ជាប់ទៅ Supabase បានទេ');
+                return;
+            }
+            const origText = btnEl ? btnEl.textContent : '';
+            if (btnEl) {
+                btnEl.disabled = true;
+                btnEl.textContent = '⏳ កំពុង Check-in...';
+            }
+            try {
+                const { data, error } = await supabaseClient.rpc('perform_daily_checkin', { p_user_key: userKey });
+                if (error) {
+                    showToast(`មិនអាច Check-in បានទេ៖ ${error.message || 'Error'}`);
+                    if (btnEl) {
+                        btnEl.disabled = false;
+                        btnEl.textContent = origText;
+                    }
+                    return;
+                }
+                const totalDays = Number(data?.total_days ?? (Number(state.dailyCheckinDays || 0) + 1));
+                const totalPts = Number(data?.total_checkin_points ?? Number((totalDays * 0.2).toFixed(4)));
+                const todayKh = getCambodiaTodayDateStr();
+                state.dailyCheckinDays = Math.max(0, totalDays);
+                state.dailyCheckinPoints = Math.max(0, totalPts);
+                state.dailyCheckedInToday = true;
+                try {
+                    localStorage.setItem(DAILY_CHECKIN_CACHE_KEY_PREFIX + userKey, JSON.stringify({
+                        totalDays: state.dailyCheckinDays,
+                        totalPoints: state.dailyCheckinPoints,
+                        lastDate: todayKh
+                    }));
+                } catch (_) {}
+                renderDailyCheckinCard();
+                updateVipRewardsButton();
+                if (typeof updateProfileDropdownAuthVisibility === 'function') updateProfileDropdownAuthVisibility();
+                if (data?.already_checked_in) {
+                    showToast('✅ អ្នកបាន Check-in ថ្ងៃនេះរួចហើយ!');
+                } else {
+                    showToast('✨ Check-in ជោគជ័យ! +0.2 ពិន្ទុ VIP');
+                }
+            } catch (err) {
+                showToast(`មានបញ្ហាក្នុងការ Check-in៖ ${err?.message || 'Error'}`);
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.textContent = origText;
+                }
+            }
+        }
+
         function getMeProfileAvatarStorageKey(phoneDigits) {
             const digits = normalizeCustomerPhoneDigits(phoneDigits || '');
-            return digits.length >= 8 ? `aura_profile_avatar_${digits}` : '';
+            return digits.length >= 8 ? `aura_profile_avatar_${digits}` : 'aura_profile_avatar_guest';
         }
 
         function refreshMeProfileAvatarUI(phoneDigits, displayName = '') {
@@ -11794,6 +12040,10 @@
             if (e) e.stopPropagation();
             const menu = document.getElementById('meProfileDropdownMenu');
             if (!menu) return;
+            const willOpen = menu.classList.contains('hidden');
+            if (willOpen && typeof updateProfileDropdownAuthVisibility === 'function') {
+                updateProfileDropdownAuthVisibility();
+            }
             menu.classList.toggle('hidden');
         }
 
@@ -11813,11 +12063,6 @@
             if (!file) return;
             const activeDigits = normalizeCustomerPhoneDigits(state.customerProfile?.phone || '');
             const key = getMeProfileAvatarStorageKey(activeDigits);
-            if (!key) {
-                showToast('សូមភ្ជាប់លេខទូរស័ព្ទជាមុនសិន');
-                e.target.value = '';
-                return;
-            }
             const reader = new FileReader();
             reader.onload = () => {
                 const img = new Image();
@@ -11846,6 +12091,22 @@
             e.target.value = '';
         }
 
+        function editMeProfileDisplayName() {
+            const currentName = String(state.customerProfile?.name || '').trim();
+            const nextName = window.prompt('បញ្ចូលឈ្មោះបង្ហាញថ្មីរបស់អ្នក៖', currentName);
+            if (nextName === null) return;
+            const trimmed = String(nextName || '').trim();
+            if (!trimmed) return;
+            state.customerProfile = { ...(state.customerProfile || {}), name: trimmed };
+            saveState(STORAGE_KEYS.CUSTOMER_PROFILE, state.customerProfile);
+            const nameEl = document.getElementById('meProfileCustomerName');
+            if (nameEl) nameEl.textContent = trimmed;
+            if (typeof scheduleUnifiedGuestStateCloudSave === 'function') {
+                scheduleUnifiedGuestStateCloudSave();
+            }
+            showToast(`✅ បានប្តូរឈ្មោះទៅជា "${trimmed}" រួចរាល់!`);
+        }
+
         document.addEventListener('click', (evt) => {
             const wrap = document.getElementById('meProfileAvatarMenuWrap');
             const menu = document.getElementById('meProfileDropdownMenu');
@@ -11854,8 +12115,41 @@
             }
         });
 
+        function updateProfileDropdownAuthVisibility() {
+            const pinRowEl = document.getElementById('menuChangePinRow');
+            const logoutDividerEl = document.getElementById('menuLogoutDivider');
+            const logoutRowEl = document.getElementById('menuLogoutRow');
+            const activePhoneDigits = normalizeCustomerPhoneDigits(state.customerProfile?.phone || '');
+            const hasActivePhone = activePhoneDigits.length >= 8;
+            const hasPin = hasActivePhone && Boolean(state.activePhoneHasPin);
+            const myOrders = (typeof getMyCustomerOrders === 'function') ? getMyCustomerOrders() : [];
+            const hasOrders = Array.isArray(myOrders) && myOrders.length > 0;
+            const vipProg = (typeof getVipRewardProgress === 'function') ? getVipRewardProgress() : { earned: 0 };
+            const currentPoints = Number(vipProg.earned || 0);
+            const showLogout = hasActivePhone || hasOrders || currentPoints > 0;
+            const showChangePin = hasPin;
+            if (pinRowEl) {
+                pinRowEl.style.display = showChangePin ? 'flex' : 'none';
+                pinRowEl.classList.toggle('hidden', !showChangePin);
+            }
+            if (logoutDividerEl) {
+                logoutDividerEl.style.display = showLogout ? 'block' : 'none';
+                logoutDividerEl.classList.toggle('hidden', !showLogout);
+            }
+            if (logoutRowEl) {
+                logoutRowEl.style.display = showLogout ? 'flex' : 'none';
+                logoutRowEl.classList.toggle('hidden', !showLogout);
+            }
+        }
+
         function renderCustomerOrdersView() {
             updateVipRewardsButton();
+            if (typeof renderDailyCheckinCard === 'function') renderDailyCheckinCard();
+            const _ciKey = (typeof getDailyCheckinUserKey === 'function') ? getDailyCheckinUserKey() : '';
+            if (_ciKey && window._lastDailyCheckinLoadedKey !== _ciKey && typeof loadDailyCheckinStatus === 'function') {
+                window._lastDailyCheckinLoadedKey = _ciKey;
+                loadDailyCheckinStatus();
+            }
             renderMeSavedItemsSection();
             renderMeRecentlyViewedSection();
             const countBoxEl = document.getElementById('meOrderCountBox');
@@ -11908,19 +12202,27 @@
             if (vipInlineCreatePinBoxEl && hasSavedPinForActivePhone) {
                 vipInlineCreatePinBoxEl.classList.add('hidden');
             }
-            const loggedInHeaderEl = document.getElementById('meLoggedInHeader');
-            const loggedOutHeaderEl = document.getElementById('meLoggedOutHeader');
             const profileNameEl = document.getElementById('meProfileCustomerName');
             const profilePhoneEl = document.getElementById('meProfileCustomerPhone');
-            if (loggedInHeaderEl) loggedInHeaderEl.classList.toggle('hidden', !isVerifiedActiveSession);
-            if (loggedOutHeaderEl) loggedOutHeaderEl.classList.toggle('hidden', isVerifiedActiveSession);
+            const guestSyncBtnEl = document.getElementById('customerHistoryOpenSyncModalBtn');
+            if (guestSyncBtnEl) guestSyncBtnEl.classList.toggle('hidden', isVerifiedActiveSession);
+            if (typeof updateProfileDropdownAuthVisibility === 'function') updateProfileDropdownAuthVisibility();
             if (isVerifiedActiveSession) {
                 const displayName = String(state.customerProfile?.name || '').trim() || 'អតិថិជន Aura Decor';
                 if (profileNameEl) profileNameEl.textContent = displayName;
-                if (profilePhoneEl) profilePhoneEl.textContent = activePhoneStr;
+                if (profilePhoneEl) {
+                    profilePhoneEl.textContent = activePhoneStr;
+                    profilePhoneEl.classList.remove('hidden');
+                }
                 if (typeof refreshMeProfileAvatarUI === 'function') refreshMeProfileAvatarUI(activePhoneDigits, displayName);
-            } else if (typeof closeMeProfileDropdown === 'function') {
-                closeMeProfileDropdown();
+            } else {
+                const guestName = String(state.customerProfile?.name || '').trim() || 'អតិថិជន';
+                if (profileNameEl) profileNameEl.textContent = guestName;
+                if (profilePhoneEl) {
+                    profilePhoneEl.textContent = '';
+                    profilePhoneEl.classList.add('hidden');
+                }
+                if (typeof refreshMeProfileAvatarUI === 'function') refreshMeProfileAvatarUI('', guestName);
             }
             if (changePinBtnEl) changePinBtnEl.classList.add('hidden');
             if (logoutBtnEl) logoutBtnEl.classList.add('hidden');
@@ -19464,7 +19766,7 @@
         function handleGuestLogoutCreatePinClick() {
             closeGuestLogoutWarningModal();
             state.activePhoneHasPin = false;
-            openCreateOrChangePinModal();
+            openCreateOrChangePinModal({ allowGuestPhone: true });
         }
 
         function confirmGuestLogoutWithoutPin() {
@@ -19474,7 +19776,22 @@
                 (Array.isArray(state.orders) && state.orders[0]?.customerPhone) ||
                 ''
             );
+            const currentDeviceId = (typeof getUnifiedDeviceId === 'function') ? getUnifiedDeviceId() : '';
+            try {
+                if (currentDeviceId) localStorage.removeItem(DAILY_CHECKIN_CACHE_KEY_PREFIX + currentDeviceId);
+                if (activePhoneDigits && activePhoneDigits.length >= 8) {
+                    localStorage.removeItem(DAILY_CHECKIN_CACHE_KEY_PREFIX + activePhoneDigits);
+                }
+            } catch (_) {}
+            state.dailyCheckinDays = 0;
+            state.dailyCheckinPoints = 0;
+            state.dailyCheckedInToday = false;
+            window._lastDailyCheckinLoadedKey = currentDeviceId || 'cleared';
             performCustomerHistoryLogout(activePhoneDigits);
+            if (typeof renderDailyCheckinCard === 'function') renderDailyCheckinCard();
+            if (typeof updateVipRewardsButton === 'function') updateVipRewardsButton();
+            if (typeof updateProfileDropdownAuthVisibility === 'function') updateProfileDropdownAuthVisibility();
+            if (state.activeTab === 'me' && typeof renderCustomerOrdersView === 'function') renderCustomerOrdersView();
         }
 
         async function logoutCustomerHistorySession() {
@@ -19524,9 +19841,16 @@
             const activePhoneStr = String(state.customerProfile?.phone || myOrders[0]?.customerPhone || '').trim();
             const digits = normalizeCustomerPhoneDigits(activePhoneStr);
 
-            // If this device has NOT placed any order yet (or has 0 orders): show brief toast
-            if (myOrders.length === 0 || digits.length < 8) {
+            const vipProgForPin = (typeof getVipRewardProgress === 'function') ? getVipRewardProgress() : { earned: 0 };
+            const hasEarnedAnyPts = Number(vipProgForPin.earned || 0) > 0;
+            // If this device has NO phone and has NOT earned any orders or check-in points yet: show brief toast
+            if (digits.length < 8 && myOrders.length === 0 && !hasEarnedAnyPts) {
                 showToast('🎁 មិនទាន់មានរង្វាន់ ធ្វើការកម្មង់ដើម្បីបើករង្វាន់');
+                return;
+            }
+            // Guest has earned points/orders but no phone set yet: open Create PIN modal with phone input field
+            if (digits.length < 8) {
+                openCreateOrChangePinModal({ allowGuestPhone: true });
                 return;
             }
 
@@ -19636,16 +19960,20 @@
             }
         }
 
-        function openCreateOrChangePinModal() {
+        function openCreateOrChangePinModal(options = {}) {
+            const { allowGuestPhone = false } = options;
             const activePhoneStr = String(state.customerProfile?.phone || '').trim();
             const digits = normalizeCustomerPhoneDigits(activePhoneStr);
-            if (digits.length < 8) {
+            const needsPhoneInput = digits.length < 8;
+            if (needsPhoneInput && !allowGuestPhone) {
                 showToast('សូមភ្ជាប់លេខទូរស័ព្ទជាមុនសិន');
                 return;
             }
             const modal = document.getElementById('customerCreatePinModal');
             const titleEl = document.getElementById('customerCreatePinModalTitle');
             const phoneEl = document.getElementById('customerCreatePinModalPhone');
+            const phoneWrapEl = document.getElementById('createPinPhoneFieldWrapper');
+            const phoneInputEl = document.getElementById('createPinPhoneInput');
             const oldWrapEl = document.getElementById('createPinOldFieldWrapper');
             const oldPinEl = document.getElementById('createPinOldInput');
             const pin1El = document.getElementById('createPinNewInput');
@@ -19653,13 +19981,19 @@
             const errEl = document.getElementById('createPinModalErrorText');
             if (!modal) return;
 
-            const isChangeMode = Boolean(state.activePhoneHasPin);
+            const isChangeMode = !needsPhoneInput && Boolean(state.activePhoneHasPin);
             if (titleEl) {
                 titleEl.textContent = isChangeMode
                     ? '🔑 Change PIN (ប្តូរលេខសម្ងាត់)'
                     : '🔑 Create PIN (បង្កើតលេខសម្ងាត់)';
             }
-            if (phoneEl) phoneEl.textContent = activePhoneStr || digits;
+            if (phoneEl) {
+                phoneEl.textContent = needsPhoneInput
+                    ? 'បញ្ចូលលេខទូរស័ព្ទ និង PIN ដើម្បីរក្សាទុកពិន្ទុ VIP'
+                    : (activePhoneStr || digits);
+            }
+            if (phoneWrapEl) phoneWrapEl.classList.toggle('hidden', !needsPhoneInput);
+            if (phoneInputEl) phoneInputEl.value = needsPhoneInput ? '' : (activePhoneStr || digits);
             if (oldWrapEl) oldWrapEl.classList.toggle('hidden', !isChangeMode);
             if (oldPinEl) oldPinEl.value = '';
             if (pin1El) {
@@ -19679,7 +20013,7 @@
                 errEl.classList.add('hidden');
             }
             modal.classList.remove('hidden');
-            setTimeout(() => (isChangeMode ? oldPinEl : pin1El)?.focus(), 60);
+            setTimeout(() => (needsPhoneInput ? phoneInputEl : (isChangeMode ? oldPinEl : pin1El))?.focus(), 60);
         }
 
         function closeCreateCustomerPinModal() {
@@ -19694,10 +20028,25 @@
             const errEl = document.getElementById('createPinModalErrorText');
             const submitBtn = document.getElementById('createPinModalSubmitBtn');
 
-            const activePhoneStr = String(state.customerProfile?.phone || '').trim();
-            const digits = normalizeCustomerPhoneDigits(activePhoneStr);
-            if (digits.length < 8) {
-                showToast('សូមភ្ជាប់លេខទូរស័ព្ទជាមុនសិន');
+            const phoneInputEl = document.getElementById('createPinPhoneInput');
+            const phoneWrapEl = document.getElementById('createPinPhoneFieldWrapper');
+            const usingGuestPhoneInput = phoneWrapEl && !phoneWrapEl.classList.contains('hidden');
+            const activePhoneStr = usingGuestPhoneInput
+                ? String(phoneInputEl?.value || '').trim()
+                : String(state.customerProfile?.phone || '').trim();
+            const rawDigits = normalizeCustomerPhoneDigits(activePhoneStr);
+            const digits = (rawDigits.startsWith('855') && rawDigits.length >= 10) ? ('0' + rawDigits.slice(3)) : rawDigits;
+            const isValidKhPhone = /^0\d{8,9}$/.test(digits);
+            if (digits.length < 8 || (usingGuestPhoneInput && !isValidKhPhone)) {
+                if (usingGuestPhoneInput) {
+                    if (errEl) {
+                        errEl.textContent = 'សូមបញ្ចូលលេខទូរស័ព្ទកម្ពុជាឱ្យបានត្រឹមត្រូវ (ឧ. 012 345 678)';
+                        errEl.classList.remove('hidden');
+                    }
+                    phoneInputEl?.focus();
+                } else {
+                    showToast('សូមភ្ជាប់លេខទូរស័ព្ទជាមុនសិន');
+                }
                 return;
             }
 
@@ -19779,7 +20128,54 @@
                     if (saveRes.alreadyExists) showToast(saveRes.error);
                     return;
                 }
-                if (isChangeMode) {
+                if (usingGuestPhoneInput) {
+                    const currentDeviceId = (typeof getUnifiedDeviceId === 'function') ? getUnifiedDeviceId() : '';
+                    const guestDays = Math.max(0, Number(state.dailyCheckinDays || 0));
+                    const guestPts = Math.max(0, Number(state.dailyCheckinPoints || 0));
+                    const todayKh = (typeof getCambodiaTodayDateStr === 'function') ? getCambodiaTodayDateStr() : '';
+                    if (currentDeviceId && currentDeviceId !== digits && typeof supabaseClient !== 'undefined' && supabaseClient) {
+                        try {
+                            const { error: migErr } = await supabaseClient
+                                .from('daily_checkins')
+                                .update({ user_key: digits })
+                                .eq('user_key', currentDeviceId);
+                            if (migErr) {
+                                const { data: devRows } = await supabaseClient
+                                    .from('daily_checkins')
+                                    .select('checkin_date')
+                                    .eq('user_key', currentDeviceId);
+                                if (Array.isArray(devRows) && devRows.length > 0) {
+                                    for (const r of devRows) {
+                                        const cDate = String(r?.checkin_date || '').slice(0, 10);
+                                        if (cDate) {
+                                            await supabaseClient
+                                                .from('daily_checkins')
+                                                .upsert({ user_key: digits, checkin_date: cDate }, { onConflict: 'user_key,checkin_date', ignoreDuplicates: true });
+                                        }
+                                    }
+                                }
+                            }
+                        } catch (_) {}
+                    }
+                    if (guestPts > 0 || guestDays > 0) {
+                        try {
+                            localStorage.setItem(DAILY_CHECKIN_CACHE_KEY_PREFIX + digits, JSON.stringify({
+                                totalDays: guestDays,
+                                totalPoints: guestPts,
+                                lastDate: state.dailyCheckedInToday ? todayKh : ''
+                            }));
+                        } catch (_) {}
+                    }
+                    state.customerProfile = { ...(state.customerProfile || {}), phone: activePhoneStr || digits };
+                    saveState(STORAGE_KEYS.CUSTOMER_PROFILE, state.customerProfile);
+                    try { localStorage.setItem('aura_active_phone', digits); } catch (_) {}
+                    markPhoneVerifiedOnThisDevice(digits);
+                    state.activePhoneHasPin = true;
+                    window._lastDailyCheckinLoadedKey = digits;
+                    if (typeof scheduleUnifiedGuestStateCloudSave === 'function') {
+                        scheduleUnifiedGuestStateCloudSave();
+                    }
+                } else if (isChangeMode) {
                     try { localStorage.setItem('aura_active_phone', digits); } catch (_) {}
                     markPhoneVerifiedOnThisDevice(digits);
                     state.activePhoneHasPin = true;
@@ -19791,7 +20187,7 @@
                 showToast(isChangeMode
                     ? '🔑 បានប្តូរលេខ PIN ៤ ខ្ទង់ថ្មីជោគជ័យ!'
                     : '🔒 បានរក្សាទុកលេខ PIN ៤ ខ្ទង់ជោគជ័យ!');
-                if (isChangeMode && state.activeTab === 'me') {
+                if (state.activeTab === 'me') {
                     renderCustomerOrdersView();
                 }
             } finally {
