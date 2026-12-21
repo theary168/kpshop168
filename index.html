@@ -1773,9 +1773,7 @@
                 </button>
                 <button type="button" id="adminTabPromos" onclick="switchAdminTab('promos')"
                         class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap transition">
-                    <i class="fa-solid fa-ticket mr-1"></i>
-                    <span class="hidden md:inline">កូដប្រូម៉ូសិន (Promo Codes)</span>
-                    <span class="md:hidden">ប្រូម៉ូសិន</span>
+                    <span>🎟️ កូដប្រូម៉ូសិន / រង្វាន់</span>
                 </button>
                 <button type="button" id="adminTabMessages" onclick="switchAdminTab('messages')"
                         class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition">
@@ -1812,7 +1810,94 @@
 
             <div id="adminSectionProducts" class="space-y-3"></div>
             <div id="adminSectionOrders" class="hidden space-y-3"></div>
-            <div id="adminSectionPromos" class="hidden space-y-4"></div>
+            <div id="adminSectionPromos" class="hidden space-y-3">
+                <div class="admin-acc-card">
+                    <button type="button" onclick="toggleAdminAccordion(this)" class="admin-acc-header">
+                        <span>🎡 គ្រប់គ្រងរង្វាន់ VIP (Lucky Spin Rewards)</span>
+                        <i class="fa-solid fa-chevron-down admin-acc-chevron"></i>
+                    </button>
+                    <div class="admin-acc-body space-y-3">
+                <div class="rounded-2xl bg-surface/80 border border-gold-500/25 p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm sm:text-base font-extrabold text-gold-300">🎡 គ្រប់គ្រងរង្វាន់ VIP (Lucky Spin Rewards)</h3>
+                            <p class="text-[11px] text-zinc-400">កំណត់រង្វាន់ 4 ទៅ 8 មុខសម្រាប់កង់បង្វិល AURA CLUB VIP និងភាគរយឱកាសឈ្នះ (Sync គ្រប់ឧបករណ៍)</p>
+                        </div>
+                        <span id="adminVipWheelCountBadge" class="px-2.5 py-1 rounded-full bg-gold-500/15 border border-gold-500/35 text-gold-300 text-[11px] font-extrabold">6 / 8 រង្វាន់</span>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-charcoal/90 border border-gold-500/35 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-[11.5px] font-extrabold text-gold-300">👑 លក្ខខណ្ឌភ្ញៀវទិញច្រើន (VIP):</span>
+                            <button type="button" onclick="saveAdminVipOddsThresholds()"
+                                    class="px-3 py-1 rounded-lg bg-gold-500/20 hover:bg-gold-500/30 border border-gold-400/45 text-gold-300 text-[10.5px] font-extrabold transition">
+                                💾 រក្សាទុកលក្ខខណ្ឌ
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 text-[11px] text-zinc-200">
+                            <span>ទិញសរុបចាប់ពី $</span>
+                            <input id="adminVipMinSpendInput" type="number" step="1" min="0" value="50"
+                                   class="w-20 px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-xs font-bold text-gold-300 text-center focus:outline-none focus:border-gold-400">
+                            <span class="text-zinc-400">ឬ ចាប់ពី</span>
+                            <input id="adminVipMinItemsInput" type="number" step="1" min="0" value="3"
+                                   class="w-16 px-2 py-1 rounded-lg bg-surface border border-zinc-700 text-xs font-bold text-gold-300 text-center focus:outline-none focus:border-gold-400">
+                            <span>មុខ</span>
+                        </div>
+                    </div>
+                    <div id="adminVipWheelRewardsList" class="space-y-2"></div>
+
+                    <div class="p-3 rounded-xl bg-charcoal/80 border border-zinc-800 space-y-2.5">
+                        <p id="adminVipWheelFormTitle" class="text-xs font-extrabold text-zinc-200">+ បន្ថែមរង្វាន់ថ្មីក្នុងកង់បង្វិល</p>
+                        <input id="adminVipRewardEditId" type="hidden" value="">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input id="adminVipRewardTitleInput" type="text" placeholder="ឈ្មោះរង្វាន់ (ឧ. បញ្ចុះតម្លៃ 10%, កាដូរូបចម្លាក់តូច ១)"
+                                   class="px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                            <select id="adminVipRewardTypeInput" onchange="toggleAdminVipRewardValueInput()"
+                                    class="px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
+                                <option value="percent">Discount Code (%)</option>
+                                <option value="fixed">Discount Code ($)</option>
+                                <option value="gift">Free Gift Item (កាដូពិសេស)</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <div class="space-y-1">
+                                <label for="adminVipRewardValueInput" class="block text-[10px] font-bold text-zinc-400">តម្លៃ (% ឬ $)</label>
+                                <input id="adminVipRewardValueInput" type="number" step="0.01" min="0" placeholder="តម្លៃ (% ឬ $)"
+                                       class="w-full px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                            </div>
+                            <div class="space-y-1">
+                                <label for="adminVipRewardBaseChanceInput" class="block text-[10px] font-bold text-amber-300">ឱកាសរង្វាន់ចេញ (%)</label>
+                                <input id="adminVipRewardBaseChanceInput" type="number" step="0.1" min="0" max="100" placeholder="0 - 100"
+                                       class="w-full px-3 py-2 rounded-xl bg-surface border border-amber-500/45 text-xs text-amber-200 placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                            </div>
+                            <div class="space-y-1">
+                                <label for="adminVipRewardWeightInput" class="block text-[10px] font-bold text-zinc-300">ចំណែកភ្ញៀវទិញតិច / Check-in (%)</label>
+                                <input id="adminVipRewardWeightInput" type="number" step="1" min="0" max="100" placeholder="0 - 100"
+                                       class="w-full px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                            </div>
+                            <div class="space-y-1">
+                                <label for="adminVipRewardVipWeightInput" class="block text-[10px] font-bold text-gold-300">ចំណែកភ្ញៀវទិញច្រើន VIP (%)</label>
+                                <input id="adminVipRewardVipWeightInput" type="number" step="1" min="0" max="100" placeholder="0 - 100"
+                                       class="w-full px-3 py-2 rounded-xl bg-surface border border-gold-500/45 text-xs text-gold-300 placeholder-zinc-500 focus:outline-none focus:border-gold-400">
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 pt-0.5">
+                            <button type="button" onclick="saveAdminVipWheelRewardItem()"
+                                    class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold transition">
+                                រក្សាទុករង្វាន់
+                            </button>
+                            <button type="button" id="adminVipRewardCancelEditBtn" onclick="resetAdminVipWheelForm()"
+                                    class="hidden py-2 px-2.5 rounded-xl bg-surface border border-zinc-700 text-zinc-300 text-xs font-bold">
+                                បោះបង់
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                    </div>
+                </div>
+                <div id="adminPromosDynamicSlot" class="space-y-3"></div>
+            </div>
             <div id="adminSectionMessages" class="hidden space-y-4"></div>
             <div id="adminSectionReviews" class="hidden space-y-4"></div>
             <div id="adminSectionStockLogs" class="hidden space-y-4"></div>
@@ -2038,49 +2123,6 @@
                         </button>
                     </div>
                     <div id="adminStoreStickerPills" class="flex flex-wrap gap-1.5"></div>
-                </div>
-
-                <div class="rounded-2xl bg-surface/80 border border-gold-500/25 p-4 space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h3 class="text-sm sm:text-base font-extrabold text-gold-300">🎡 គ្រប់គ្រងរង្វាន់ VIP (Lucky Spin Rewards)</h3>
-                            <p class="text-[11px] text-zinc-400">កំណត់រង្វាន់ 4 ទៅ 8 មុខសម្រាប់កង់បង្វិល AURA CLUB VIP និងភាគរយឱកាសឈ្នះ (Sync គ្រប់ឧបករណ៍)</p>
-                        </div>
-                        <span id="adminVipWheelCountBadge" class="px-2.5 py-1 rounded-full bg-gold-500/15 border border-gold-500/35 text-gold-300 text-[11px] font-extrabold">6 / 8 រង្វាន់</span>
-                    </div>
-
-                    <div id="adminVipWheelRewardsList" class="space-y-2"></div>
-
-                    <div class="p-3 rounded-xl bg-charcoal/80 border border-zinc-800 space-y-2.5">
-                        <p id="adminVipWheelFormTitle" class="text-xs font-extrabold text-zinc-200">+ បន្ថែមរង្វាន់ថ្មីក្នុងកង់បង្វិល</p>
-                        <input id="adminVipRewardEditId" type="hidden" value="">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <input id="adminVipRewardTitleInput" type="text" placeholder="ឈ្មោះរង្វាន់ (ឧ. បញ្ចុះតម្លៃ 10%, កាដូរូបចម្លាក់តូច ១)"
-                                   class="px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
-                            <select id="adminVipRewardTypeInput" onchange="toggleAdminVipRewardValueInput()"
-                                    class="px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
-                                <option value="percent">Discount Code (%)</option>
-                                <option value="fixed">Discount Code ($)</option>
-                                <option value="gift">Free Gift Item (កាដូពិសេស)</option>
-                            </select>
-                        </div>
-                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                            <input id="adminVipRewardValueInput" type="number" step="0.01" min="0" placeholder="តម្លៃ (% ឬ $)"
-                                   class="px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
-                            <input id="adminVipRewardWeightInput" type="number" step="1" min="1" max="100" placeholder="ឱកាសឈ្នះ (%)"
-                                   class="px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
-                            <div class="col-span-2 sm:col-span-1 flex items-center gap-1.5">
-                                <button type="button" onclick="saveAdminVipWheelRewardItem()"
-                                        class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold transition">
-                                    រក្សាទុករង្វាន់
-                                </button>
-                                <button type="button" id="adminVipRewardCancelEditBtn" onclick="resetAdminVipWheelForm()"
-                                        class="hidden py-2 px-2.5 rounded-xl bg-surface border border-zinc-700 text-zinc-300 text-xs font-bold">
-                                    បោះបង់
-                                </button>
-                            </div>
-                        </div>
-                    </div>
                 </div>
 
                 </div>
@@ -5334,6 +5376,7 @@
                         categories: getAllAvailableCategories(),
                         customTitleStickers: Array.isArray(state.customTitleStickers) ? state.customTitleStickers : [],
                         vipWheelRewards: getVipWheelRewards(),
+                        vipOddsThresholds: getVipOddsThresholds(),
                         branches: getActiveBranches(),
                         meCardWatermarkUrl: String(state.meCardWatermarkUrl || '').trim(),
                         meCardWatermarkOpacity: Number.isFinite(Number(state.meCardWatermarkOpacity)) ? Math.max(5, Math.min(30, Number(state.meCardWatermarkOpacity))) : 14,
@@ -5806,6 +5849,12 @@
                                         }
                                     }
 
+                                    if (cfg.vipOddsThresholds && typeof cfg.vipOddsThresholds === 'object') {
+                                        const ms = Math.max(0, Number(cfg.vipOddsThresholds.minSpend ?? 50));
+                                        const mi = Math.max(0, Number(cfg.vipOddsThresholds.minItems ?? 3));
+                                        state.vipOddsThresholds = { minSpend: Number.isFinite(ms) ? ms : 50, minItems: Number.isFinite(mi) ? mi : 3 };
+                                        try { localStorage.setItem('aura_vip_odds_threshold_v1', JSON.stringify(state.vipOddsThresholds)); } catch (_) {}
+                                    }
                                     if (Array.isArray(cfg.vipWheelRewards) && cfg.vipWheelRewards.length >= 4) {
                                         const cleanWheel = normalizeVipWheelRewardsList(cfg.vipWheelRewards);
                                         if (JSON.stringify(cleanWheel) !== JSON.stringify(state.vipWheelRewards)) {
@@ -11633,7 +11682,10 @@
                     rewardType: isGift ? 'gift' : 'discount',
                     discountType: isGift ? 'fixed' : dType,
                     value: isGift ? 0 : Math.max(0, Number(r?.value || 0)),
-                    weight: Math.max(1, Number(r?.weight || 10))
+                    baseChance: Math.max(0, Number(r?.baseChance ?? r?.weight ?? 10)),
+                    weight: Math.max(0, Number(r?.baseChance ?? r?.weight ?? 10)),
+                    weightStandard: Math.max(0, Number(r?.weightStandard ?? 50)),
+                    weightVip: Math.max(0, Number(r?.weightVip ?? 50))
                 };
             });
         }
@@ -11657,6 +11709,63 @@
         }
 
         state.vipWheelRewards = getVipWheelRewards();
+
+        const VIP_ODDS_THRESHOLD_STORAGE_KEY = 'aura_vip_odds_threshold_v1';
+
+        function getVipOddsThresholds() {
+            if (!state.vipOddsThresholds || typeof state.vipOddsThresholds !== 'object') {
+                try {
+                    const raw = localStorage.getItem(VIP_ODDS_THRESHOLD_STORAGE_KEY);
+                    if (raw) {
+                        const p = JSON.parse(raw);
+                        const ms = Number(p?.minSpend);
+                        const mi = Number(p?.minItems);
+                        state.vipOddsThresholds = {
+                            minSpend: (Number.isFinite(ms) && ms >= 0) ? ms : 50,
+                            minItems: (Number.isFinite(mi) && mi >= 0) ? mi : 3
+                        };
+                    }
+                } catch (_) {}
+            }
+            if (!state.vipOddsThresholds) {
+                state.vipOddsThresholds = { minSpend: 50, minItems: 3 };
+            }
+            return state.vipOddsThresholds;
+        }
+
+        async function saveAdminVipOddsThresholds() {
+            const spendEl = document.getElementById('adminVipMinSpendInput');
+            const itemsEl = document.getElementById('adminVipMinItemsInput');
+            const minSpend = Math.max(0, Number(spendEl ? spendEl.value : 50) || 0);
+            const minItems = Math.max(0, Number(itemsEl ? itemsEl.value : 3) || 0);
+            state.vipOddsThresholds = { minSpend, minItems };
+            try { localStorage.setItem(VIP_ODDS_THRESHOLD_STORAGE_KEY, JSON.stringify(state.vipOddsThresholds)); } catch (_) {}
+            await persistStoreBrandingCloud();
+            showToast(`✅ បានរក្សាទុកលក្ខខណ្ឌ VIP ($${minSpend} ឬ ${minItems} មុខ)!`);
+        }
+
+        function getCustomerConfirmedPurchaseStats() {
+            const orders = (typeof getMyCustomerOrders === 'function') ? getMyCustomerOrders() : [];
+            let totalSpend = 0;
+            let totalItems = 0;
+            (Array.isArray(orders) ? orders : []).forEach((ord) => {
+                const st = String(ord?.status || '').trim().toLowerCase();
+                if (st === 'cancelled' || st === 'canceled' || st === 'refund' || st === 'refunded') return;
+                totalSpend += Math.max(0, Number(ord?.total || ord?.grandTotal || 0));
+                (Array.isArray(ord?.items) ? ord.items : []).forEach((it) => {
+                    totalItems += Math.max(1, Number(it?.qty || 1));
+                });
+            });
+            return { totalSpend, totalItems };
+        }
+
+        function isCustomerHighValueVip() {
+            const th = getVipOddsThresholds();
+            const stats = getCustomerConfirmedPurchaseStats();
+            const meetsSpend = th.minSpend > 0 && stats.totalSpend >= th.minSpend;
+            const meetsItems = th.minItems > 0 && stats.totalItems >= th.minItems;
+            return meetsSpend || meetsItems;
+        }
 
         function toggleAdminVipRewardValueInput() {
             const typeEl = document.getElementById('adminVipRewardTypeInput');
@@ -11698,7 +11807,11 @@
             document.getElementById('adminVipRewardTitleInput').value = item.title;
             document.getElementById('adminVipRewardTypeInput').value = item.rewardType === 'gift' ? 'gift' : item.discountType;
             document.getElementById('adminVipRewardValueInput').value = String(item.value || 0);
-            document.getElementById('adminVipRewardWeightInput').value = String(item.weight || 10);
+            const baseEl = document.getElementById('adminVipRewardBaseChanceInput');
+            if (baseEl) baseEl.value = String(item.baseChance ?? item.weight ?? 10);
+            document.getElementById('adminVipRewardWeightInput').value = String(item.weightStandard ?? 50);
+            const vipWEl = document.getElementById('adminVipRewardVipWeightInput');
+            if (vipWEl) vipWEl.value = String(item.weightVip ?? 50);
             const formTitle = document.getElementById('adminVipWheelFormTitle');
             const cancelBtn = document.getElementById('adminVipRewardCancelEditBtn');
             if (formTitle) formTitle.textContent = `✏️ កែសម្រួល៖ ${item.title}`;
@@ -11712,7 +11825,13 @@
             const selType = String(document.getElementById('adminVipRewardTypeInput')?.value || 'percent');
             const isGift = selType === 'gift';
             const value = isGift ? 0 : Math.max(0, Number(document.getElementById('adminVipRewardValueInput')?.value || 0));
-            const weight = Math.max(1, Number(document.getElementById('adminVipRewardWeightInput')?.value || 10));
+            const rawBase = document.getElementById('adminVipRewardBaseChanceInput')?.value;
+            const baseChance = rawBase === '' || rawBase === undefined ? 10 : Math.max(0, Number(rawBase) || 0);
+            const rawStdW = document.getElementById('adminVipRewardWeightInput')?.value;
+            const weightStandard = rawStdW === '' || rawStdW === undefined ? 50 : Math.max(0, Number(rawStdW) || 0);
+            const rawVipW = document.getElementById('adminVipRewardVipWeightInput')?.value;
+            const weightVip = rawVipW === '' || rawVipW === undefined ? 50 : Math.max(0, Number(rawVipW) || 0);
+            const weight = baseChance;
 
             if (!title) {
                 showToast('សូមបញ្ចូលឈ្មោះរង្វាន់');
@@ -11735,7 +11854,10 @@
                 rewardType: isGift ? 'gift' : 'discount',
                 discountType: isGift ? 'fixed' : (selType === 'percent' ? 'percent' : 'fixed'),
                 value,
-                weight
+                baseChance,
+                weight,
+                weightStandard,
+                weightVip
             };
 
             const nextList = editId
@@ -11767,12 +11889,21 @@
             const listEl = document.getElementById('adminVipWheelRewardsList');
             const badgeEl = document.getElementById('adminVipWheelCountBadge');
             if (!listEl) return;
+            const th = getVipOddsThresholds();
+            const spendEl = document.getElementById('adminVipMinSpendInput');
+            const itemsEl = document.getElementById('adminVipMinItemsInput');
+            if (spendEl && document.activeElement !== spendEl) spendEl.value = String(th.minSpend);
+            if (itemsEl && document.activeElement !== itemsEl) itemsEl.value = String(th.minItems);
+
             const list = getVipWheelRewards();
-            const totalWeight = list.reduce((s, r) => s + Math.max(1, Number(r.weight || 1)), 0) || 1;
             if (badgeEl) badgeEl.textContent = `${list.length} / 8 រង្វាន់`;
 
             listEl.innerHTML = list.map((r, idx) => {
-                const pct = ((Math.max(1, Number(r.weight || 1)) / totalWeight) * 100).toFixed(1);
+                const baseCh = Math.max(0, Number(r.baseChance ?? r.weight ?? 10));
+                const wStd = Math.max(0, Number(r.weightStandard ?? 50));
+                const wVip = Math.max(0, Number(r.weightVip ?? 50));
+                const realStd = ((baseCh * wStd) / 100).toFixed(1);
+                const realVip = ((baseCh * wVip) / 100).toFixed(1);
                 const typeTag = r.rewardType === 'gift'
                     ? '🎁 Free Gift'
                     : (r.discountType === 'percent' ? `🏷️ -${r.value}%` : `🏷️ -$${Number(r.value).toFixed(2)}`);
@@ -11784,7 +11915,7 @@
                                 <span class="text-xs font-extrabold text-white truncate">${escapeHtml(r.title)}</span>
                                 <span class="px-2 py-0.5 rounded-full bg-surface border border-gold-500/30 text-[10px] font-bold text-gold-300">${escapeHtml(typeTag)}</span>
                             </div>
-                            <p class="text-[10px] text-zinc-400 mt-0.5">Weight: ${r.weight} (~${pct}% ឱកាសឈ្នះ)</p>
+                            <p class="text-[10px] text-zinc-400 mt-0.5">ឱកាសរង្វាន់ចេញ: <strong class="text-amber-300">${baseCh}%</strong> • ទិញតិច: <strong class="text-zinc-200">${wStd}%</strong> (ពិត: ~${realStd}%) • <span class="text-gold-300">VIP: <strong>${wVip}%</strong> (ពិត: ~${realVip}%)</span></p>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
                             <button type="button" onclick="editAdminVipWheelReward('${escapeAttr(r.id)}')"
@@ -12020,11 +12151,20 @@
             }
 
             const slices = getVipWheelRewards();
-            const totalWeight = slices.reduce((s, r) => s + Math.max(1, Number(r.weight || 1)), 0);
+            const useVipOdds = (typeof isCustomerHighValueVip === 'function') ? isCustomerHighValueVip() : false;
+            const rawWeights = slices.map((r) => {
+                const baseCh = Math.max(0, Number(r.baseChance ?? r.weight ?? 10));
+                const tierShare = Math.max(0, Number(useVipOdds ? (r.weightVip ?? 50) : (r.weightStandard ?? 50)));
+                return baseCh * tierShare;
+            });
+            const sumWeights = rawWeights.reduce((s, w) => s + w, 0);
+            const effectiveWeights = sumWeights > 0 ? rawWeights : slices.map(() => 1);
+            const totalWeight = effectiveWeights.reduce((s, w) => s + w, 0);
             let roll = Math.random() * totalWeight;
             let chosenIdx = 0;
             for (let i = 0; i < slices.length; i++) {
-                roll -= Math.max(1, Number(slices[i].weight || 1));
+                if (effectiveWeights[i] <= 0) continue;
+                roll -= effectiveWeights[i];
                 if (roll <= 0) {
                     chosenIdx = i;
                     break;
@@ -13340,7 +13480,10 @@
 
             if (tab === 'products') renderAdminProductsList();
             if (tab === 'orders') renderAdminOrdersList();
-            if (tab === 'promos') renderAdminPromosSection();
+            if (tab === 'promos') {
+                renderAdminPromosSection();
+                if (typeof renderAdminVipWheelRewardsList === 'function') renderAdminVipWheelRewardsList();
+            }
             if (tab === 'messages') {
                 renderAdminMessagesSection();
                 syncChatMessagesFromCloud(true);
@@ -13384,7 +13527,7 @@
         }
 
         async function renderAdminPromosSection() {
-            const container = document.getElementById('adminSectionPromos');
+            const container = document.getElementById('adminPromosDynamicSlot') || document.getElementById('adminSectionPromos');
             if (!container) return;
 
             if (state.adminAuthenticated && supabaseClient) {
@@ -13432,10 +13575,12 @@
                 }).join('');
 
             container.innerHTML = `
-                <div class="rounded-3xl bg-charcoal border border-gold-500/25 p-5 space-y-4">
-                    <h3 class="text-base font-extrabold text-gold-300">
-                        <i class="fa-solid fa-plus-circle mr-1.5"></i> បង្កើតកូដប្រូម៉ូសិនថ្មី (Create Promo Code)
-                    </h3>
+                <div class="admin-acc-card">
+                    <button type="button" onclick="toggleAdminAccordion(this)" class="admin-acc-header">
+                        <span>🏷️ បង្កើតកូដប្រូម៉ូសិនថ្មី (Create Promo Code)</span>
+                        <i class="fa-solid fa-chevron-down admin-acc-chevron"></i>
+                    </button>
+                    <div class="admin-acc-body space-y-3">
                     <form onsubmit="createNewPromoCode(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
                         <div>
                             <label class="block text-xs font-bold text-zinc-300 mb-1">ឈ្មោះកូដ (Code) *</label>
@@ -13472,10 +13617,20 @@
                             </button>
                         </div>
                     </form>
+                    </div>
                 </div>
 
-                <div class="space-y-2.5">
-                    ${cardsHtml}
+                <div class="admin-acc-card" id="adminWonCodesAccordion">
+                    <button type="button" onclick="toggleAdminAccordion(this); const lbl = document.getElementById('adminWonCodesToggleLbl'); if (lbl) lbl.textContent = this.closest('.admin-acc-card').classList.contains('is-open') ? '▲ បិទបញ្ជី' : '▼ បើកមើលបញ្ជី';" class="admin-acc-header">
+                        <span class="truncate">📋 កូដ &amp; រង្វាន់ដែលភ្ញៀវបើកបាន (Customer Won Codes)</span>
+                        <span class="flex items-center gap-2 shrink-0">
+                            <span class="px-2 py-0.5 rounded-full bg-gold-500/15 border border-gold-500/35 text-[10.5px] font-extrabold text-gold-300">សរុប ${entries.length} កូដ</span>
+                            <span id="adminWonCodesToggleLbl" class="px-2 py-0.5 rounded-lg bg-surface border border-zinc-700 text-[10px] font-bold text-zinc-200">▼ បើកមើលបញ្ជី</span>
+                        </span>
+                    </button>
+                    <div class="admin-acc-body space-y-2.5">
+                        ${cardsHtml}
+                    </div>
                 </div>
             `;
         }
