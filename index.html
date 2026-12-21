@@ -761,10 +761,25 @@
         }
         #view-me .aba-myorder-left {
             display: flex;
-            align-items: center;
-            gap: 10px;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0;
             white-space: nowrap;
             flex-shrink: 0;
+        }
+        #view-me #meOrderCountBox:not(.hidden) {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #181614;
+            color: #f5d896;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 999px;
+            margin-top: 6px;
+            border: 1px solid rgba(245, 216, 150, 0.35);
+            line-height: 1.15;
         }
         #view-me .aba-myorder-right {
             display: flex;
@@ -789,6 +804,10 @@
             }
             #view-me .aba-myorder-left h2 {
                 font-size: 16px;
+            }
+            #view-me #meOrderCountBox:not(.hidden) {
+                font-size: 10px;
+                padding: 3px 8px;
             }
             #view-me #vipRewardsBtn {
                 padding: 6px 8px;
@@ -1242,14 +1261,6 @@
             </footer>
         </section>
 
-        <!-- Floating Quick Contact Button -->
-        <button type="button"
-                onclick="switchTab('message')"
-                title="ឆាតសួរព័ត៌មានជាមួយហាង"
-                class="fixed bottom-20 right-4 z-30 w-12 h-12 rounded-full bg-gradient-to-br from-gold-400 to-gold-600 hover:from-gold-300 hover:to-gold-500 text-obsidian shadow-xl shadow-gold-500/30 flex items-center justify-center transition hover:scale-105 active:scale-95">
-            <i class="fa-solid fa-comment-dots text-lg"></i>
-        </button>
-
         <!-- MESSAGE / SUPPORT VIEW -->
         <section id="view-message" class="hidden space-y-5">
             <div class="rounded-3xl bg-charcoal border border-gold-500/25 p-4 sm:p-6 space-y-4">
@@ -1506,10 +1517,16 @@
                 </div>
                 <div class="aba-vip-gold-content">
                     <div class="aba-myorder-left">
-                        <div class="aba-card-icon w-12 h-12 rounded-2xl flex items-center justify-center text-xl shrink-0">
-                            <i class="fa-solid fa-bag-shopping"></i>
+                        <div class="flex items-center gap-2.5">
+                            <div class="aba-card-icon w-12 h-12 rounded-2xl flex items-center justify-center text-xl shrink-0">
+                                <i class="fa-solid fa-bag-shopping"></i>
+                            </div>
+                            <h2 style="font-weight: 800; color: #141210; white-space: nowrap;" class="text-xl tracking-tight">My Order</h2>
                         </div>
-                        <h2 style="font-weight: 800; color: #141210; white-space: nowrap;" class="text-xl tracking-tight">My Order</h2>
+                        <div id="meOrderCountBox" class="hidden">
+                            <span>ចំនួន Order:</span>
+                            <span id="meOrderCount" style="color: #ffffff; font-weight: 800;">0</span>
+                        </div>
                     </div>
                     <div class="aba-myorder-right">
                         <div id="vipRewardsWrapper" class="relative max-w-full">
@@ -1580,10 +1597,6 @@
                                     </button>
                                 </form>
                             </div>
-                        </div>
-                        <div id="meOrderCountBox" class="hidden px-4 py-2 rounded-2xl bg-surface border border-zinc-800 text-center">
-                            <p class="text-[10px] text-zinc-400">ចំនួន Order</p>
-                            <p id="meOrderCount" class="text-sm font-extrabold text-gold-300">0</p>
                         </div>
                     </div>
                 </div>
