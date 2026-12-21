@@ -12530,7 +12530,8 @@
                 btnEl.textContent = '⏳ កំពុង Check-in...';
             }
             try {
-                const { data, error } = await supabaseClient.rpc('perform_daily_checkin', { p_user_key: userKey });
+                const currentDeviceId = (typeof getUnifiedDeviceId === 'function') ? getUnifiedDeviceId() : '';
+                const { data, error } = await supabaseClient.rpc('perform_daily_checkin', { p_user_key: userKey, p_device_id: currentDeviceId });
                 if (error) {
                     showToast(`មិនអាច Check-in បានទេ៖ ${error.message || 'Error'}`);
                     if (btnEl) {
@@ -12555,7 +12556,9 @@
                 renderDailyCheckinCard();
                 updateVipRewardsButton();
                 if (typeof updateProfileDropdownAuthVisibility === 'function') updateProfileDropdownAuthVisibility();
-                if (data?.already_checked_in) {
+                if (data?.checked_in_now === false) {
+                    showToast('⚠️ ឧបករណ៍នេះបានចុះឈ្មោះ Check-in រួចហើយសម្រាប់ថ្ងៃនេះ');
+                } else if (data?.already_checked_in) {
                     showToast('✅ អ្នកបាន Check-in ថ្ងៃនេះរួចហើយ!');
                 } else {
                     showToast('✨ Check-in ជោគជ័យ! +0.2 ពិន្ទុ VIP');
@@ -19980,6 +19983,60 @@
             }
         }
 
+        const MAX_DEVICE_PHONES_STORAGE_KEY = 'aura_device_phones';
+        const MAX_DEVICE_PHONES_ERROR_MSG = '⚠️ ឧបករណ៍នេះបានប្រើប្រាស់ពេញកំណត់ ៣ លេខទូរស័ព្ទហើយ — មិនអាចបន្ថែមលេខថ្មីទៀតបានទេ';
+
+        async function checkAndRegisterDevicePhoneLimit(normalizedPhone, options = {}) {
+            const { silent = false } = options;
+            const phone = normalizeCustomerPhoneDigits(normalizedPhone);
+            if (phone.length < 8) return { allowed: false, error: 'Invalid phone' };
+            const currentDeviceId = (typeof getUnifiedDeviceId === 'function') ? getUnifiedDeviceId() : '';
+
+            let localPhones = [];
+            try {
+                const parsed = JSON.parse(localStorage.getItem(MAX_DEVICE_PHONES_STORAGE_KEY) || '[]');
+                if (Array.isArray(parsed)) {
+                    localPhones = Array.from(new Set(parsed.map((p) => normalizeCustomerPhoneDigits(p)).filter((p) => p.length >= 8)));
+                }
+            } catch (_) {}
+
+            initSupabaseClient();
+            if (typeof supabaseClient !== 'undefined' && supabaseClient && currentDeviceId) {
+                try {
+                    const { data, error } = await supabaseClient.rpc('register_device_phone', {
+                        p_device_id: currentDeviceId,
+                        p_phone: phone
+                    });
+                    if (error) {
+                        const errMsg = String(error.message || '');
+                        if (errMsg.includes('MAX_3_PHONES_PER_DEVICE')) {
+                            if (!silent) showToast(MAX_DEVICE_PHONES_ERROR_MSG);
+                            return { allowed: false, limitReached: true, error: MAX_DEVICE_PHONES_ERROR_MSG };
+                        }
+                    } else if (data && data.allowed === false) {
+                        if (!silent) showToast(MAX_DEVICE_PHONES_ERROR_MSG);
+                        return { allowed: false, limitReached: true, error: MAX_DEVICE_PHONES_ERROR_MSG };
+                    } else if (data && data.allowed === true) {
+                        if (!localPhones.includes(phone) && localPhones.length < 3) {
+                            localPhones.push(phone);
+                            try { localStorage.setItem(MAX_DEVICE_PHONES_STORAGE_KEY, JSON.stringify(localPhones)); } catch (_) {}
+                        }
+                        return { allowed: true };
+                    }
+                } catch (_) {}
+            }
+
+            if (!localPhones.includes(phone) && localPhones.length >= 3) {
+                if (!silent) showToast(MAX_DEVICE_PHONES_ERROR_MSG);
+                return { allowed: false, limitReached: true, error: MAX_DEVICE_PHONES_ERROR_MSG };
+            }
+            if (!localPhones.includes(phone)) {
+                localPhones.push(phone);
+                try { localStorage.setItem(MAX_DEVICE_PHONES_STORAGE_KEY, JSON.stringify(localPhones)); } catch (_) {}
+            }
+            return { allowed: true };
+        }
+
         async function createCustomerPin(normalizedPhone, newPin) {
             const phone = normalizeCustomerPhoneDigits(normalizedPhone);
             const pin_code = extractFourDigitPinOnly(newPin);
@@ -19996,6 +20053,11 @@
                 if (hasPinCheck === true || (hasPinCheck && typeof hasPinCheck === 'object' && hasPinCheck.has_pin === true)) {
                     state.activePhoneHasPin = true;
                     return { ok: false, alreadyExists: true, error: '⚠️ លេខទូរស័ព្ទនេះធ្លាប់បង្កើត PIN រួចរាល់ហើយ!' };
+                }
+
+                const devLimitRes = await checkAndRegisterDevicePhoneLimit(phone, { silent: false });
+                if (!devLimitRes.allowed) {
+                    return { ok: false, limitReached: true, error: devLimitRes.error || MAX_DEVICE_PHONES_ERROR_MSG };
                 }
 
                 const activeSessionOrders = (typeof getMyCustomerOrders === 'function')
@@ -20022,7 +20084,11 @@
                     });
 
                 if (error) {
-                    const errDetail = error.message || JSON.stringify(error);
+                    const errDetail = String(error.message || JSON.stringify(error));
+                    if (errDetail.includes('MAX_3_PHONES_PER_DEVICE')) {
+                        showToast(MAX_DEVICE_PHONES_ERROR_MSG);
+                        return { ok: false, limitReached: true, error: MAX_DEVICE_PHONES_ERROR_MSG };
+                    }
                     return { ok: false, error: errDetail };
                 }
 
@@ -20333,12 +20399,86 @@
             }
         }
 
+        function performFullLogoutReset(activePhoneDigits = '') {
+            const digits = normalizeCustomerPhoneDigits(activePhoneDigits || state.customerProfile?.phone || '');
+            const oldDeviceId = (typeof getUnifiedDeviceId === 'function') ? getUnifiedDeviceId() : '';
+
+            try {
+                [
+                    'aura_active_phone',
+                    'aura_verified_phone',
+                    'aura_guest_checkin',
+                    'aura_cached_orders',
+                    'aura_cached_vouchers',
+                    'aura_profile_avatar_guest',
+                    MY_ORDER_IDS_KEY,
+                    STORAGE_KEYS.CUSTOMER_PROFILE,
+                    STORAGE_KEYS.ORDERS,
+                    STORAGE_KEYS.VOUCHERS,
+                    VIP_REDEEMED_ITEMS_KEY,
+                    VIP_ACTIVE_CODE_KEY,
+                    VIP_BANNER_REWARD_KEY,
+                    ACTIVE_PHONE_STORAGE_KEY
+                ].forEach((k) => { if (k) localStorage.removeItem(k); });
+                if (oldDeviceId) localStorage.removeItem(DAILY_CHECKIN_CACHE_KEY_PREFIX + oldDeviceId);
+                if (digits && digits.length >= 8) {
+                    localStorage.removeItem(DAILY_CHECKIN_CACHE_KEY_PREFIX + digits);
+                }
+            } catch (_) {}
+
+            // Rotate in-memory guest device ID so old device_id check-in points do not immediately reload
+            const freshGuestId = `DEV-GUEST-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+            if (typeof cachedUnifiedDeviceId !== 'undefined') {
+                cachedUnifiedDeviceId = freshGuestId;
+            }
+            window._lastDailyCheckinLoadedKey = freshGuestId;
+
+            // Explicitly reset every in-memory session, check-in, voucher, order & VIP state variable to 0/empty
+            state.customerProfile = { name: '', phone: '', address: '' };
+            state.activePhoneHasPin = false;
+            state.unverifiedExistingPinPhone = '';
+            state.unverifiedExistingPinFormatted = '';
+            state.orders = [];
+            state.customerVouchers = [];
+            state.dailyCheckinDays = 0;
+            state.dailyCheckinPoints = 0;
+            state.dailyCheckedInToday = false;
+            state.activeVipCode = '';
+            state.vipBannerReward = null;
+            state.orderStatusFilter = null;
+            pendingPhoneVerification = null;
+
+            if (typeof closeMeProfileDropdown === 'function') closeMeProfileDropdown();
+            clearActivePhoneSessionInMemoryAndUI({ clearInputs: true, nextFormattedPhone: '' });
+
+            // Immediately re-render all Profile, VIP Ring, Check-In, Voucher & Order History UI back to 0
+            if (typeof renderDailyCheckinCard === 'function') renderDailyCheckinCard();
+            if (typeof updateVipRewardsButton === 'function') updateVipRewardsButton();
+            if (typeof updateVouchersBadge === 'function') updateVouchersBadge();
+            if (typeof updateProfileDropdownAuthVisibility === 'function') updateProfileDropdownAuthVisibility();
+            if (typeof renderCustomerOrdersView === 'function') renderCustomerOrdersView();
+
+            const ringLbl = document.getElementById('vipRingPointsLabel');
+            if (ringLbl) ringLbl.textContent = '0.0';
+            const vchBadge = document.getElementById('meVouchersBadge');
+            if (vchBadge) { vchBadge.textContent = '0'; vchBadge.classList.add('hidden'); }
+            const ordCnt = document.getElementById('meOrderCount');
+            if (ordCnt) ordCnt.textContent = '0';
+            const ordCntBox = document.getElementById('meOrderCountBox');
+            if (ordCntBox) ordCntBox.classList.add('hidden');
+            const nameEl = document.getElementById('meProfileCustomerName');
+            if (nameEl) nameEl.textContent = 'អតិថិជន';
+            const phoneEl = document.getElementById('meProfileCustomerPhone');
+            if (phoneEl) { phoneEl.textContent = ''; phoneEl.classList.add('hidden'); }
+            const listEl = document.getElementById('customerOrdersList');
+            if (listEl) { listEl.innerHTML = ''; listEl.classList.add('hidden'); }
+        }
+
         function performCustomerHistoryLogout(activePhoneDigits) {
-            try { localStorage.removeItem('aura_active_phone'); } catch (_) {}
             if (activePhoneDigits && activePhoneDigits.length >= 8) {
                 markPhoneLoggedOutOnThisDevice(activePhoneDigits);
             }
-            clearActivePhoneSessionInMemoryAndUI({ clearInputs: true, nextFormattedPhone: '' });
+            performFullLogoutReset(activePhoneDigits);
             showToast('🚪 បានចាកចេញ និងសម្អាតប្រវត្តិចេញពីឧបករណ៍នេះរួចរាល់។');
         }
 
@@ -20365,22 +20505,11 @@
                 (Array.isArray(state.orders) && state.orders[0]?.customerPhone) ||
                 ''
             );
-            const currentDeviceId = (typeof getUnifiedDeviceId === 'function') ? getUnifiedDeviceId() : '';
-            try {
-                if (currentDeviceId) localStorage.removeItem(DAILY_CHECKIN_CACHE_KEY_PREFIX + currentDeviceId);
-                if (activePhoneDigits && activePhoneDigits.length >= 8) {
-                    localStorage.removeItem(DAILY_CHECKIN_CACHE_KEY_PREFIX + activePhoneDigits);
-                }
-            } catch (_) {}
-            state.dailyCheckinDays = 0;
-            state.dailyCheckinPoints = 0;
-            state.dailyCheckedInToday = false;
-            window._lastDailyCheckinLoadedKey = currentDeviceId || 'cleared';
-            performCustomerHistoryLogout(activePhoneDigits);
-            if (typeof renderDailyCheckinCard === 'function') renderDailyCheckinCard();
-            if (typeof updateVipRewardsButton === 'function') updateVipRewardsButton();
-            if (typeof updateProfileDropdownAuthVisibility === 'function') updateProfileDropdownAuthVisibility();
-            if (state.activeTab === 'me' && typeof renderCustomerOrdersView === 'function') renderCustomerOrdersView();
+            if (activePhoneDigits && activePhoneDigits.length >= 8) {
+                markPhoneLoggedOutOnThisDevice(activePhoneDigits);
+            }
+            performFullLogoutReset(activePhoneDigits);
+            showToast('🚪 បានចាកចេញ និងសម្អាតប្រវត្តិចេញពីឧបករណ៍នេះរួចរាល់។');
         }
 
         async function logoutCustomerHistorySession() {
@@ -20680,6 +20809,16 @@
                 submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> កំពុងពិនិត្យ...';
             }
             try {
+                if (usingGuestPhoneInput) {
+                    const devLimitGuest = await checkAndRegisterDevicePhoneLimit(digits, { silent: false });
+                    if (!devLimitGuest.allowed) {
+                        if (errEl) {
+                            errEl.textContent = devLimitGuest.error || MAX_DEVICE_PHONES_ERROR_MSG;
+                            errEl.classList.remove('hidden');
+                        }
+                        return;
+                    }
+                }
                 if (!isChangeMode && !(typeof isPhoneVerifiedOnThisDevice === 'function' && isPhoneVerifiedOnThisDevice(digits))) {
                     const existingCheck = await fetchCustomerPinRecord(digits);
                     if (existingCheck && existingCheck.exists) {
@@ -21081,6 +21220,11 @@
             const prevMyIds = getMyOrderIds();
             const curActiveDigits = normalizeCustomerPhoneDigits(state.customerProfile?.phone || '');
             if (userInitiated || (curActiveDigits && curActiveDigits !== phoneDigits)) {
+                const devLimitSync = await checkAndRegisterDevicePhoneLimit(phoneDigits, { silent });
+                if (!devLimitSync.allowed) {
+                    window._activePhoneSyncInFlight = null;
+                    return state.orders || [];
+                }
                 clearActivePhoneSessionInMemoryAndUI({ clearInputs: false, nextFormattedPhone: formattedPhone });
             }
 
