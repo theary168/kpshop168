@@ -20084,6 +20084,20 @@
                     });
                 });
                 const currentSessionOrderIds = Array.from(sessionIdSet);
+                const nowIso = new Date().toISOString();
+                let earliestSessionMs = Infinity;
+                activeSessionOrders.forEach((o) => {
+                    if (!o || typeof o !== 'object') return;
+                    const rawTs = o.created_at || o.createdAt || o.date || '';
+                    if (!rawTs) return;
+                    const parsedMs = new Date(rawTs).getTime();
+                    if (Number.isFinite(parsedMs) && parsedMs > 0 && parsedMs < earliestSessionMs) {
+                        earliestSessionMs = parsedMs;
+                    }
+                });
+                const pinnedSinceIso = Number.isFinite(earliestSessionMs)
+                    ? new Date(earliestSessionMs).toISOString()
+                    : nowIso;
 
                 const { error } = await supabaseClient
                     .from('customer_pins')
@@ -20092,7 +20106,8 @@
                         pin_code: pin_code,
                         creator_device_id: currentDeviceId,
                         linked_order_ids: currentSessionOrderIds,
-                        created_at: new Date().toISOString()
+                        pinned_since: pinnedSinceIso,
+                        created_at: nowIso
                     });
 
                 if (error) {
