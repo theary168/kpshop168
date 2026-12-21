@@ -16730,7 +16730,7 @@
             state.adminOrderSearch = String(val || '').trim().toLowerCase();
             clearTimeout(adminOrderSearchDebounceTimer);
             adminOrderSearchDebounceTimer = setTimeout(() => {
-                renderAdminOrdersList();
+                renderAdminOrdersList(true);
             }, 200);
         }
 
@@ -17537,9 +17537,11 @@
             }
         }
 
-        function renderAdminOrdersList() {
+        function renderAdminOrdersList(listOnly = false) {
             const container = document.getElementById('adminSectionOrders');
             if (!container) return;
+            let listEl = document.getElementById('adminOrdersListContainer');
+            const skipFilterBarRebuild = Boolean(listOnly && listEl);
 
             const statusFilters = ['All', 'Pending', 'To Ship', 'To Receive', 'Completed', 'Cancelled'];
             const filterBarHtml = `
@@ -17547,7 +17549,7 @@
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         <div class="relative flex-1">
                             <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-xs"></i>
-                            <input type="text"
+                            <input id="adminOrderSearchInput" type="text"
                                    value="${escapeAttr(state.adminOrderSearch || '')}"
                                    oninput="setAdminOrderSearch(this.value)"
                                    placeholder="ស្វែងរកតាម លេខវិក្កយបត្រ (ORD-...), ឈ្មោះភ្ញៀវ, លេខទូរស័ព្ទ, SKU ឬ ឈ្មោះទំនិញ..."
@@ -17621,10 +17623,16 @@
                 </div>
             `;
 
+            if (!skipFilterBarRebuild) {
+                container.innerHTML = filterBarHtml + `<div id="adminOrdersListContainer" class="space-y-3"></div>`;
+                listEl = document.getElementById('adminOrdersListContainer');
+            }
+            if (!listEl) return;
+
             const filtered = getFilteredAdminOrders();
 
             if (filtered.length === 0) {
-                container.innerHTML = filterBarHtml + `
+                listEl.innerHTML = `
                     <div class="text-center py-12 px-4 rounded-3xl bg-charcoal border border-zinc-800 text-xs text-zinc-400">
                         រកមិនឃើញវិក្កយបត្រដែលត្រូវនឹងលក្ខខណ្ឌស្វែងរកទេ
                     </div>
@@ -17733,7 +17741,7 @@
                 `;
             }).join('');
 
-            container.innerHTML = filterBarHtml + `<div class="space-y-3">${cardsHtml}</div>`;
+            listEl.innerHTML = cardsHtml;
         }
 
         function setAdminOrderDateMode(mode) {
