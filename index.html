@@ -1563,7 +1563,7 @@
                                 <button type="button" id="dailyCheckinClaimBtn" onclick="performDailyCheckin()"
                                         style="display: inline-flex; align-items: center; gap: 5px; background: #181614; color: #f5d896; font-size: 11px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(245, 216, 150, 0.38);"
                                         class="font-bold whitespace-nowrap shadow-sm transition active:scale-95 disabled:opacity-80 disabled:cursor-default">
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/></svg><span>Check-in (+0.2)</span>
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/></svg><span>Check-in (+0.5)</span>
                                 </button>
                             </div>
                             <p id="vipCreatePinHelperLine"
@@ -3146,16 +3146,16 @@
                 </div>
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-zinc-200">2. សរសេរ Review ១ ដង</span>
-                    <span class="font-extrabold text-[#f5d896] whitespace-nowrap">+0.2 ពិន្ទុ</span>
+                    <span class="font-extrabold text-[#f5d896] whitespace-nowrap">+0.5 ពិន្ទុ</span>
                 </div>
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-zinc-200">3. ចុះឈ្មោះ Check-in ប្រចាំថ្ងៃ</span>
-                    <span class="font-extrabold text-[#f5d896] whitespace-nowrap">+0.2 ពិន្ទុ</span>
+                    <span class="font-extrabold text-[#f5d896] whitespace-nowrap">+0.5 ពិន្ទុ</span>
                 </div>
             </div>
             <div id="vipClubInfoCtaWrap" class="space-y-1.5">
                 <p id="vipClubInfoCheckinCta" class="hidden text-[11.5px] font-bold text-amber-300 leading-snug">
-                    💡 ចុចប៊ូតុង Check-in (+0.2) ឥឡូវនេះ ដើម្បីទទួលបានពិន្ទុបន្ថែមភ្លាមៗ!
+                    💡 ចុចប៊ូតុង Check-in (+0.5) ឥឡូវនេះ ដើម្បីទទួលបានពិន្ទុបន្ថែមភ្លាមៗ!
                 </p>
                 <p id="vipClubInfoPinNote" class="hidden text-[11px] text-zinc-400 leading-snug">
                     🔒 កុំភ្លេចភ្ជាប់លេខទូរស័ព្ទ និងបង្កើត PIN ដើម្បីរក្សាទុកពិន្ទុរបស់អ្នកជារៀងរហូត!
@@ -5035,7 +5035,7 @@
             quickActions: [
                 { id: 'qa1', label: '🔥 លក់ដាច់បំផុត', actionType: 'category', target: 'all' },
                 { id: 'qa2', label: '🐉 ហុងស៊ុយ & តុបតែង', actionType: 'category', target: 'ហុងស៊ុយ' },
-                { id: 'qa3', label: '📅 Check-in (+0.2)', actionType: 'checkin', target: '' },
+                { id: 'qa3', label: '📅 Check-in (+0.5)', actionType: 'checkin', target: '' },
                 { id: 'qa4', label: '🎁 រង្វាន់ VIP', actionType: 'vip', target: '' }
             ],
             spaceEnabled: true,
@@ -5051,7 +5051,7 @@
                 const actionType = ['category', 'checkin', 'vip'].includes(item.actionType) ? item.actionType : def.actionType;
                 return {
                     id: String(item.id || def.id),
-                    label: String(item.label ?? def.label).trim() || def.label,
+                    label: String(item.label ?? def.label).trim().replace('Check-in (+0.2)', 'Check-in (+0.5)') || def.label,
                     actionType,
                     target: String(item.target ?? def.target).trim()
                 };
@@ -11605,7 +11605,7 @@
             const totalOrdered = getCustomerOrderedItemsCount();
             const reviewedItemsCount = getCustomerReviewedPurchasedItemsCount();
             const checkinPts = Number(state.dailyCheckinPoints || 0);
-            const exactProgressPoints = Number(((totalOrdered + (reviewedItemsCount * 0.2) + checkinPts) - redeemedBaseline).toFixed(4));
+            const exactProgressPoints = Number(((totalOrdered + (reviewedItemsCount * 0.5) + checkinPts) - redeemedBaseline).toFixed(4));
             const ratio = Math.max(0, Math.min(1, exactProgressPoints / VIP_TARGET_ITEMS));
             return {
                 earned: Math.max(0, exactProgressPoints),
@@ -12611,7 +12611,7 @@
                 btnEl.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.3 2.3 4.7-5.1"/></svg><span>Checked-in ថ្ងៃនេះ</span>';
             } else {
                 btnEl.disabled = false;
-                btnEl.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/></svg><span>Check-in (+0.2)</span>';
+                btnEl.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/></svg><span>Check-in (+0.5)</span>';
             }
         }
 
@@ -12630,7 +12630,7 @@
                     const cached = JSON.parse(raw);
                     if (cached && typeof cached === 'object') {
                         state.dailyCheckinDays = Math.max(0, Number(cached.totalDays || 0));
-                        state.dailyCheckinPoints = Number((cached.totalPoints ?? (state.dailyCheckinDays * 0.2)) || 0);
+                        state.dailyCheckinPoints = Number(Number((cached.totalPoints ?? (state.dailyCheckinDays * 0.5)) || 0).toFixed(1));
                         state.dailyCheckedInToday = cached.lastDate === todayKh;
                     }
                 }
@@ -12648,7 +12648,7 @@
                 if (error || !Array.isArray(data)) return;
                 const uniqueDates = Array.from(new Set(data.map((r) => String(r?.checkin_date || '').slice(0, 10)).filter(Boolean)));
                 const totalDays = uniqueDates.length;
-                const totalPts = Number((totalDays * 0.2).toFixed(4));
+                const totalPts = Number((totalDays * 0.5).toFixed(1));
                 const checkedToday = uniqueDates.includes(todayKh);
                 state.dailyCheckinDays = totalDays;
                 state.dailyCheckinPoints = totalPts;
@@ -12697,7 +12697,7 @@
                     return;
                 }
                 const totalDays = Number(data?.total_days ?? (Number(state.dailyCheckinDays || 0) + 1));
-                const totalPts = Number(data?.total_checkin_points ?? Number((totalDays * 0.2).toFixed(4)));
+                const totalPts = Number(Number(data?.total_checkin_points ?? (totalDays * 0.5)).toFixed(1));
                 const todayKh = getCambodiaTodayDateStr();
                 state.dailyCheckinDays = Math.max(0, totalDays);
                 state.dailyCheckinPoints = Math.max(0, totalPts);
@@ -12717,7 +12717,7 @@
                 } else if (data?.already_checked_in) {
                     showToast('✅ អ្នកបាន Check-in ថ្ងៃនេះរួចហើយ!');
                 } else {
-                    showToast('✨ Check-in ជោគជ័យ! +0.2 ពិន្ទុ VIP');
+                    showToast('✨ Check-in ជោគជ័យ! +0.5 ពិន្ទុ VIP');
                 }
             } catch (err) {
                 showToast(`មានបញ្ហាក្នុងការ Check-in៖ ${err?.message || 'Error'}`);
