@@ -2825,6 +2825,10 @@
                                 <span>📷 Scan រូបភាព (ខ្មែរ/EN)</span>
                                 <input id="adminInvOcrFileInput" type="file" accept="image/*" class="hidden" onchange="handleAdminInvoiceOcrScan(event)">
                             </label>
+                            <button type="button" id="adminInvVoiceAiBtn" onclick="toggleAdminInvoiceVoiceAi()"
+                                    class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-[11px] font-extrabold transition inline-flex items-center gap-1">
+                                <span>🎙️ និយាយបំពេញ (Voice AI)</span>
+                            </button>
                         </div>
                     </div>
                     <textarea id="adminInvSmartPasteInput" rows="2"
@@ -17677,6 +17681,175 @@
                 await scanOrderImageWithGemini(file);
             } finally {
                 if (e.target) e.target.value = '';
+            }
+        }
+
+        let _adminVoiceRecorder = null;
+        let _adminVoiceStream = null;
+        let _adminVoiceChunks = [];
+        let _adminVoiceRecording = false;
+
+        function setAdminVoiceBtnState(mode) {
+            const btn = document.getElementById('adminInvVoiceAiBtn');
+            if (!btn) return;
+            const labelSpan = btn.querySelector('span');
+            if (mode === 'recording') {
+                btn.disabled = false;
+                btn.className = 'px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 border border-rose-400 text-white text-[11px] font-extrabold transition inline-flex items-center gap-1 animate-pulse';
+                if (labelSpan) labelSpan.textContent = '⏹️ ចុចបញ្ឈប់ (កំពុងស្តាប់...)';
+            } else if (mode === 'processing') {
+                btn.disabled = true;
+                btn.className = 'px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/45 text-amber-200 text-[11px] font-extrabold transition inline-flex items-center gap-1 opacity-75 cursor-wait';
+                if (labelSpan) labelSpan.textContent = '⏳ កំពុងវិភាគសំឡេង...';
+            } else {
+                btn.disabled = false;
+                btn.className = 'px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-[11px] font-extrabold transition inline-flex items-center gap-1';
+                if (labelSpan) labelSpan.textContent = '🎙️ និយាយបំពេញ (Voice AI)';
+            }
+        }
+
+        function blobToBase64Data(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    const resStr = String(reader.result || '');
+                    const commaIdx = resStr.indexOf(',');
+                    resolve(commaIdx >= 0 ? resStr.slice(commaIdx + 1) : resStr);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        async function toggleAdminInvoiceVoiceAi() {
+            const statusEl = document.getElementById('adminInvSmartFillStatus');
+
+            // Stop active recording -> send to /api/voice-order
+            if (_adminVoiceRecording && _adminVoiceRecorder) {
+                _adminVoiceRecording = false;
+                try { _adminVoiceRecorder.stop(); } catch (_) {}
+                return;
+            }
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+                showToast('ឧបករណ៍ ឬ Browser នេះមិនគាំទ្រការថតសំឡេងទេ');
+                return;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                _adminVoiceStream = stream;
+                _adminVoiceChunks = [];
+                const preferredMime = (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported('audio/webm'))
+                    ? 'audio/webm'
+                    : ((typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported('audio/mp4')) ? 'audio/mp4' : '');
+                _adminVoiceRecorder = preferredMime ? new MediaRecorder(stream, { mimeType: preferredMime }) : new MediaRecorder(stream);
+
+                _adminVoiceRecorder.ondataavailable = (evt) => {
+                    if (evt && evt.data && evt.data.size > 0) {
+                        _adminVoiceChunks.push(evt.data);
+                    }
+                };
+
+                _adminVoiceRecorder.onstop = async () => {
+                    try {
+                        if (_adminVoiceStream) {
+                            _adminVoiceStream.getTracks().forEach((t) => t.stop());
+                            _adminVoiceStream = null;
+                        }
+                        const mimeType = (_adminVoiceRecorder && _adminVoiceRecorder.mimeType) || preferredMime || 'audio/webm';
+                        const audioBlob = new Blob(_adminVoiceChunks, { type: mimeType });
+                        _adminVoiceChunks = [];
+                        if (!audioBlob || audioBlob.size === 0) {
+                            setAdminVoiceBtnState('idle');
+                            showToast('មិនមានទិន្នន័យសំឡេងទេ សូមសាកល្បងម្តងទៀត');
+                            return;
+                        }
+
+                        setAdminVoiceBtnState('processing');
+                        if (statusEl) {
+                            statusEl.textContent = '⏳ កំពុងបម្លែងសំឡេង និងវិភាគព័ត៌មានភ្ញៀវ...';
+                            statusEl.classList.remove('hidden');
+                        }
+
+                        const audioBase64 = await blobToBase64Data(audioBlob);
+                        const res = await fetch('https://kpauradecor.com/api/voice-order', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ audioBase64, mimeType })
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok || !data || typeof data !== 'object') {
+                            throw new Error(data?.error || `HTTP ${res.status}`);
+                        }
+
+                        const filled = [];
+                        const nameVal = String(data.name || '').trim();
+                        const phoneVal = String(data.phone || '').trim();
+                        const addrVal = String(data.address || '').trim();
+                        const priceVal = String(data.price ?? '').trim();
+                        const noteVal = String(data.note || '').trim();
+
+                        if (nameVal) {
+                            const nameEl = document.getElementById('adminInvCustName');
+                            if (nameEl) { nameEl.value = nameVal; filled.push(`👤 ${nameVal}`); }
+                        }
+                        if (phoneVal) {
+                            const phoneEl = document.getElementById('adminInvCustPhone');
+                            if (phoneEl) { phoneEl.value = phoneVal; filled.push(`📞 ${phoneVal}`); }
+                        }
+                        if (addrVal) {
+                            const addrEl = document.getElementById('adminInvCustAddress');
+                            if (addrEl) { addrEl.value = addrVal; filled.push('📍 ទីតាំង'); }
+                        }
+                        if (priceVal) {
+                            const customPriceEl = document.getElementById('adminInvCustomPrice');
+                            if (customPriceEl) {
+                                customPriceEl.value = String(priceVal).replace(/[^0-9.]/g, '');
+                            }
+                            filled.push(`💵 ${priceVal}`);
+                        }
+                        if (priceVal || noteVal) {
+                            const noteEl = document.getElementById('adminInvNote');
+                            const parts = [];
+                            if (priceVal) parts.push(`COD/Price: ${priceVal}`);
+                            if (noteVal) { parts.push(noteVal); filled.push('📝 ចំណាំ'); }
+                            if (noteEl && parts.length > 0) noteEl.value = parts.join(' • ');
+                        }
+
+                        if (filled.length > 0) {
+                            if (statusEl) {
+                                statusEl.textContent = `✅ បានបំពេញទិន្នន័យពីសំឡេង៖ ${filled.join(' • ')}`;
+                                statusEl.classList.remove('hidden');
+                            }
+                            showToast('✅ បានបំពេញទិន្នន័យពីសំឡេងរួចរាល់!');
+                        } else {
+                            if (statusEl) {
+                                statusEl.textContent = '⚠️ រកមិនឃើញព័ត៌មានភ្ញៀវច្បាស់លាស់ក្នុងសំឡេងទេ';
+                                statusEl.classList.remove('hidden');
+                            }
+                            showToast('រកមិនឃើញព័ត៌មានក្នុងសំឡេងទេ');
+                        }
+                    } catch (err) {
+                        console.warn('Voice AI order error:', err);
+                        showToast(`មិនអាចវិភាគសំឡេងបានទេ៖ ${err?.message || 'Error'}`);
+                        if (statusEl) statusEl.classList.add('hidden');
+                    } finally {
+                        setAdminVoiceBtnState('idle');
+                    }
+                };
+
+                _adminVoiceRecorder.start();
+                _adminVoiceRecording = true;
+                setAdminVoiceBtnState('recording');
+                if (statusEl) {
+                    statusEl.textContent = '🎙️ កំពុងស្តាប់... ចុចប៊ូតុងម្តងទៀតដើម្បីបញ្ឈប់ និងបំពេញទិន្នន័យអូតូ';
+                    statusEl.classList.remove('hidden');
+                }
+            } catch (err) {
+                console.warn('Microphone access error:', err);
+                showToast('សូមអនុញ្ញាតការប្រើប្រាស់ Microphone ដើម្បីនិយាយបំពេញ');
+                setAdminVoiceBtnState('idle');
             }
         }
 
