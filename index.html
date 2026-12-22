@@ -1899,10 +1899,19 @@
                                 ✅ ចូលឃ្លាំងរួចរាល់ (Arrived) (<span id="chinaArrivedCount">0</span>)
                             </button>
                         </div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <input id="chinaSearchInput" type="text" oninput="setChinaInboundSearch(this.value)"
                                    placeholder="ស្វែងរកតាមលេខ Tracking ឬ SKU..."
-                                   class="w-full md:w-64 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-gold-500 text-xs text-white outline-none" />
+                                   class="w-full md:w-56 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-gold-500 text-xs text-white outline-none" />
+                            <button type="button" onclick="downloadChinaTrackingCsvTemplate()"
+                                    class="shrink-0 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-xs font-bold whitespace-nowrap transition flex items-center gap-1">
+                                <span>📄</span><span>គំរូ CSV</span>
+                            </button>
+                            <input id="chinaCsvUploadInput" type="file" accept=".csv" class="hidden" onchange="handleChinaTrackingCsvUpload(event)" />
+                            <button type="button" onclick="document.getElementById('chinaCsvUploadInput')?.click()"
+                                    class="shrink-0 px-3 py-2 rounded-xl bg-gold-500/20 hover:bg-gold-500/35 border border-gold-500/40 text-gold-300 text-xs font-extrabold whitespace-nowrap transition flex items-center gap-1">
+                                <span>📥</span><span>Upload CSV</span>
+                            </button>
                             <button type="button" onclick="exportChinaInboundShipmentsCsv()"
                                     class="shrink-0 px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold whitespace-nowrap transition flex items-center gap-1">
                                 <span>📊</span><span>ទាញយក Excel</span>
@@ -22445,6 +22454,138 @@
             document.body.removeChild(a);
             setTimeout(() => URL.revokeObjectURL(url), 1000);
             showToast(`📊 បានទាញយក Excel CSV (${rows.length} ជួរ)`);
+        }
+
+        function downloadChinaTrackingCsvTemplate() {
+            const sampleSku1 = (Array.isArray(state.products) && state.products[0]?.sku) ? String(state.products[0].sku) : 'SKU-001';
+            const sampleSku2 = (Array.isArray(state.products) && state.products[1]?.sku) ? String(state.products[1].sku) : 'SKU-002';
+            const lines = [
+                'tracking_code,sku,qty,note',
+                `YT749102837465,${sampleSku1},5,ជើងកប៉ាល់ទី ១`,
+                `SF102938475612,${sampleSku2},10,ប្រអប់ក្រហម`
+            ];
+            const csvContent = '\uFEFF' + lines.join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'china_tracking_template.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('📄 បានទាញយកគំរូ china_tracking_template.csv');
+        }
+
+        function parseChinaCsvLine(line) {
+            const result = [];
+            let cur = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                    if (inQuotes && line[i + 1] === '"') {
+                        cur += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (ch === ',' && !inQuotes) {
+                    result.push(cur.trim());
+                    cur = '';
+                } else {
+                    cur += ch;
+                }
+            }
+            result.push(cur.trim());
+            return result;
+        }
+
+        async function handleChinaTrackingCsvUpload(event) {
+            const input = event?.target;
+            const file = input?.files?.[0];
+            if (!file) return;
+            if (!supabaseClient) {
+                showToast('⚠️ មិនទាន់ភ្ជាប់ Supabase ទេ');
+                input.value = '';
+                return;
+            }
+            try {
+                const rawText = await file.text();
+                const cleaned = rawText.replace(/^\uFEFF/, '');
+                const rawLines = cleaned.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+                if (rawLines.length === 0) {
+                    showToast('⚠️ ឯកសារ CSV ទទេ');
+                    return;
+                }
+                let startIdx = 0;
+                const firstCols = parseChinaCsvLine(rawLines[0]).map(c => c.toLowerCase());
+                if (firstCols.includes('tracking_code') || firstCols.includes('sku')) {
+                    startIdx = 1;
+                }
+                const productsBySku = new Map();
+                (Array.isArray(state.products) ? state.products : []).forEach((p) => {
+                    const key = String(p.sku || '').trim().toLowerCase();
+                    if (key) productsBySku.set(key, p);
+                });
+                const toInsert = [];
+                const skippedSkus = [];
+                for (let i = startIdx; i < rawLines.length; i++) {
+                    const cols = parseChinaCsvLine(rawLines[i]);
+                    const trackingCode = String(cols[0] || '').trim();
+                    const skuRaw = String(cols[1] || '').trim();
+                    const qtyVal = Math.max(1, parseInt(cols[2] || '1', 10) || 1);
+                    const noteVal = String(cols[3] || '').trim();
+                    if (!trackingCode && !skuRaw) continue;
+                    if (!trackingCode) {
+                        skippedSkus.push(`Row ${i + 1}: គ្មាន Tracking`);
+                        continue;
+                    }
+                    const matchedProd = productsBySku.get(skuRaw.toLowerCase());
+                    if (!matchedProd) {
+                        skippedSkus.push(skuRaw || `(Row ${i + 1} empty SKU)`);
+                        continue;
+                    }
+                    toInsert.push({
+                        tracking_code: trackingCode,
+                        product_id: String(matchedProd.id),
+                        product_name: String(matchedProd.name || ''),
+                        sku: String(matchedProd.sku || skuRaw),
+                        qty: qtyVal,
+                        note: noteVal,
+                        status: 'in_transit',
+                        transferred_to_stock: false
+                    });
+                }
+                if (toInsert.length === 0) {
+                    const skipNote = skippedSkus.length > 0 ? ` (រំលង SKU មិនឃើញ៖ ${skippedSkus.slice(0, 5).join(', ')}${skippedSkus.length > 5 ? '...' : ''})` : '';
+                    showToast(`⚠️ គ្មានជួរត្រឹមត្រូវសម្រាប់បញ្ចូលទេ${skipNote}`, 8500);
+                    return;
+                }
+                const { data: insertedRows, error } = await supabaseClient
+                    .from('china_inbound_shipments')
+                    .insert(toInsert)
+                    .select();
+                if (error) {
+                    showToast('❌ Upload CSV មិនបានទេ: ' + (error.message || 'Unknown error'), 8500);
+                    return;
+                }
+                const insertedCount = Array.isArray(insertedRows) ? insertedRows.length : toInsert.length;
+                setChinaInboundSubTab('in_transit');
+                await renderAdminChinaInboundSection(true);
+                if (typeof renderAdminProductsList === 'function' && !document.getElementById('adminSectionProducts')?.classList.contains('hidden')) {
+                    renderAdminProductsList();
+                }
+                let msg = `✅ បានបញ្ចូល ${insertedCount} Tracking ចូលបញ្ជី In-Transit រួចរាល់!`;
+                if (skippedSkus.length > 0) {
+                    msg += ` (រំលង ${skippedSkus.length} ជួរ — SKU មិនឃើញ៖ ${skippedSkus.slice(0, 6).join(', ')}${skippedSkus.length > 6 ? '...' : ''})`;
+                }
+                showToast(msg, 9000);
+            } catch (err) {
+                showToast('❌ មានបញ្ហាអានឯកសារ CSV: ' + (err.message || 'Error'), 8000);
+            } finally {
+                if (input) input.value = '';
+            }
         }
 
         async function deleteChinaShipment(shipmentId) {
