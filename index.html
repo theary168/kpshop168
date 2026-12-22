@@ -22272,8 +22272,9 @@
             const dupMatch = findChinaDuplicateShipment(trackingCode);
             if (dupMatch) {
                 checkChinaTrackingDuplicate();
-                const ok = confirm(`⚠️ លេខ Tracking ${trackingCode} មានក្នុងបញ្ជីរួចហើយ! តើអ្នកពិតជាចង់បន្ថែមទំនិញផ្សេងទៀតចូលក្នុងលេខ Tracking តែមួយនេះមែនទេ?`);
-                if (!ok) return;
+                showToast(`❌ មិនអាចរក្សាទុកបានទេ — លេខ Tracking ${trackingCode} មានក្នុងប្រព័ន្ធរួចហើយ!`, 7000);
+                document.getElementById('chinaTrackingInput')?.focus();
+                return;
             }
             const payload = {
                 tracking_code: trackingCode,
@@ -22290,7 +22291,12 @@
                 .insert(payload)
                 .select();
             if (error) {
-                showToast('❌ រក្សាទុកមិនបានទេ: ' + (error.message || 'Unknown error'), 8000);
+                if (String(error.code || '') === '23505' || /duplicate key|unique/i.test(String(error.message || ''))) {
+                    checkChinaTrackingDuplicate();
+                    showToast(`❌ មិនអាចរក្សាទុកបានទេ — លេខ Tracking ${trackingCode} មានក្នុងប្រព័ន្ធរួចហើយ!`, 7000);
+                } else {
+                    showToast('❌ រក្សាទុកមិនបានទេ: ' + (error.message || 'Unknown error'), 8000);
+                }
                 return;
             }
             document.getElementById('chinaTrackingInput').value = '';
@@ -22329,6 +22335,11 @@
             if (!supabaseClient) return;
             const row = chinaInboundShipments.find(r => String(r.id) === String(shipmentId));
             if (!row || row.status !== 'in_transit') return;
+            const skuLabel = String(row.sku || row.product_sku || '');
+            const ok = confirm(
+                `តើអ្នកពិតជាចង់បញ្ជាក់ថាទំនិញនេះបានមកដល់ឃ្លាំងរួចរាល់មែនទេ?\n\n• Tracking: ${row.tracking_code || ''}\n• ទំនិញ: ${row.product_name || ''} (${skuLabel})\n• ចំនួន: ${Number(row.qty || 1)}`
+            );
+            if (!ok) return;
             const nowIso = new Date().toISOString();
             const { error: shipErr } = await supabaseClient
                 .from('china_inbound_shipments')
@@ -22528,8 +22539,14 @@
                     const key = String(p.sku || '').trim().toLowerCase();
                     if (key) productsBySku.set(key, p);
                 });
+                const seenTrackingUpper = new Set(
+                    (Array.isArray(chinaInboundShipments) ? chinaInboundShipments : [])
+                        .map(r => String(r.tracking_code || '').trim().toUpperCase())
+                        .filter(Boolean)
+                );
                 const toInsert = [];
                 const skippedSkus = [];
+                let skippedDuplicateCount = 0;
                 for (let i = startIdx; i < rawLines.length; i++) {
                     const cols = parseChinaCsvLine(rawLines[i]);
                     const trackingCode = String(cols[0] || '').trim();
@@ -22541,11 +22558,17 @@
                         skippedSkus.push(`Row ${i + 1}: គ្មាន Tracking`);
                         continue;
                     }
+                    const trackingUpper = trackingCode.toUpperCase();
+                    if (seenTrackingUpper.has(trackingUpper)) {
+                        skippedDuplicateCount++;
+                        continue;
+                    }
                     const matchedProd = productsBySku.get(skuRaw.toLowerCase());
                     if (!matchedProd) {
                         skippedSkus.push(skuRaw || `(Row ${i + 1} empty SKU)`);
                         continue;
                     }
+                    seenTrackingUpper.add(trackingUpper);
                     toInsert.push({
                         tracking_code: trackingCode,
                         product_id: String(matchedProd.id),
@@ -22558,8 +22581,10 @@
                     });
                 }
                 if (toInsert.length === 0) {
-                    const skipNote = skippedSkus.length > 0 ? ` (រំលង SKU មិនឃើញ៖ ${skippedSkus.slice(0, 5).join(', ')}${skippedSkus.length > 5 ? '...' : ''})` : '';
-                    showToast(`⚠️ គ្មានជួរត្រឹមត្រូវសម្រាប់បញ្ចូលទេ${skipNote}`, 8500);
+                    let reasonParts = [];
+                    if (skippedDuplicateCount > 0) reasonParts.push(`រំលង ${skippedDuplicateCount} ជួរដែលស្ទួនលេខ Tracking`);
+                    if (skippedSkus.length > 0) reasonParts.push(`SKU មិនឃើញ៖ ${skippedSkus.slice(0, 5).join(', ')}${skippedSkus.length > 5 ? '...' : ''}`);
+                    showToast(`⚠️ គ្មានជួរត្រឹមត្រូវសម្រាប់បញ្ចូលទេ${reasonParts.length ? ' (' + reasonParts.join(' • ') + ')' : ''}`, 8500);
                     return;
                 }
                 const { data: insertedRows, error } = await supabaseClient
@@ -22576,9 +22601,9 @@
                 if (typeof renderAdminProductsList === 'function' && !document.getElementById('adminSectionProducts')?.classList.contains('hidden')) {
                     renderAdminProductsList();
                 }
-                let msg = `✅ បានបញ្ចូល ${insertedCount} Tracking ចូលបញ្ជី In-Transit រួចរាល់!`;
+                let msg = `✅ បានបញ្ចូល ${insertedCount} Tracking ថ្មីរួចរាល់! (រំលង ${skippedDuplicateCount} ជួរដែលស្ទួនលេខ Tracking)`;
                 if (skippedSkus.length > 0) {
-                    msg += ` (រំលង ${skippedSkus.length} ជួរ — SKU មិនឃើញ៖ ${skippedSkus.slice(0, 6).join(', ')}${skippedSkus.length > 6 ? '...' : ''})`;
+                    msg += ` • SKU មិនឃើញ (${skippedSkus.length}): ${skippedSkus.slice(0, 6).join(', ')}${skippedSkus.length > 6 ? '...' : ''}`;
                 }
                 showToast(msg, 9000);
             } catch (err) {
