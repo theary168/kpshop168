@@ -1800,6 +1800,13 @@
                     <span class="hidden md:inline">ប្រវត្តិស្តុក (Stock Logs)</span>
                     <span class="md:hidden">ប្រវត្តិស្តុក</span>
                 </button>
+                <button type="button" id="adminTabChinaInbound" onclick="switchAdminTab('chinainbound')"
+                        class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition">
+                    <span>📦</span>
+                    <span class="hidden md:inline">ទំនិញពីចិន &amp; Scan Barcode</span>
+                    <span class="md:hidden">ទំនិញពីចិន</span>
+                    <span id="adminTabChinaBadge" class="hidden px-1.5 py-0.5 rounded-full bg-gold-500 text-obsidian text-[10px] font-extrabold">0</span>
+                </button>
                 <button type="button" id="adminTabProfitLoss" onclick="switchAdminTab('profitloss')"
                         class="hidden px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition">
                     <i class="fa-solid fa-chart-line text-gold-400"></i>
@@ -1810,6 +1817,102 @@
 
             <div id="adminSectionProducts" class="space-y-3"></div>
             <div id="adminSectionOrders" class="hidden space-y-3"></div>
+            <div id="adminSectionChinaInbound" class="hidden space-y-4">
+                <!-- Quick Add China Inbound Tracking Card -->
+                <div class="bg-surface border border-gold-500/25 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-sm font-extrabold text-gold-400">➕ បញ្ចូលលេខ Tracking ទំនិញពីចិន</h3>
+                        <span class="text-[11px] text-zinc-400">គាំទ្រ Tracking ច្រើនលើ SKU តែមួយ &amp; ទំនិញច្រើនមុខក្នុង Tracking តែមួយ</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+                        <div class="md:col-span-4">
+                            <label class="block text-[11px] font-bold text-zinc-300 mb-1">លេខ Tracking / Barcode</label>
+                            <div class="flex items-center gap-1.5">
+                                <input id="chinaTrackingInput" type="text" placeholder="លេខ Tracking ឬ Barcode..."
+                                       class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-gold-500 text-xs text-white outline-none" />
+                                <button type="button" onclick="openChinaBarcodeScanner('fill')"
+                                        title="Scan ដើម្បីបំពេញលេខ Tracking"
+                                        class="shrink-0 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-gold-500/40 text-gold-400 text-sm transition">
+                                    📷
+                                </button>
+                            </div>
+                        </div>
+                        <div class="md:col-span-4">
+                            <label class="block text-[11px] font-bold text-zinc-300 mb-1">ស្វែងរក &amp; ជ្រើសរើសទំនិញ (SKU + ឈ្មោះ)</label>
+                            <input id="chinaProductSearchInput" type="text" oninput="filterChinaProductOptions()"
+                                   placeholder="វាយ SKU ឬឈ្មោះទំនិញ..."
+                                   class="w-full px-3 py-1.5 mb-1 rounded-lg bg-zinc-900/90 border border-zinc-700/80 focus:border-gold-500 text-[11px] text-white outline-none" />
+                            <select id="chinaProductSelect"
+                                    class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-gold-500 text-xs text-white outline-none">
+                                <option value="">-- ជ្រើសរើសទំនិញ --</option>
+                            </select>
+                        </div>
+                        <div class="md:col-span-1">
+                            <label class="block text-[11px] font-bold text-zinc-300 mb-1">ចំនួន (Qty)</label>
+                            <input id="chinaQtyInput" type="number" min="1" value="1"
+                                   class="w-full px-2.5 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-gold-500 text-xs text-white text-center outline-none" />
+                        </div>
+                        <div class="md:col-span-3">
+                            <label class="block text-[11px] font-bold text-zinc-300 mb-1">ចំណាំ (ស្រេចចិត្ត)</label>
+                            <input id="chinaNoteInput" type="text" placeholder="ឧ. ជើងកប៉ាល់ / ពណ៌..."
+                                   class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-gold-500 text-xs text-white outline-none" />
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+                        <button type="button" onclick="saveChinaInboundShipment()"
+                                class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian text-xs font-extrabold transition flex items-center gap-1.5">
+                            <span>💾</span><span>រក្សាទុក</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Warehouse Barcode Scanner & USB/Bluetooth Scanner Bar -->
+                <div class="bg-gradient-to-r from-zinc-900 via-zinc-900/95 to-amber-950/30 border border-gold-500/35 rounded-2xl p-4 flex flex-col md:flex-row items-stretch md:items-center gap-3">
+                    <button type="button" onclick="openChinaBarcodeScanner('receive')"
+                            class="shrink-0 px-5 py-3 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian text-sm font-extrabold shadow-lg transition flex items-center justify-center gap-2">
+                        <span>📷</span><span>Scan Barcode ចូលឃ្លាំង</span>
+                    </button>
+                    <div class="flex-1 flex items-center gap-2">
+                        <input id="chinaHardwareScanInput" type="text"
+                               onkeydown="if(event.key==='Enter'){event.preventDefault();handleChinaHardwareScanSubmit();}"
+                               placeholder="🔫 ឬបាញ់ Scanner USB/Bluetooth រួចចុច Enter..."
+                               class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian/90 border border-gold-500/30 focus:border-gold-400 text-xs text-white outline-none" />
+                        <button type="button" onclick="handleChinaHardwareScanSubmit()"
+                                class="shrink-0 px-3.5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-bold text-gold-300 transition">
+                            ចូលឃ្លាំង
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Search + Sub-Tabs (Search stays outside list container so focus is never lost) -->
+                <div class="bg-surface border border-zinc-800 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-2 overflow-x-auto">
+                            <button type="button" id="chinaSubTabInTransit" onclick="setChinaInboundSubTab('in_transit')"
+                                    class="px-3.5 py-2 rounded-xl bg-gold-500 text-obsidian text-xs font-extrabold whitespace-nowrap transition">
+                                🚚 កំពុងដឹកពីចិន (In-Transit) (<span id="chinaInTransitCount">0</span>)
+                            </button>
+                            <button type="button" id="chinaSubTabArrived" onclick="setChinaInboundSubTab('arrived')"
+                                    class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap transition">
+                                ✅ ចូលឃ្លាំងរួចរាល់ (Arrived) (<span id="chinaArrivedCount">0</span>)
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input id="chinaSearchInput" type="text" oninput="setChinaInboundSearch(this.value)"
+                                   placeholder="ស្វែងរកតាមលេខ Tracking ឬ SKU..."
+                                   class="w-full md:w-64 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-gold-500 text-xs text-white outline-none" />
+                            <button type="button" onclick="renderAdminChinaInboundSection(true)"
+                                    title="Refresh"
+                                    class="shrink-0 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 transition">
+                                🔄
+                            </button>
+                        </div>
+                    </div>
+                    <div id="chinaShipmentsListContainer" class="space-y-2">
+                        <div class="text-center text-xs text-zinc-500 py-6">កំពុងទាញយកទិន្នន័យ...</div>
+                    </div>
+                </div>
+            </div>
             <div id="adminSectionPromos" class="hidden space-y-3">
                 <div class="admin-acc-card">
                     <button type="button" onclick="toggleAdminAccordion(this)" class="admin-acc-header">
@@ -13306,13 +13409,13 @@
 
         function getAllowedTabsForRole(role) {
             if (role === 'owner') {
-                return ['products', 'orders', 'promos', 'messages', 'banner', 'reviews', 'stocklogs', 'profitloss'];
+                return ['products', 'orders', 'promos', 'messages', 'banner', 'reviews', 'stocklogs', 'chinainbound', 'profitloss'];
             }
             if (role === 'staff') {
                 return ['orders'];
             }
             if (role === 'stock') {
-                return ['products', 'stocklogs'];
+                return ['products', 'stocklogs', 'chinainbound'];
             }
             return [];
         }
@@ -13459,6 +13562,7 @@
                 banner: ['adminTabBanner', 'adminSectionBanner'],
                 reviews: ['adminTabReviews', 'adminSectionReviews'],
                 stocklogs: ['adminTabStockLogs', 'adminSectionStockLogs'],
+                chinainbound: ['adminTabChinaInbound', 'adminSectionChinaInbound'],
                 profitloss: ['adminTabProfitLoss', 'adminSectionProfitLoss']
             };
 
@@ -13501,6 +13605,7 @@
             }
             if (tab === 'reviews') renderAdminReviewsSection(true);
             if (tab === 'stocklogs') renderAdminStockLogsSection(true);
+            if (tab === 'chinainbound') renderAdminChinaInboundSection(true);
             if (tab === 'profitloss' && state.adminRole === 'owner') renderAdminProfitLossSection(true);
             updateMessageBadges();
             updateAdminReviewBadge();
@@ -21875,6 +21980,495 @@
                 }
             }
         }
+
+        // ============================================================
+        // CHINA INBOUND TRACKING & WAREHOUSE BARCODE SCANNER
+        // ============================================================
+        let chinaInboundShipments = [];
+        let chinaInboundSubTab = 'in_transit';
+        let chinaInboundSearchTerm = '';
+        let chinaScannerInstance = null;
+        let chinaScannerMode = 'receive'; // 'fill' or 'receive'
+        let chinaScanProcessing = false;
+        let html5QrcodeLoadPromise = null;
+
+        function ensureHtml5QrcodeLoaded() {
+            if (window.Html5Qrcode) return Promise.resolve();
+            if (html5QrcodeLoadPromise) return html5QrcodeLoadPromise;
+            html5QrcodeLoadPromise = new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = 'https://unpkg.com/html5-qrcode';
+                s.async = true;
+                s.onload = () => resolve();
+                s.onerror = () => {
+                    html5QrcodeLoadPromise = null;
+                    reject(new Error('Failed to load html5-qrcode'));
+                };
+                document.head.appendChild(s);
+            });
+            return html5QrcodeLoadPromise;
+        }
+
+        function playChinaBarcodeBeep() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1046.5, ctx.currentTime);
+                gain.gain.setValueAtTime(0.18, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.17);
+            } catch (e) {}
+        }
+
+        function getChinaAdminActorLabel() {
+            try {
+                if (state.adminEmail) return state.adminEmail;
+                if (state.adminName) return state.adminName;
+                if (state.adminRole) return state.adminRole;
+            } catch (e) {}
+            return 'admin';
+        }
+
+        function populateChinaProductSelect(selectEl, filterText = '') {
+            if (!selectEl) return;
+            const q = String(filterText || '').trim().toLowerCase();
+            const prevVal = selectEl.value;
+            const list = (Array.isArray(state.products) ? state.products : []).filter((p) => {
+                if (!q) return true;
+                return String(p.sku || '').toLowerCase().includes(q) || String(p.name || '').toLowerCase().includes(q);
+            });
+            selectEl.innerHTML = '<option value="">-- ជ្រើសរើសទំនិញ --</option>' + list.map((p) => {
+                const label = `${p.sku ? p.sku + ' — ' : ''}${p.name || 'Unnamed'} (ស្តុក: ${Number(p.stock || 0)})`;
+                return `<option value="${escapeHtml(String(p.id))}">${escapeHtml(label)}</option>`;
+            }).join('');
+            if (prevVal && list.some(p => String(p.id) === String(prevVal))) {
+                selectEl.value = prevVal;
+            }
+        }
+
+        function filterChinaProductOptions() {
+            const searchEl = document.getElementById('chinaProductSearchInput');
+            const selectEl = document.getElementById('chinaProductSelect');
+            populateChinaProductSelect(selectEl, searchEl ? searchEl.value : '');
+        }
+
+        async function loadChinaInboundShipmentsFromCloud() {
+            if (!supabaseClient) return;
+            const { data, error } = await supabaseClient
+                .from('china_inbound_shipments')
+                .select('*')
+                .order('created_at', { ascending: false })
+                .limit(500);
+            if (error) {
+                console.warn('loadChinaInboundShipments error:', error);
+                showToast('⚠️ មិនអាចទាញបញ្ជីទំនិញពីចិនបានទេ: ' + (error.message || 'Error'));
+                return;
+            }
+            chinaInboundShipments = Array.isArray(data) ? data : [];
+            updateChinaInboundBadges();
+        }
+
+        function updateChinaInboundBadges() {
+            const inTransitCount = chinaInboundShipments.filter(r => r.status === 'in_transit').length;
+            const arrivedCount = chinaInboundShipments.filter(r => r.status === 'arrived').length;
+            const badge = document.getElementById('adminTabChinaBadge');
+            if (badge) {
+                badge.textContent = String(inTransitCount);
+                badge.classList.toggle('hidden', inTransitCount <= 0);
+            }
+            const tCountEl = document.getElementById('chinaInTransitCount');
+            const aCountEl = document.getElementById('chinaArrivedCount');
+            if (tCountEl) tCountEl.textContent = String(inTransitCount);
+            if (aCountEl) aCountEl.textContent = String(arrivedCount);
+        }
+
+        function setChinaInboundSubTab(tab) {
+            chinaInboundSubTab = tab === 'arrived' ? 'arrived' : 'in_transit';
+            const btnT = document.getElementById('chinaSubTabInTransit');
+            const btnA = document.getElementById('chinaSubTabArrived');
+            if (btnT) {
+                btnT.className = chinaInboundSubTab === 'in_transit'
+                    ? 'px-3.5 py-2 rounded-xl bg-gold-500 text-obsidian text-xs font-extrabold whitespace-nowrap transition'
+                    : 'px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap transition';
+            }
+            if (btnA) {
+                btnA.className = chinaInboundSubTab === 'arrived'
+                    ? 'px-3.5 py-2 rounded-xl bg-gold-500 text-obsidian text-xs font-extrabold whitespace-nowrap transition'
+                    : 'px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap transition';
+            }
+            renderChinaShipmentsListOnly();
+        }
+
+        function setChinaInboundSearch(val) {
+            chinaInboundSearchTerm = String(val || '').trim().toLowerCase();
+            renderChinaShipmentsListOnly();
+        }
+
+        function renderChinaShipmentsListOnly() {
+            const container = document.getElementById('chinaShipmentsListContainer');
+            if (!container) return;
+            updateChinaInboundBadges();
+            const q = chinaInboundSearchTerm;
+            const filtered = chinaInboundShipments.filter((row) => {
+                if (row.status !== chinaInboundSubTab) return false;
+                if (!q) return true;
+                return String(row.tracking_code || '').toLowerCase().includes(q)
+                    || String(row.product_sku || '').toLowerCase().includes(q)
+                    || String(row.product_name || '').toLowerCase().includes(q)
+                    || String(row.note || '').toLowerCase().includes(q);
+            });
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="text-center text-xs text-zinc-500 py-8">${chinaInboundSubTab === 'in_transit' ? 'មិនទាន់មានទំនិញកំពុងដឹកពីចិនទេ' : 'មិនទាន់មានប្រវត្តិទំនិញចូលឃ្លាំងទេ'}</div>`;
+                return;
+            }
+            container.innerHTML = filtered.map((row) => {
+                const createdStr = row.created_at ? new Date(row.created_at).toLocaleString('en-GB', { hour12: false }) : '-';
+                const arrivedStr = row.arrived_at ? new Date(row.arrived_at).toLocaleString('en-GB', { hour12: false }) : '-';
+                const isTransit = row.status === 'in_transit';
+                return `
+                    <div class="p-3 rounded-xl bg-zinc-900/80 border border-zinc-800 hover:border-gold-500/30 flex flex-col md:flex-row md:items-center justify-between gap-2.5 transition">
+                        <div class="min-w-0 space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2 py-0.5 rounded-lg bg-zinc-950 border border-gold-500/30 text-gold-300 font-mono text-[11px] font-bold">${escapeHtml(row.tracking_code || '')}</span>
+                                ${row.product_sku ? `<span class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 text-[10px] font-bold">${escapeHtml(row.product_sku)}</span>` : ''}
+                                <span class="text-xs font-bold text-white truncate">${escapeHtml(row.product_name || 'Unknown')}</span>
+                                <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-extrabold">+${Number(row.qty || 1)}</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-zinc-400">
+                                <span>📅 បញ្ចូល: ${escapeHtml(createdStr)}</span>
+                                ${!isTransit ? `<span class="text-emerald-400">✅ ចូលឃ្លាំង: ${escapeHtml(arrivedStr)}</span>` : ''}
+                                ${row.note ? `<span>📝 ${escapeHtml(row.note)}</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${isTransit ? `
+                                <button type="button" onclick="markChinaShipmentArrived('${escapeHtml(String(row.id))}')"
+                                        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold transition">
+                                    ✅ ចូលឃ្លាំង
+                                </button>
+                            ` : ''}
+                            <button type="button" onclick="deleteChinaShipment('${escapeHtml(String(row.id))}')"
+                                    title="លុប"
+                                    class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-red-900/60 text-zinc-300 hover:text-red-300 text-xs transition">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function renderAdminChinaInboundSection(refreshFromCloud = false) {
+            populateChinaProductSelect(document.getElementById('chinaProductSelect'), document.getElementById('chinaProductSearchInput')?.value || '');
+            if (refreshFromCloud) {
+                await loadChinaInboundShipmentsFromCloud();
+            }
+            renderChinaShipmentsListOnly();
+        }
+
+        async function saveChinaInboundShipment() {
+            if (!supabaseClient) return;
+            const trackingCode = String(document.getElementById('chinaTrackingInput')?.value || '').trim();
+            const productId = String(document.getElementById('chinaProductSelect')?.value || '').trim();
+            const qty = Math.max(1, parseInt(document.getElementById('chinaQtyInput')?.value || '1', 10) || 1);
+            const note = String(document.getElementById('chinaNoteInput')?.value || '').trim();
+
+            if (!trackingCode) {
+                showToast('⚠️ សូមបញ្ចូលលេខ Tracking ឬ Barcode');
+                return;
+            }
+            if (!productId) {
+                showToast('⚠️ សូមជ្រើសរើសទំនិញ (SKU)');
+                return;
+            }
+            const prod = (Array.isArray(state.products) ? state.products : []).find(p => String(p.id) === productId);
+            if (!prod) {
+                showToast('⚠️ រកមិនឃើញទំនិញដែលបានជ្រើសរើសទេ');
+                return;
+            }
+            const payload = {
+                tracking_code: trackingCode,
+                product_id: String(prod.id),
+                product_sku: String(prod.sku || ''),
+                product_name: String(prod.name || ''),
+                qty,
+                note,
+                status: 'in_transit',
+                created_by: getChinaAdminActorLabel()
+            };
+            const { error } = await supabaseClient.from('china_inbound_shipments').insert(payload);
+            if (error) {
+                showToast('❌ រក្សាទុកមិនបានទេ: ' + (error.message || 'Error'));
+                return;
+            }
+            document.getElementById('chinaTrackingInput').value = '';
+            document.getElementById('chinaQtyInput').value = '1';
+            document.getElementById('chinaNoteInput').value = '';
+            showToast(`✅ បានរក្សាទុក Tracking ${trackingCode} (${prod.name} ×${qty})`);
+            await renderAdminChinaInboundSection(true);
+        }
+
+        async function incrementProductStockForChinaInbound(prod, qty, noteText) {
+            const prevStock = Number(prod.stock || 0);
+            const newStock = prevStock + Number(qty || 0);
+            const { error: updErr } = await supabaseClient
+                .from('products')
+                .update({ stock: newStock })
+                .eq('id', prod.id);
+            if (updErr) throw updErr;
+            prod.stock = newStock;
+            const actor = getChinaAdminActorLabel();
+            const logPayload = {
+                product_id: String(prod.id),
+                product_name: prod.name || '',
+                sku: prod.sku || '',
+                type: 'Inbound',
+                action: 'Inbound',
+                qty_change: Number(qty),
+                quantity: Number(qty),
+                previous_stock: prevStock,
+                new_stock: newStock,
+                remain_stock: newStock,
+                note: noteText,
+                actor,
+                created_by: actor
+            };
+            let { error: logErr } = await supabaseClient.from('stock_logs').insert({
+                ...logPayload,
+                admin_email: actor,
+                user_email: actor
+            });
+            if (logErr && /column|does not exist|schema cache/i.test(String(logErr.message || ''))) {
+                await supabaseClient.from('stock_logs').insert(logPayload);
+            }
+        }
+
+        async function markChinaShipmentArrived(shipmentId) {
+            if (!supabaseClient) return;
+            const row = chinaInboundShipments.find(r => String(r.id) === String(shipmentId));
+            if (!row || row.status !== 'in_transit') return;
+            const prod = (Array.isArray(state.products) ? state.products : []).find(
+                p => String(p.id) === String(row.product_id) || (row.product_sku && String(p.sku || '') === String(row.product_sku))
+            );
+            const nowIso = new Date().toISOString();
+            const { error: shipErr } = await supabaseClient
+                .from('china_inbound_shipments')
+                .update({ status: 'arrived', arrived_at: nowIso })
+                .eq('id', row.id);
+            if (shipErr) {
+                showToast('❌ កែប្រែស្ថានភាពមិនបានទេ: ' + (shipErr.message || 'Error'));
+                return;
+            }
+            if (prod) {
+                try {
+                    await incrementProductStockForChinaInbound(prod, Number(row.qty || 1), `ចូលឃ្លាំងពីចិន (Tracking: ${row.tracking_code})`);
+                } catch (e) {
+                    showToast('⚠️ ទំនិញចូលឃ្លាំងរួច តែបូកស្តុកមិនបានទេ: ' + (e.message || 'Error'));
+                }
+            }
+            showToast(`✅ ទំនិញ ${row.product_name || ''} (+${Number(row.qty || 1)}) បានចូលឃ្លាំង និងបូកស្តុករួចរាល់!`);
+            if (typeof renderAdminProductsList === 'function') renderAdminProductsList();
+            await renderAdminChinaInboundSection(true);
+        }
+
+        async function deleteChinaShipment(shipmentId) {
+            if (!supabaseClient) return;
+            if (!confirm('តើអ្នកពិតជាចង់លុបទិន្នន័យ Tracking នេះមែនទេ?')) return;
+            const { error } = await supabaseClient.from('china_inbound_shipments').delete().eq('id', shipmentId);
+            if (error) {
+                showToast('❌ លុបមិនបានទេ: ' + (error.message || 'Error'));
+                return;
+            }
+            showToast('🗑️ បានលុបរួចរាល់');
+            await renderAdminChinaInboundSection(true);
+        }
+
+        function handleChinaHardwareScanSubmit() {
+            const inp = document.getElementById('chinaHardwareScanInput');
+            const code = String(inp?.value || '').trim();
+            if (!code) return;
+            inp.value = '';
+            processScannedBarcodeForInbound(code);
+        }
+
+        async function processScannedBarcodeForInbound(rawCode) {
+            const code = String(rawCode || '').trim();
+            if (!code) return;
+            playChinaBarcodeBeep();
+            const lowerCode = code.toLowerCase();
+
+            await loadChinaInboundShipmentsFromCloud();
+            const matchedRows = chinaInboundShipments.filter(
+                r => r.status === 'in_transit' && String(r.tracking_code || '').trim().toLowerCase() === lowerCode
+            );
+
+            if (matchedRows.length > 0) {
+                const nowIso = new Date().toISOString();
+                let messages = [];
+                for (const row of matchedRows) {
+                    const { error: shipErr } = await supabaseClient
+                        .from('china_inbound_shipments')
+                        .update({ status: 'arrived', arrived_at: nowIso })
+                        .eq('id', row.id);
+                    if (!shipErr) {
+                        const prod = (Array.isArray(state.products) ? state.products : []).find(
+                            p => String(p.id) === String(row.product_id) || (row.product_sku && String(p.sku || '') === String(row.product_sku))
+                        );
+                        const q = Number(row.qty || 1);
+                        if (prod) {
+                            try {
+                                await incrementProductStockForChinaInbound(prod, q, `Scan Barcode ចូលឃ្លាំង (${code})`);
+                            } catch (e) {
+                                console.warn('stock increment err:', e);
+                            }
+                        }
+                        messages.push(`${row.product_name || row.product_sku || 'ទំនិញ'} (+${q})`);
+                    }
+                }
+                showToast(`✅ ទំនិញ ${messages.join(', ')} បានចូលឃ្លាំង និងបូកស្តុករួចរាល់!`, 7000);
+                if (typeof renderAdminProductsList === 'function') renderAdminProductsList();
+                await renderAdminChinaInboundSection(true);
+                return;
+            }
+
+            // Fallback: check product barcode or SKU
+            const matchedProd = (Array.isArray(state.products) ? state.products : []).find(
+                p => String(p.barcode || '').trim().toLowerCase() === lowerCode || String(p.sku || '').trim().toLowerCase() === lowerCode
+            );
+            if (matchedProd) {
+                const qtyStr = prompt(`រកឃើញទំនិញ: ${matchedProd.name} (${matchedProd.sku || ''})\nសូមបញ្ចូលចំនួនដែលបានចូលឃ្លាំង:`, '1');
+                const qty = parseInt(qtyStr || '0', 10);
+                if (qty > 0) {
+                    try {
+                        await incrementProductStockForChinaInbound(matchedProd, qty, `Scan Barcode/SKU ចូលឃ្លាំង (${code})`);
+                        showToast(`✅ ទំនិញ ${matchedProd.name} (+${qty}) បានចូលឃ្លាំង និងបូកស្តុករួចរាល់!`, 6500);
+                        if (typeof renderAdminProductsList === 'function') renderAdminProductsList();
+                    } catch (e) {
+                        showToast('❌ បូកស្តុកមិនបានទេ: ' + (e.message || 'Error'));
+                    }
+                }
+                return;
+            }
+
+            // Unknown barcode -> open link modal
+            openChinaUnknownBarcodeModal(code);
+        }
+
+        function openChinaUnknownBarcodeModal(code) {
+            const modal = document.getElementById('chinaUnknownBarcodeModal');
+            const codeInput = document.getElementById('chinaUnknownCodeInput');
+            const prodSelect = document.getElementById('chinaUnknownProductSelect');
+            const qtyInput = document.getElementById('chinaUnknownQtyInput');
+            if (codeInput) codeInput.value = String(code || '');
+            if (qtyInput) qtyInput.value = '1';
+            populateChinaProductSelect(prodSelect, '');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeChinaUnknownBarcodeModal() {
+            const modal = document.getElementById('chinaUnknownBarcodeModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        async function confirmLinkUnknownBarcodeAndAddStock() {
+            if (!supabaseClient) return;
+            const code = String(document.getElementById('chinaUnknownCodeInput')?.value || '').trim();
+            const prodId = String(document.getElementById('chinaUnknownProductSelect')?.value || '').trim();
+            const qty = Math.max(1, parseInt(document.getElementById('chinaUnknownQtyInput')?.value || '1', 10) || 1);
+            if (!prodId) {
+                showToast('⚠️ សូមជ្រើសរើសទំនិញ (SKU)');
+                return;
+            }
+            const prod = (Array.isArray(state.products) ? state.products : []).find(p => String(p.id) === prodId);
+            if (!prod) return;
+            try {
+                // Save barcode onto product if column exists
+                const { error: bcErr } = await supabaseClient.from('products').update({ barcode: code }).eq('id', prod.id);
+                if (!bcErr) prod.barcode = code;
+                await incrementProductStockForChinaInbound(prod, qty, `ភ្ជាប់ Barcode ថ្មី (${code})`);
+                // Record arrived shipment history
+                await supabaseClient.from('china_inbound_shipments').insert({
+                    tracking_code: code,
+                    product_id: String(prod.id),
+                    product_sku: String(prod.sku || ''),
+                    product_name: String(prod.name || ''),
+                    qty,
+                    note: 'ភ្ជាប់ពី Barcode ថ្មី',
+                    status: 'arrived',
+                    arrived_at: new Date().toISOString(),
+                    created_by: getChinaAdminActorLabel()
+                });
+                closeChinaUnknownBarcodeModal();
+                showToast(`✅ ទំនិញ ${prod.name} (+${qty}) បានចូលឃ្លាំង និងបូកស្តុករួចរាល់!`, 7000);
+                if (typeof renderAdminProductsList === 'function') renderAdminProductsList();
+                await renderAdminChinaInboundSection(true);
+            } catch (e) {
+                showToast('❌ មានបញ្ហា: ' + (e.message || 'Error'));
+            }
+        }
+
+        async function openChinaBarcodeScanner(mode = 'receive') {
+            chinaScannerMode = mode === 'fill' ? 'fill' : 'receive';
+            chinaScanProcessing = false;
+            const modal = document.getElementById('chinaBarcodeScannerModal');
+            const titleEl = document.getElementById('chinaScannerModalTitle');
+            const statusEl = document.getElementById('chinaScannerStatusText');
+            if (titleEl) {
+                titleEl.textContent = chinaScannerMode === 'fill'
+                    ? '📷 Scan ដើម្បីបំពេញលេខ Tracking'
+                    : '📷 Scan Barcode ចូលឃ្លាំង';
+            }
+            if (statusEl) statusEl.textContent = 'កំពុងផ្ទុកម៉ាស៊ីនស្កេន...';
+            if (modal) modal.classList.remove('hidden');
+
+            try {
+                await ensureHtml5QrcodeLoaded();
+                if (chinaScannerInstance) {
+                    try { await chinaScannerInstance.stop(); } catch (e) {}
+                    try { chinaScannerInstance.clear(); } catch (e) {}
+                }
+                chinaScannerInstance = new window.Html5Qrcode('chinaQrReader');
+                if (statusEl) statusEl.textContent = 'ដាក់ Barcode ឬ QR Code នៅក្នុងប្រអប់កាមេរ៉ា';
+                await chinaScannerInstance.start(
+                    { facingMode: 'environment' },
+                    { fps: 10, qrbox: { width: 260, height: 140 } },
+                    async (decodedText) => {
+                        if (chinaScanProcessing) return;
+                        chinaScanProcessing = true;
+                        const cleanCode = String(decodedText || '').trim();
+                        await closeChinaBarcodeScanner();
+                        if (chinaScannerMode === 'fill') {
+                            playChinaBarcodeBeep();
+                            const inp = document.getElementById('chinaTrackingInput');
+                            if (inp) inp.value = cleanCode;
+                            showToast(`✅ បានស្កេនលេខ: ${cleanCode}`);
+                        } else {
+                            await processScannedBarcodeForInbound(cleanCode);
+                        }
+                    },
+                    () => {}
+                );
+            } catch (err) {
+                if (statusEl) statusEl.textContent = '❌ មិនអាចបើកកាមេរ៉ាបានទេ: ' + (err.message || 'Permission denied');
+            }
+        }
+
+        async function closeChinaBarcodeScanner() {
+            const modal = document.getElementById('chinaBarcodeScannerModal');
+            if (chinaScannerInstance) {
+                try { await chinaScannerInstance.stop(); } catch (e) {}
+                try { chinaScannerInstance.clear(); } catch (e) {}
+                chinaScannerInstance = null;
+            }
+            if (modal) modal.classList.add('hidden');
+        }
     </script>
 <style>
   input[placeholder*="Search"] {
@@ -21890,5 +22484,53 @@
     }
   }
 </style>
+
+    <!-- China Inbound Live Barcode Scanner Modal -->
+    <div id="chinaBarcodeScannerModal" class="hidden fixed inset-0 z-[10050] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-zinc-900 border border-gold-500/40 rounded-2xl overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
+                <h3 id="chinaScannerModalTitle" class="text-sm font-extrabold text-gold-400">📷 Scan Barcode ចូលឃ្លាំង</h3>
+                <button type="button" onclick="closeChinaBarcodeScanner()" class="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-bold">✕</button>
+            </div>
+            <div class="p-4 space-y-3">
+                <div id="chinaQrReader" class="w-full rounded-xl overflow-hidden bg-black min-h-[240px] flex items-center justify-center text-xs text-zinc-400">
+                    កំពុងបើកកាមេរ៉ា...
+                </div>
+                <div id="chinaScannerStatusText" class="text-center text-xs text-zinc-400">ដាក់ Barcode ឬ QR Code នៅក្នុងប្រអប់កាមេរ៉ា</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- China Unknown Barcode Link & Receive Modal -->
+    <div id="chinaUnknownBarcodeModal" class="hidden fixed inset-0 z-[10060] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-zinc-900 border border-gold-500/40 rounded-2xl overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
+                <h3 class="text-sm font-extrabold text-gold-400">🔗 ភ្ជាប់ Barcode ថ្មី &amp; បូកស្តុក</h3>
+                <button type="button" onclick="closeChinaUnknownBarcodeModal()" class="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-bold">✕</button>
+            </div>
+            <div class="p-4 space-y-3">
+                <div class="text-xs text-zinc-300">រកមិនឃើញលេខនេះក្នុងបញ្ជីកំពុងដឹកពីចិនទេ។ សូមជ្រើសរើសទំនិញដើម្បីរក្សាទុក Barcode និងបូកស្តុកភ្លាមៗ៖</div>
+                <div>
+                    <label class="block text-[11px] font-bold text-zinc-400 mb-1">លេខ Barcode / Tracking</label>
+                    <input id="chinaUnknownCodeInput" type="text" readonly
+                           class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-gold-500/30 text-xs text-gold-300 font-mono outline-none" />
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-zinc-400 mb-1">ជ្រើសរើសទំនិញ (SKU)</label>
+                    <select id="chinaUnknownProductSelect"
+                            class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-gold-500 text-xs text-white outline-none"></select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-zinc-400 mb-1">ចំនួនចូលឃ្លាំង (Qty)</label>
+                    <input id="chinaUnknownQtyInput" type="number" min="1" value="1"
+                           class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-gold-500 text-xs text-white outline-none" />
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeChinaUnknownBarcodeModal()" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300 font-bold">បោះបង់</button>
+                    <button type="button" onclick="confirmLinkUnknownBarcodeAndAddStock()" class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian text-xs font-extrabold">💾 ភ្ជាប់ &amp; បូកស្តុក</button>
+                </div>
+            </div>
+        </div>
+    </div>
 </body>
 </html>
