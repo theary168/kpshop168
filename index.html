@@ -6411,10 +6411,12 @@
                     const isNavActive = (t === tab) || ((tab === 'wishlist' || tab === 'history') && t === 'me');
                     if (isNavActive) {
                         navBtn.classList.remove('text-zinc-400', 'font-semibold');
-                        navBtn.classList.add('text-gold-400', 'font-extrabold');
+                        navBtn.classList.add('text-gold-400', 'font-extrabold', 'nav-tab-active-gold');
+                        navBtn.style.setProperty('color', '#d4af37', 'important');
                     } else {
-                        navBtn.classList.remove('text-gold-400', 'font-extrabold');
+                        navBtn.classList.remove('text-gold-400', 'font-extrabold', 'nav-tab-active-gold');
                         navBtn.classList.add('text-zinc-400', 'font-semibold');
+                        navBtn.style.removeProperty('color');
                     }
                 }
             });
@@ -23239,6 +23241,40 @@
   }
   .grid-cat-fade-in {
     animation: gridCatFadeIn 180ms ease-out;
+  }
+  #productGrid > * {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: pan-y;
+  }
+  @media (hover: none) {
+    #productGrid > *:hover,
+    #productGrid > *:hover img,
+    #productGrid .group:hover,
+    #productGrid .group:hover img {
+      transform: none !important;
+      box-shadow: none !important;
+    }
+    #productGrid > *:hover {
+      border-color: rgba(39, 39, 42, 0.9) !important;
+    }
+  }
+  #nav-me.nav-tab-active-gold,
+  #nav-me.nav-tab-active-gold i,
+  #nav-me.nav-tab-active-gold svg,
+  #nav-me.nav-tab-active-gold span,
+  #nav-home.nav-tab-active-gold,
+  #nav-home.nav-tab-active-gold i,
+  #nav-home.nav-tab-active-gold span,
+  #nav-message.nav-tab-active-gold,
+  #nav-message.nav-tab-active-gold i,
+  #nav-message.nav-tab-active-gold span,
+  #nav-cart.nav-tab-active-gold,
+  #nav-cart.nav-tab-active-gold i,
+  #nav-cart.nav-tab-active-gold span,
+  #nav-admin.nav-tab-active-gold,
+  #nav-admin.nav-tab-active-gold i,
+  #nav-admin.nav-tab-active-gold span {
+    color: #d4af37 !important;
   }
 </style>
 
