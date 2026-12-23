@@ -158,7 +158,9 @@
         }
         /* VIP Rewards Luxury Minimalist Styling & Glow */
         .vip-rewards-btn {
-            background: linear-gradient(145deg, #141418 0%, #09090B 100%);
+            background: rgba(15, 12, 8, 0.14) !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
             border: 1px solid rgba(212, 175, 55, 0.35);
             box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(212, 175, 55, 0.12);
         }
@@ -538,11 +540,21 @@
         }
         /* Translucent glass effect on AURA CLUB VIP Rewards box */
         #view-me .aba-vip-gold-card .aba-vip-ring-box,
-        #view-me .aba-vip-gold-card #meVipRingBox {
-            background: rgba(20, 17, 13, 0.32) !important;
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
+        #view-me .aba-vip-gold-card #meVipRingBox,
+        #view-me .aba-vip-gold-card #vipRewardsBtn {
+            background: rgba(15, 12, 8, 0.14) !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
             border: 1px solid rgba(245, 216, 150, 0.35) !important;
+        }
+        #view-me .aba-vip-gold-card #vipRewardsBtn #vipRingPointsLabel,
+        #view-me .aba-vip-gold-card #vipRewardsBtn p {
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9) !important;
+        }
+        #view-me .aba-vip-gold-card #dailyCheckinClaimBtn {
+            background: rgba(15, 12, 8, 0.14) !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
         }
         /* Force bright gold color on រក្សារង្វាន់ Create PIN */
         #vipCreatePinHelperLine {
@@ -1589,6 +1601,7 @@
                     <div class="aba-myorder-right">
                         <div id="vipRewardsWrapper" class="relative max-w-full">
                             <button type="button" id="vipRewardsBtn" onclick="handleVipRewardsClick(event)"
+                                    style="background:rgba(15, 12, 8, 0.14) !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; border:1px solid rgba(245, 216, 150, 0.35) !important;"
                                     class="vip-rewards-btn relative overflow-hidden px-3.5 py-2 rounded-2xl flex items-center gap-3 transition active:scale-95">
                                 <div style="width: 50px; height: 50px;" class="relative flex items-center justify-center shrink-0">
                                     <svg style="width: 50px; height: 50px;" class="-rotate-90" viewBox="0 0 44 44" aria-hidden="true">
@@ -1607,7 +1620,7 @@
                             </button>
                             <div class="flex justify-center mt-1.5">
                                 <button type="button" id="dailyCheckinClaimBtn" onclick="performDailyCheckin()"
-                                        style="display: inline-flex; align-items: center; gap: 5px; background: #181614; color: #f5d896; font-size: 11px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(245, 216, 150, 0.38);"
+                                        style="display: inline-flex; align-items: center; gap: 5px; background: rgba(15, 12, 8, 0.14) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; color: #f5d896; font-size: 11px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(245, 216, 150, 0.38);"
                                         class="font-bold whitespace-nowrap shadow-sm transition active:scale-95 disabled:opacity-80 disabled:cursor-default">
                                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/></svg><span>Check-in (+0.5)</span>
                                 </button>
