@@ -522,12 +522,13 @@
         /* ABA Mobile Black-and-Gold Luxury Theme (Scoped ONLY to #view-me) */
         #view-me .aba-vip-gold-card {
             position: relative !important;
-            overflow: visible !important;
-            background: linear-gradient(135deg, #e6c98a 0%, #c9a356 55%, #a88238 100%) !important;
-            border: 1px solid rgba(255, 240, 200, 0.55) !important;
-            border-radius: 20px !important;
-            color: #141210 !important;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5) !important;
+            overflow: hidden !important;
+            background: linear-gradient(90deg, rgba(20, 17, 13, 0.55) 0%, rgba(20, 17, 13, 0.15) 50%, rgba(20, 17, 13, 0.45) 100%), url('https://pub-fb61c4caf2ea4d7183869eb83dc96f17.r2.dev/banners/cc1037c8-69b0-4f3b-8b79-05a2fa7533b2.webp') 62% 92%/115% auto no-repeat !important;
+            border: 1px solid rgba(235, 198, 118, 0.45) !important;
+            border-radius: 16px !important;
+            padding: 14px 16px !important;
+            color: #f8ecd0 !important;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55) !important;
         }
         #view-me .aba-watermark-clip {
             position: absolute;
@@ -623,7 +624,8 @@
             user-select: none;
         }
         #view-me .aba-vip-gold-card h2 {
-            color: #141210 !important;
+            color: #fdf2d4 !important;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
         }
         #view-me .aba-vip-gold-card .aba-card-icon {
             background: rgba(24, 22, 20, 0.14) !important;
@@ -1524,15 +1526,14 @@
 
             <!-- Tier 2: Clean "My Order" Metallic Gold Card -->
             <div class="aba-vip-gold-card p-5 sm:p-6">
-                <div class="aba-watermark-clip">
-                    <img id="meVipCardWatermark" src="" alt="" aria-hidden="true">
-                </div>
                 <div class="aba-vip-gold-content">
                     <div class="aba-myorder-left">
                         <div class="flex items-center gap-2.5">
-                            <div class="aba-card-icon w-12 h-12 rounded-2xl flex items-center justify-center text-xl shrink-0">
-                                <i class="fa-solid fa-bag-shopping"></i>
-                            </div>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:22px;height:22px;color:#f5d896;flex-shrink:0;" aria-hidden="true">
+                                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
+                                <path d="M3 6h18"/>
+                                <path d="M16 10a4 4 0 0 1-8 0"/>
+                            </svg>
                             <h2 style="font-weight: 800; color: #141210; white-space: nowrap;" class="text-xl tracking-tight">My Order</h2>
                         </div>
                         <div id="meOrderCountBox" class="hidden">
@@ -1568,8 +1569,9 @@
                             </div>
                             <p id="vipCreatePinHelperLine"
                                style="font-size: 11.5px; margin-top: 6px; text-align: center;"
-                               class="text-zinc-300 leading-tight">
-                                រក្សារង្វាន់ <span onclick="handleVipCreatePinLinkClick()" style="color:#d4af37; text-decoration:underline; cursor:pointer; font-weight:600;">Create PIN</span>
+                               style="color:#fde08d !important; font-weight:700; text-shadow:0 1px 3px rgba(0, 0, 0, 0.95); background:rgba(20, 17, 13, 0.65); padding:2px 10px; border-radius:999px; border:1px solid rgba(245, 216, 150, 0.35); margin-top:5px; display:inline-block;"
+                               class="leading-tight">
+                                រក្សារង្វាន់ <span onclick="handleVipCreatePinLinkClick()" style="color:#fde08d !important; text-decoration:underline; cursor:pointer; font-weight:700;">Create PIN</span>
                             </p>
                             <div id="vipInlineCreatePinBox"
                                  style="max-width: 320px;"
@@ -2021,6 +2023,38 @@
             <div id="adminSectionStockLogs" class="hidden space-y-4"></div>
             <div id="adminSectionProfitLoss" class="hidden space-y-4"></div>
             <div id="adminSectionBanner" class="hidden rounded-3xl bg-charcoal border border-zinc-800 p-3.5 sm:p-5 space-y-2.5">
+                <!-- My Order VIP Gold Card Background -->
+                <div class="admin-acc-card">
+                    <button type="button" onclick="toggleAdminAccordion(this)" class="admin-acc-header"><span>💳 ផ្ទៃកាតមាស My Order (VIP Card Background)</span><i class="fa-solid fa-chevron-down admin-acc-chevron"></i></button>
+                    <div class="admin-acc-body hidden p-3.5 space-y-3">
+                        <div id="adminVipCardBgPreviewBox"
+                             style="position:relative;height:132px;overflow:hidden;border-radius:16px;border:1px solid rgba(235,198,118,0.45);cursor:grab;touch-action:none;background:linear-gradient(90deg, rgba(20,17,13,0.55) 0%, rgba(20,17,13,0.15) 50%, rgba(20,17,13,0.45) 100%), url('https://pub-fb61c4caf2ea4d7183869eb83dc96f17.r2.dev/banners/cc1037c8-69b0-4f3b-8b79-05a2fa7533b2.webp') 62% 92%/cover no-repeat;user-select:none;">
+                            <span style="position:absolute;left:10px;bottom:10px;padding:4px 9px;border-radius:999px;background:rgba(15,13,11,0.72);border:1px solid rgba(235,198,118,0.35);color:#f5d896;font-size:10px;font-weight:700;pointer-events:none;">✋ អូសទាញដើម្បីតម្រឹមទីតាំងរូបភាព</span>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <span class="shrink-0 text-[11px] font-bold text-zinc-300">🔍 Zoom</span>
+                            <input id="adminVipCardBgZoomSlider" type="range" min="100" max="250" step="1" value="115"
+                                   oninput="onAdminVipCardBgZoomInput(this.value)"
+                                   class="flex-1 accent-amber-400 cursor-pointer" />
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span id="adminVipCardBgCoords" class="text-[11px] font-bold text-gold-300">Zoom: 115% • X: 62% • Y: 92%</span>
+                            <button type="button" onclick="saveAdminVipCardBgPosition()"
+                                    class="px-3 py-1.5 rounded-lg bg-gold-500 hover:bg-gold-400 text-obsidian text-xs font-extrabold transition">
+                                💾 រក្សាទុកទីតាំង
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input id="adminVipCardBgFileInput" type="file" accept="image/*" onchange="handleAdminVipCardBgUpload(event)"
+                                   class="text-xs text-zinc-300 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-gold-500 file:text-obsidian file:font-extrabold file:text-xs hover:file:bg-gold-400 cursor-pointer" />
+                            <button type="button" onclick="resetAdminVipCardBg()"
+                                    class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-xs font-bold transition">
+                                ↺ ប្រើរូបអង្គរវត្តដើម
+                            </button>
+                        </div>
+                        <p id="adminVipCardBgStatus" class="text-[11px] text-zinc-400">រូបភាពនឹងត្រូវបង្ហោះទៅ Cloudflare R2 និងរក្សាទុកក្នុងការកំណត់ហាងដោយស្វ័យប្រវត្តិ។</p>
+                    </div>
+                </div>
                 <!-- Store Icon Image Upload / URL & Save Image -->
                 <div class="admin-acc-card">
                     <button type="button" onclick="toggleAdminAccordion(this)" class="admin-acc-header"><span>👑 Logo &amp; រូប Icon ហាង</span><i class="fa-solid fa-chevron-down admin-acc-chevron"></i></button>
@@ -5492,6 +5526,8 @@
                     price: 0,
                     stock: 0,
                     description: JSON.stringify({
+                        vipCardBg: state.vipCardBg || 'https://pub-fb61c4caf2ea4d7183869eb83dc96f17.r2.dev/banners/cc1037c8-69b0-4f3b-8b79-05a2fa7533b2.webp',
+                        vipCardBgConfig: { url: state.vipCardBg || 'https://pub-fb61c4caf2ea4d7183869eb83dc96f17.r2.dev/banners/cc1037c8-69b0-4f3b-8b79-05a2fa7533b2.webp', posX: typeof vipCardBgPosX === 'number' ? vipCardBgPosX : 62, posY: typeof vipCardBgPosY === 'number' ? vipCardBgPosY : 92, zoom: typeof vipCardBgZoom === 'number' ? vipCardBgZoom : 115 },
                         storeIcon: state.storeIcon || DEFAULT_STORE_ICON,
                         banner: state.banner || DEFAULT_BANNER,
                         reviews: Array.isArray(state.reviews) ? state.reviews : [],
@@ -22875,6 +22911,126 @@
                 if (input) input.value = '';
             }
         }
+
+        const DEFAULT_MY_ORDER_VIP_CARD_BG = 'https://pub-fb61c4caf2ea4d7183869eb83dc96f17.r2.dev/banners/cc1037c8-69b0-4f3b-8b79-05a2fa7533b2.webp';
+        let vipCardBgPosX = 62;
+        let vipCardBgPosY = 92;
+        let vipCardBgZoom = 115;
+        let vipCardBgDragBound = false;
+
+        function applyMyOrderVipCardBg(url, posX, posY, zoom) {
+            const cleanUrl = /^https?:\/\//i.test(String(url || '').trim()) ? String(url).trim() : DEFAULT_MY_ORDER_VIP_CARD_BG;
+            if (typeof posX === 'number' && !isNaN(posX)) vipCardBgPosX = Math.max(0, Math.min(100, Math.round(posX)));
+            if (typeof posY === 'number' && !isNaN(posY)) vipCardBgPosY = Math.max(0, Math.min(100, Math.round(posY)));
+            if (typeof zoom === 'number' && !isNaN(zoom)) vipCardBgZoom = Math.max(100, Math.min(250, Math.round(zoom)));
+            state.vipCardBg = cleanUrl;
+            const bgVal = `linear-gradient(90deg, rgba(20, 17, 13, 0.55) 0%, rgba(20, 17, 13, 0.15) 50%, rgba(20, 17, 13, 0.45) 100%), url('${cleanUrl}') ${vipCardBgPosX}% ${vipCardBgPosY}%/${vipCardBgZoom}% auto no-repeat`;
+            const card = document.querySelector('#view-me .aba-vip-gold-card');
+            if (card) card.style.setProperty('background', bgVal, 'important');
+            const previewBox = document.getElementById('adminVipCardBgPreviewBox');
+            if (previewBox) previewBox.style.background = bgVal;
+            const zoomSlider = document.getElementById('adminVipCardBgZoomSlider');
+            if (zoomSlider && String(zoomSlider.value) !== String(vipCardBgZoom)) zoomSlider.value = String(vipCardBgZoom);
+            const coordsEl = document.getElementById('adminVipCardBgCoords');
+            if (coordsEl) coordsEl.textContent = `Zoom: ${vipCardBgZoom}% • X: ${vipCardBgPosX}% • Y: ${vipCardBgPosY}%`;
+            bindAdminVipCardBgDrag();
+        }
+
+        function onAdminVipCardBgZoomInput(val) {
+            const z = Math.max(100, Math.min(250, parseInt(val || '115', 10) || 115));
+            applyMyOrderVipCardBg(state.vipCardBg || DEFAULT_MY_ORDER_VIP_CARD_BG, vipCardBgPosX, vipCardBgPosY, z);
+        }
+
+        function bindAdminVipCardBgDrag() {
+            const box = document.getElementById('adminVipCardBgPreviewBox');
+            if (!box || vipCardBgDragBound) return;
+            vipCardBgDragBound = true;
+            let dragging = false;
+            let startX = 0, startY = 0, basePosX = 62, basePosY = 92;
+
+            const startDrag = (clientX, clientY) => {
+                dragging = true;
+                startX = clientX;
+                startY = clientY;
+                basePosX = vipCardBgPosX;
+                basePosY = vipCardBgPosY;
+                box.style.cursor = 'grabbing';
+            };
+            const moveDrag = (clientX, clientY) => {
+                if (!dragging) return;
+                const rect = box.getBoundingClientRect();
+                const dx = ((clientX - startX) / Math.max(1, rect.width)) * -100;
+                const dy = ((clientY - startY) / Math.max(1, rect.height)) * -100;
+                const nx = Math.max(0, Math.min(100, Math.round(basePosX + dx)));
+                const ny = Math.max(0, Math.min(100, Math.round(basePosY + dy)));
+                applyMyOrderVipCardBg(state.vipCardBg || DEFAULT_MY_ORDER_VIP_CARD_BG, nx, ny, vipCardBgZoom);
+            };
+            const endDrag = () => {
+                if (!dragging) return;
+                dragging = false;
+                box.style.cursor = 'grab';
+            };
+
+            box.addEventListener('mousedown', (e) => { e.preventDefault(); startDrag(e.clientX, e.clientY); });
+            window.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
+            window.addEventListener('mouseup', endDrag);
+            box.addEventListener('touchstart', (e) => {
+                const t = e.touches && e.touches[0];
+                if (t) startDrag(t.clientX, t.clientY);
+            }, { passive: true });
+            box.addEventListener('touchmove', (e) => {
+                if (!dragging) return;
+                e.preventDefault();
+                const t = e.touches && e.touches[0];
+                if (t) moveDrag(t.clientX, t.clientY);
+            }, { passive: false });
+            box.addEventListener('touchend', endDrag);
+        }
+
+        async function saveAdminVipCardBgPosition() {
+            const statusEl = document.getElementById('adminVipCardBgStatus');
+            applyMyOrderVipCardBg(state.vipCardBg || DEFAULT_MY_ORDER_VIP_CARD_BG, vipCardBgPosX, vipCardBgPosY, vipCardBgZoom);
+            if (typeof persistStoreBrandingCloud === 'function') {
+                await persistStoreBrandingCloud();
+            }
+            if (statusEl) statusEl.textContent = `✅ បានរក្សាទុក (Zoom: ${vipCardBgZoom}% • X: ${vipCardBgPosX}% • Y: ${vipCardBgPosY}%) រួចរាល់!`;
+            showToast(`✅ បានរក្សាទុកទីតាំង (Zoom: ${vipCardBgZoom}% • X: ${vipCardBgPosX}% • Y: ${vipCardBgPosY}%)`);
+        }
+
+        async function handleAdminVipCardBgUpload(event) {
+            const file = event?.target?.files?.[0];
+            if (!file) return;
+            const statusEl = document.getElementById('adminVipCardBgStatus');
+            if (statusEl) statusEl.textContent = '⏳ កំពុងបង្ហោះរូបភាពទៅ Cloudflare R2...';
+            try {
+                const uploadedUrl = await uploadImageToSupabase(file, 'banners');
+                if (!uploadedUrl || !/^https?:\/\//i.test(uploadedUrl)) {
+                    throw new Error('Upload failed or invalid URL');
+                }
+                applyMyOrderVipCardBg(uploadedUrl, vipCardBgPosX, vipCardBgPosY, vipCardBgZoom);
+                if (typeof persistStoreBrandingCloud === 'function') {
+                    await persistStoreBrandingCloud();
+                }
+                if (statusEl) statusEl.textContent = '✅ បានប្ដូរផ្ទៃកាតមាស My Order រួចរាល់!';
+                showToast('✅ បានប្ដូរផ្ទៃកាតមាស My Order រួចរាល់!');
+            } catch (e) {
+                if (statusEl) statusEl.textContent = '❌ បង្ហោះរូបភាពមិនបានទេ: ' + (e.message || 'Error');
+                showToast('❌ បង្ហោះរូបភាពមិនបានទេ');
+            } finally {
+                if (event?.target) event.target.value = '';
+            }
+        }
+
+        async function resetAdminVipCardBg() {
+            applyMyOrderVipCardBg(DEFAULT_MY_ORDER_VIP_CARD_BG, 62, 92, 115);
+            const statusEl = document.getElementById('adminVipCardBgStatus');
+            if (typeof persistStoreBrandingCloud === 'function') {
+                await persistStoreBrandingCloud();
+            }
+            if (statusEl) statusEl.textContent = '↺ បានត្រឡប់ទៅរូបអង្គរវត្តដើម (Zoom: 115% • X: 62% • Y: 92%) រួចរាល់!';
+            showToast('↺ បានត្រឡប់ទៅរូបអង្គរវត្តដើម (115% • 62% • 92%) រួចរាល់!');
+        }
+        setTimeout(bindAdminVipCardBgDrag, 200);
     </script>
 <style>
   input[placeholder*="Search"] {
