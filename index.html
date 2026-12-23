@@ -525,7 +525,7 @@
         #view-me .aba-vip-gold-card {
             position: relative !important;
             overflow: hidden !important;
-            background: linear-gradient(90deg, rgba(20, 17, 13, 0.55) 0%, rgba(20, 17, 13, 0.15) 50%, rgba(20, 17, 13, 0.45) 100%), url('https://pub-fb61c4caf2ea4d7183869eb83dc96f17.r2.dev/banners/cc1037c8-69b0-4f3b-8b79-05a2fa7533b2.webp') 62% 92%/115% auto no-repeat !important;
+            background: linear-gradient(90deg, rgba(20, 17, 13, 0.55) 0%, rgba(20, 17, 13, 0.15) 50%, rgba(20, 17, 13, 0.45) 100%), url('https://pub-fb61c4caf2ea4d7183869eb83dc96f17.r2.dev/banners/1798036640316_hnbcdx.webp') 50% 50%/103% 108% no-repeat !important;
             border: 1px solid rgba(235, 198, 118, 0.45) !important;
             border-radius: 16px !important;
             padding: 14px 16px !important;
@@ -534,8 +534,8 @@
         }
         @media (max-width: 768px) {
             #view-me .aba-vip-gold-card {
-                background-size: 125% auto !important;
-                background-position: 50% 50% !important;
+                background-size: cover !important;
+                background-position: 78% 50% !important;
             }
         }
         /* Translucent glass effect on AURA CLUB VIP Rewards box */
@@ -2088,7 +2088,7 @@
                     <button type="button" onclick="toggleAdminAccordion(this)" class="admin-acc-header"><span>💳 ផ្ទៃកាតមាស My Order (VIP Card Background)</span><i class="fa-solid fa-chevron-down admin-acc-chevron"></i></button>
                     <div class="admin-acc-body hidden p-3.5 space-y-3">
                         <div id="adminVipCardBgPreviewBox"
-                             style="position:relative;height:132px;overflow:hidden;border-radius:16px;border:1px solid rgba(235,198,118,0.45);cursor:grab;touch-action:none;background:linear-gradient(90deg, rgba(20,17,13,0.55) 0%, rgba(20,17,13,0.15) 50%, rgba(20,17,13,0.45) 100%), url('https://pub-fb61c4caf2ea4d7183869eb83dc96f17.r2.dev/banners/cc1037c8-69b0-4f3b-8b79-05a2fa7533b2.webp') 62% 92%/cover no-repeat;user-select:none;">
+                             style="position:relative;height:132px;overflow:hidden;border-radius:16px;border:1px solid rgba(235,198,118,0.45);cursor:grab;touch-action:none;background:linear-gradient(90deg, rgba(20,17,13,0.55) 0%, rgba(20,17,13,0.15) 50%, rgba(20,17,13,0.45) 100%), url('https://pub-fb61c4caf2ea4d7183869eb83dc96f17.r2.dev/banners/1798036640316_hnbcdx.webp') 62% 92%/cover no-repeat;user-select:none;">
                             <span style="position:absolute;left:10px;bottom:10px;padding:4px 9px;border-radius:999px;background:rgba(15,13,11,0.72);border:1px solid rgba(235,198,118,0.35);color:#f5d896;font-size:10px;font-weight:700;pointer-events:none;">✋ អូសទាញដើម្បីតម្រឹមទីតាំងរូបភាព</span>
                         </div>
                         <div class="flex items-center gap-2.5">
@@ -5594,7 +5594,7 @@
             if (!supabaseClient) return;
             try {
                 const myOrderCardBgObj = {
-                    url: state.vipCardBg || 'https://pub-fb61c4caf2ea4d7183869eb83dc96f17.r2.dev/banners/cc1037c8-69b0-4f3b-8b79-05a2fa7533b2.webp',
+                    url: state.vipCardBg || 'https://pub-fb61c4caf2ea4d7183869eb83dc96f17.r2.dev/banners/1798036640316_hnbcdx.webp',
                     posX: typeof vipCardBgPosX === 'number' ? vipCardBgPosX : 62,
                     posY: typeof vipCardBgPosY === 'number' ? vipCardBgPosY : 92,
                     zoom: typeof vipCardBgZoom === 'number' ? vipCardBgZoom : 115
@@ -23032,7 +23032,7 @@
             }
         }
 
-        const DEFAULT_MY_ORDER_VIP_CARD_BG = 'https://pub-fb61c4caf2ea4d7183869eb83dc96f17.r2.dev/banners/cc1037c8-69b0-4f3b-8b79-05a2fa7533b2.webp';
+        const DEFAULT_MY_ORDER_VIP_CARD_BG = 'https://pub-fb61c4caf2ea4d7183869eb83dc96f17.r2.dev/banners/1798036640316_hnbcdx.webp';
         let vipCardBgPosX = 62;
         let vipCardBgPosY = 92;
         let vipCardBgZoom = 115;
@@ -23049,8 +23049,8 @@
             if (card) {
                 card.style.setProperty('background', bgVal, 'important');
                 if (window.innerWidth <= 768) {
-                    card.style.setProperty('background-size', '125% auto', 'important');
-                    card.style.setProperty('background-position', '50% 50%', 'important');
+                    card.style.setProperty('background-size', 'cover', 'important');
+                    card.style.setProperty('background-position', '78% 50%', 'important');
                 }
             }
             const previewBox = document.getElementById('adminVipCardBgPreviewBox');
