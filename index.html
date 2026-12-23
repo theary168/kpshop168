@@ -5593,6 +5593,13 @@
         async function persistStoreBrandingCloud() {
             if (!supabaseClient) return;
             try {
+                const myOrderCardBgObj = {
+                    url: state.vipCardBg || 'https://pub-fb61c4caf2ea4d7183869eb83dc96f17.r2.dev/banners/cc1037c8-69b0-4f3b-8b79-05a2fa7533b2.webp',
+                    posX: typeof vipCardBgPosX === 'number' ? vipCardBgPosX : 62,
+                    posY: typeof vipCardBgPosY === 'number' ? vipCardBgPosY : 92,
+                    zoom: typeof vipCardBgZoom === 'number' ? vipCardBgZoom : 115
+                };
+                try { localStorage.setItem('aura_my_order_card_bg_v1', JSON.stringify(myOrderCardBgObj)); } catch (_) {}
                 const payload = {
                     id: STORE_CONFIG_ROW_ID,
                     sku: 'CONFIG-BRAND',
@@ -5600,9 +5607,10 @@
                     category: 'Config',
                     price: 0,
                     stock: 0,
+                    my_order_card_bg: myOrderCardBgObj,
                     description: JSON.stringify({
-                        vipCardBg: state.vipCardBg || 'https://pub-fb61c4caf2ea4d7183869eb83dc96f17.r2.dev/banners/cc1037c8-69b0-4f3b-8b79-05a2fa7533b2.webp',
-                        vipCardBgConfig: { url: state.vipCardBg || 'https://pub-fb61c4caf2ea4d7183869eb83dc96f17.r2.dev/banners/cc1037c8-69b0-4f3b-8b79-05a2fa7533b2.webp', posX: typeof vipCardBgPosX === 'number' ? vipCardBgPosX : 62, posY: typeof vipCardBgPosY === 'number' ? vipCardBgPosY : 92, zoom: typeof vipCardBgZoom === 'number' ? vipCardBgZoom : 115 },
+                        vipCardBg: myOrderCardBgObj.url,
+                        vipCardBgConfig: myOrderCardBgObj,
                         storeIcon: state.storeIcon || DEFAULT_STORE_ICON,
                         banner: state.banner || DEFAULT_BANNER,
                         reviews: Array.isArray(state.reviews) ? state.reviews : [],
@@ -5617,9 +5625,17 @@
                     }),
                     image_url: state.storeIcon || DEFAULT_STORE_ICON
                 };
-                await supabaseClient.from('products').upsert(payload, { onConflict: 'id' });
+                const { error } = await supabaseClient.from('products').upsert(payload, { onConflict: 'id' });
+                if (error) {
+                    console.warn('persistStoreBrandingCloud error:', error);
+                    if (typeof showToast === 'function') showToast('❌ ' + (error.message || 'Supabase error'));
+                    return { error };
+                }
+                return { error: null };
             } catch (err) {
                 console.warn('persistStoreBrandingCloud error:', err);
+                if (typeof showToast === 'function') showToast('❌ ' + (err?.message || 'Supabase error'));
+                return { error: err };
             }
         }
 
@@ -6051,6 +6067,33 @@
                             try {
                                 const cfg = JSON.parse(row.description);
                                 if (cfg && typeof cfg === 'object') {
+                                    let savedVipBg = null;
+                                    if (row.my_order_card_bg) {
+                                        if (typeof row.my_order_card_bg === 'string') {
+                                            try { savedVipBg = JSON.parse(row.my_order_card_bg); } catch (_) {}
+                                        } else if (typeof row.my_order_card_bg === 'object') {
+                                            savedVipBg = row.my_order_card_bg;
+                                        }
+                                    }
+                                    if (!savedVipBg && cfg.vipCardBgConfig && typeof cfg.vipCardBgConfig === 'object') {
+                                        savedVipBg = cfg.vipCardBgConfig;
+                                    } else if (!savedVipBg && cfg.vipCardBg) {
+                                        savedVipBg = { url: cfg.vipCardBg };
+                                    }
+                                    if (!savedVipBg) {
+                                        try {
+                                            const rawLocalBg = localStorage.getItem('aura_my_order_card_bg_v1');
+                                            if (rawLocalBg) savedVipBg = JSON.parse(rawLocalBg);
+                                        } catch (_) {}
+                                    }
+                                    if (savedVipBg && typeof applyMyOrderVipCardBg === 'function') {
+                                        const bgUrl = savedVipBg.url || DEFAULT_MY_ORDER_VIP_CARD_BG;
+                                        const bgX = typeof savedVipBg.posX === 'number' ? savedVipBg.posX : 62;
+                                        const bgY = typeof savedVipBg.posY === 'number' ? savedVipBg.posY : 92;
+                                        const bgZ = typeof savedVipBg.zoom === 'number' ? savedVipBg.zoom : 115;
+                                        try { localStorage.setItem('aura_my_order_card_bg_v1', JSON.stringify({ url: bgUrl, posX: bgX, posY: bgY, zoom: bgZ })); } catch (_) {}
+                                        applyMyOrderVipCardBg(bgUrl, bgX, bgY, bgZ);
+                                    }
                                     if (cfg.storeIcon && cfg.storeIcon !== state.storeIcon) {
                                         state.storeIcon = cfg.storeIcon;
                                         saveState(STORAGE_KEYS.STORE_ICON, state.storeIcon);
@@ -23072,9 +23115,18 @@
 
         async function saveAdminVipCardBgPosition() {
             const statusEl = document.getElementById('adminVipCardBgStatus');
-            applyMyOrderVipCardBg(state.vipCardBg || DEFAULT_MY_ORDER_VIP_CARD_BG, vipCardBgPosX, vipCardBgPosY, vipCardBgZoom);
+            const bgUrl = state.vipCardBg || DEFAULT_MY_ORDER_VIP_CARD_BG;
+            applyMyOrderVipCardBg(bgUrl, vipCardBgPosX, vipCardBgPosY, vipCardBgZoom);
+            try { localStorage.setItem('aura_my_order_card_bg_v1', JSON.stringify({ url: bgUrl, posX: vipCardBgPosX, posY: vipCardBgPosY, zoom: vipCardBgZoom })); } catch (_) {}
+            let saveRes = null;
             if (typeof persistStoreBrandingCloud === 'function') {
-                await persistStoreBrandingCloud();
+                saveRes = await persistStoreBrandingCloud();
+            }
+            if (saveRes && saveRes.error) {
+                const msg = saveRes.error.message || 'Supabase error';
+                if (statusEl) statusEl.textContent = `❌ ${msg}`;
+                showToast(`❌ ${msg}`);
+                return;
             }
             if (statusEl) statusEl.textContent = `✅ បានរក្សាទុក (Zoom: ${vipCardBgZoom}% • X: ${vipCardBgPosX}% • Y: ${vipCardBgPosY}%) រួចរាល់!`;
             showToast(`✅ បានរក្សាទុកទីតាំង (Zoom: ${vipCardBgZoom}% • X: ${vipCardBgPosX}% • Y: ${vipCardBgPosY}%)`);
@@ -23091,14 +23143,23 @@
                     throw new Error('Upload failed or invalid URL');
                 }
                 applyMyOrderVipCardBg(uploadedUrl, vipCardBgPosX, vipCardBgPosY, vipCardBgZoom);
+                try { localStorage.setItem('aura_my_order_card_bg_v1', JSON.stringify({ url: uploadedUrl, posX: vipCardBgPosX, posY: vipCardBgPosY, zoom: vipCardBgZoom })); } catch (_) {}
+                let saveRes = null;
                 if (typeof persistStoreBrandingCloud === 'function') {
-                    await persistStoreBrandingCloud();
+                    saveRes = await persistStoreBrandingCloud();
+                }
+                if (saveRes && saveRes.error) {
+                    const msg = saveRes.error.message || 'Supabase error';
+                    if (statusEl) statusEl.textContent = `❌ ${msg}`;
+                    showToast(`❌ ${msg}`);
+                    return;
                 }
                 if (statusEl) statusEl.textContent = '✅ បានប្ដូរផ្ទៃកាតមាស My Order រួចរាល់!';
                 showToast('✅ បានប្ដូរផ្ទៃកាតមាស My Order រួចរាល់!');
             } catch (e) {
-                if (statusEl) statusEl.textContent = '❌ បង្ហោះរូបភាពមិនបានទេ: ' + (e.message || 'Error');
-                showToast('❌ បង្ហោះរូបភាពមិនបានទេ');
+                const msg = e.message || 'Error';
+                if (statusEl) statusEl.textContent = '❌ បង្ហោះរូបភាពមិនបានទេ: ' + msg;
+                showToast('❌ ' + msg);
             } finally {
                 if (event?.target) event.target.value = '';
             }
@@ -23106,14 +23167,33 @@
 
         async function resetAdminVipCardBg() {
             applyMyOrderVipCardBg(DEFAULT_MY_ORDER_VIP_CARD_BG, 62, 92, 115);
+            try { localStorage.setItem('aura_my_order_card_bg_v1', JSON.stringify({ url: DEFAULT_MY_ORDER_VIP_CARD_BG, posX: 62, posY: 92, zoom: 115 })); } catch (_) {}
             const statusEl = document.getElementById('adminVipCardBgStatus');
+            let saveRes = null;
             if (typeof persistStoreBrandingCloud === 'function') {
-                await persistStoreBrandingCloud();
+                saveRes = await persistStoreBrandingCloud();
+            }
+            if (saveRes && saveRes.error) {
+                const msg = saveRes.error.message || 'Supabase error';
+                if (statusEl) statusEl.textContent = `❌ ${msg}`;
+                showToast(`❌ ${msg}`);
+                return;
             }
             if (statusEl) statusEl.textContent = '↺ បានត្រឡប់ទៅរូបអង្គរវត្តដើម (Zoom: 115% • X: 62% • Y: 92%) រួចរាល់!';
             showToast('↺ បានត្រឡប់ទៅរូបអង្គរវត្តដើម (115% • 62% • 92%) រួចរាល់!');
         }
-        setTimeout(bindAdminVipCardBgDrag, 200);
+        setTimeout(() => {
+            try {
+                const rawLocalBg = localStorage.getItem('aura_my_order_card_bg_v1');
+                if (rawLocalBg) {
+                    const saved = JSON.parse(rawLocalBg);
+                    if (saved && typeof saved === 'object') {
+                        applyMyOrderVipCardBg(saved.url || DEFAULT_MY_ORDER_VIP_CARD_BG, typeof saved.posX === 'number' ? saved.posX : 62, typeof saved.posY === 'number' ? saved.posY : 92, typeof saved.zoom === 'number' ? saved.zoom : 115);
+                    }
+                }
+            } catch (_) {}
+            bindAdminVipCardBgDrag();
+        }, 200);
 
         // ============================================================
         // HORIZONTAL TOUCH-SWIPE CATEGORY SWITCHING ON MOBILE PRODUCT GRID
