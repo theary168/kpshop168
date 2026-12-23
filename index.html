@@ -23094,6 +23094,76 @@
             showToast('↺ បានត្រឡប់ទៅរូបអង្គរវត្តដើម (115% • 62% • 92%) រួចរាល់!');
         }
         setTimeout(bindAdminVipCardBgDrag, 200);
+
+        // ============================================================
+        // HORIZONTAL TOUCH-SWIPE CATEGORY SWITCHING ON MOBILE PRODUCT GRID
+        // ============================================================
+        (function initProductGridCategorySwipe() {
+            let startX = 0;
+            let startY = 0;
+            let tracking = false;
+
+            const isIgnoredTarget = (target) => {
+                if (!target || typeof target.closest !== 'function') return true;
+                return Boolean(target.closest('.overflow-x-auto, .snap-x, [role="dialog"], .modal, #bannerCarousel, #homeAuraInSpaceSection, #homeQuickActionBar, #categoryPills, input, select, textarea'));
+            };
+
+            const bindSwipe = () => {
+                const grid = document.getElementById('productGrid');
+                if (!grid || grid.dataset.catSwipeBound === '1') return;
+                grid.dataset.catSwipeBound = '1';
+
+                grid.addEventListener('touchstart', (e) => {
+                    if (!e.touches || e.touches.length !== 1 || isIgnoredTarget(e.target)) {
+                        tracking = false;
+                        return;
+                    }
+                    startX = e.touches[0].clientX;
+                    startY = e.touches[0].clientY;
+                    tracking = true;
+                }, { passive: true });
+
+                grid.addEventListener('touchend', (e) => {
+                    if (!tracking || !e.changedTouches || !e.changedTouches[0]) return;
+                    tracking = false;
+                    const endX = e.changedTouches[0].clientX;
+                    const endY = e.changedTouches[0].clientY;
+                    const deltaX = endX - startX;
+                    const deltaY = endY - startY;
+                    if (Math.abs(deltaX) <= 65 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.6) return;
+
+                    const pillsContainer = document.getElementById('categoryPills');
+                    if (!pillsContainer) return;
+                    const buttons = Array.from(pillsContainer.querySelectorAll('button'));
+                    if (buttons.length < 2) return;
+
+                    const currentCat = String(state?.selectedCategory || 'ទាំងអស់').trim();
+                    let currentIdx = buttons.findIndex(b => String(b.textContent || '').trim() === currentCat);
+                    if (currentIdx === -1) {
+                        const cats = ['ទាំងអស់', ...(typeof getAllAvailableCategories === 'function' ? getAllAvailableCategories() : [])];
+                        currentIdx = Math.max(0, cats.indexOf(currentCat));
+                    }
+                    const nextIdx = deltaX < 0 ? currentIdx + 1 : currentIdx - 1;
+                    if (nextIdx < 0 || nextIdx >= buttons.length) return;
+
+                    buttons[nextIdx].click();
+                    setTimeout(() => {
+                        const updatedButtons = Array.from(pillsContainer.querySelectorAll('button'));
+                        const activePill = updatedButtons[nextIdx];
+                        if (activePill && typeof activePill.scrollIntoView === 'function') {
+                            activePill.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                        }
+                    }, 40);
+                }, { passive: true });
+            };
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', bindSwipe);
+            } else {
+                bindSwipe();
+            }
+            setTimeout(bindSwipe, 400);
+        })();
     </script>
 <style>
   input[placeholder*="Search"] {
