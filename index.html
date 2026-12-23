@@ -23049,8 +23049,11 @@
             if (card) {
                 card.style.setProperty('background', bgVal, 'important');
                 if (window.innerWidth <= 768) {
-                    card.style.setProperty('background-size', 'cover', 'important');
+                    card.style.setProperty('background-size', 'auto 116%', 'important');
                     card.style.setProperty('background-position', '78% 50%', 'important');
+                } else {
+                    card.style.setProperty('background-size', '103% 108%', 'important');
+                    card.style.setProperty('background-position', '50% 50%', 'important');
                 }
             }
             const previewBox = document.getElementById('adminVipCardBgPreviewBox');
