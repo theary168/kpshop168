@@ -532,9 +532,35 @@
         }
         @media (max-width: 768px) {
             #view-me .aba-vip-gold-card {
-                background-size: cover !important;
-                background-position-y: 68% !important;
+                background-size: 125% auto !important;
+                background-position: 50% 68% !important;
             }
+        }
+        /* Translucent glass effect on AURA CLUB VIP Rewards box */
+        #view-me .aba-vip-gold-card .aba-vip-ring-box,
+        #view-me .aba-vip-gold-card #meVipRingBox {
+            background: rgba(20, 17, 13, 0.32) !important;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            border: 1px solid rgba(245, 216, 150, 0.35) !important;
+        }
+        /* Force bright gold color on រក្សារង្វាន់ Create PIN */
+        #vipCreatePinHelperLine {
+            color: #fde08d !important;
+            font-weight: 700 !important;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95) !important;
+            background: rgba(20, 17, 13, 0.75) !important;
+            padding: 2px 10px !important;
+            border-radius: 999px !important;
+            border: 1px solid rgba(245, 216, 150, 0.4) !important;
+            display: inline-block !important;
+            margin-top: 5px !important;
+        }
+        #vipCreatePinHelperLine span,
+        #vipCreatePinHelperLine u {
+            color: #fde08d !important;
+            font-weight: 700 !important;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95) !important;
         }
         #view-me .aba-watermark-clip {
             position: absolute;
@@ -649,11 +675,21 @@
             box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28) !important;
         }
         #view-me .aba-vip-gold-card #vipCreatePinHelperLine {
-            color: #141210 !important;
-            font-weight: 700;
+            color: #fde08d !important;
+            -webkit-text-fill-color: #fde08d !important;
+            font-weight: 700 !important;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95) !important;
+            background: rgba(20, 17, 13, 0.78) !important;
+            padding: 2px 10px !important;
+            border-radius: 999px !important;
+            border: 1px solid rgba(245, 216, 150, 0.4) !important;
+            display: inline-block !important;
+            margin-top: 5px !important;
         }
-        #view-me .aba-vip-gold-card #vipCreatePinHelperLine span {
-            color: #141210 !important;
+        #view-me .aba-vip-gold-card #vipCreatePinHelperLine span,
+        #view-me .aba-vip-gold-card #vipCreatePinHelperLine u {
+            color: #fde08d !important;
+            -webkit-text-fill-color: #fde08d !important;
             font-weight: 800 !important;
         }
         #view-me .aba-vip-gold-card #meOrderCountBox {
@@ -1574,8 +1610,7 @@
                                 </button>
                             </div>
                             <p id="vipCreatePinHelperLine"
-                               style="font-size: 11.5px; margin-top: 6px; text-align: center;"
-                               style="color:#fde08d !important; font-weight:700; text-shadow:0 1px 3px rgba(0, 0, 0, 0.95); background:rgba(20, 17, 13, 0.8); padding:3px 10px; border-radius:999px; border:1px solid rgba(245, 216, 150, 0.4); display:inline-block; margin-top:5px;"
+                               style="font-size:11.5px; text-align:center; color:#fde08d !important; font-weight:700; text-shadow:0 1px 3px rgba(0, 0, 0, 0.95); background:rgba(20, 17, 13, 0.75); padding:2px 10px; border-radius:999px; border:1px solid rgba(245, 216, 150, 0.4); display:inline-block; margin-top:5px;"
                                class="leading-tight">
                                 រក្សារង្វាន់ <span onclick="handleVipCreatePinLinkClick()" style="color:#fde08d !important; text-decoration:underline; cursor:pointer; font-weight:700;">Create PIN</span>
                             </p>
@@ -22932,7 +22967,13 @@
             state.vipCardBg = cleanUrl;
             const bgVal = `linear-gradient(90deg, rgba(20, 17, 13, 0.55) 0%, rgba(20, 17, 13, 0.15) 50%, rgba(20, 17, 13, 0.45) 100%), url('${cleanUrl}') ${vipCardBgPosX}% ${vipCardBgPosY}%/${vipCardBgZoom}% auto no-repeat`;
             const card = document.querySelector('#view-me .aba-vip-gold-card');
-            if (card) card.style.setProperty('background', bgVal, 'important');
+            if (card) {
+                card.style.setProperty('background', bgVal, 'important');
+                if (window.innerWidth <= 768) {
+                    card.style.setProperty('background-size', '125% auto', 'important');
+                    card.style.setProperty('background-position', '50% 68%', 'important');
+                }
+            }
             const previewBox = document.getElementById('adminVipCardBgPreviewBox');
             if (previewBox) previewBox.style.background = bgVal;
             const zoomSlider = document.getElementById('adminVipCardBgZoomSlider');
