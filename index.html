@@ -1068,14 +1068,17 @@
 
             <!-- Hero CTA & How to Order Buttons -->
             <div class="flex flex-wrap items-center gap-2.5">
-                <button type="button" onclick="document.getElementById('productGrid')?.scrollIntoView({ behavior: 'smooth', block: 'start' })"
-                        class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-lg shadow-gold-500/20 transition active:scale-95">
-                    <i class="fa-solid fa-bag-shopping"></i>
+                <button type="button" onclick="scrollToProducts()"
+                        style="background: linear-gradient(135deg, #f6dc9b 0%, #d4af37 55%, #b68c25 100%); box-shadow: 0 4px 15px rgba(212, 175, 55, 0.32); color: #14120e; font-weight: 700;"
+                        class="px-4 py-2.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 transition active:scale-95">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14120e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
                     <span>ទិញទំនិញឥឡូវ</span>
                 </button>
                 <button type="button" onclick="openHowToOrderModal()"
-                        class="px-4 py-2.5 rounded-xl bg-surface/90 hover:bg-zinc-800 border border-gold-500/35 text-gold-300 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 transition active:scale-95">
-                    <span>📖 របៀបបញ្ជាទិញ</span>
+                        style="background: linear-gradient(145deg, #292217 0%, #181511 100%); border: 1px solid rgba(235, 198, 118, 0.45); color: #f5d896; box-shadow: inset 0 1px 0 rgba(255, 238, 190, 0.14);"
+                        class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition active:scale-95">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                    <span>របៀបបញ្ជាទិញ</span>
                 </button>
             </div>
 
@@ -1084,39 +1087,39 @@
 
             <!-- Trust & Guarantee Bar -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
-                <div class="p-3 rounded-2xl bg-charcoal/90 border border-zinc-800 flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
-                        <i class="fa-solid fa-truck-fast text-sm"></i>
+                <div style="background: linear-gradient(145deg, #221d15 0%, #151310 100%); border: 1px solid rgba(212, 175, 55, 0.28); box-shadow: inset 0 1px 0 rgba(255, 238, 190, 0.1), 0 4px 12px rgba(0, 0, 0, 0.3); border-radius: 14px;" class="p-3 flex items-center gap-2.5">
+                    <div style="width: 38px; height: 38px; background: linear-gradient(145deg, rgba(212, 175, 55, 0.18), rgba(212, 175, 55, 0.06)); border: 1px solid rgba(235, 198, 118, 0.35); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
                     </div>
                     <div class="min-w-0">
-                        <p class="text-[11px] sm:text-xs font-extrabold text-white truncate">ដឹកហ្វ្រី ២៥ ខេត្ត-ក្រុង</p>
+                        <p class="text-[11px] sm:text-xs font-extrabold text-[#fdf2d4] truncate">ដឹកហ្វ្រី ២៥ ខេត្ត-ក្រុង</p>
                         <p class="text-[10px] text-zinc-400 truncate">ភ្នំពេញ &amp; គ្រប់ខេត្ត</p>
                     </div>
                 </div>
-                <div class="p-3 rounded-2xl bg-charcoal/90 border border-zinc-800 flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-xl bg-gold-500/15 text-gold-400 flex items-center justify-center shrink-0">
-                        <i class="fa-solid fa-box-open text-sm"></i>
+                <div style="background: linear-gradient(145deg, #221d15 0%, #151310 100%); border: 1px solid rgba(212, 175, 55, 0.28); box-shadow: inset 0 1px 0 rgba(255, 238, 190, 0.1), 0 4px 12px rgba(0, 0, 0, 0.3); border-radius: 14px;" class="p-3 flex items-center gap-2.5">
+                    <div style="width: 38px; height: 38px; background: linear-gradient(145deg, rgba(212, 175, 55, 0.18), rgba(212, 175, 55, 0.06)); border: 1px solid rgba(235, 198, 118, 0.35); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/><path d="m9 15 2 2 4-4"/></svg>
                     </div>
                     <div class="min-w-0">
-                        <p class="text-[11px] sm:text-xs font-extrabold text-white truncate">ពិនិត្យមុនទូទាត់</p>
+                        <p class="text-[11px] sm:text-xs font-extrabold text-[#fdf2d4] truncate">ពិនិត្យមុនទូទាត់</p>
                         <p class="text-[10px] text-zinc-400 truncate">ធានាត្រឹមត្រូវតាមរូប</p>
                     </div>
                 </div>
-                <div class="p-3 rounded-2xl bg-charcoal/90 border border-zinc-800 flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
-                        <i class="fa-solid fa-shield-halved text-sm"></i>
+                <div style="background: linear-gradient(145deg, #221d15 0%, #151310 100%); border: 1px solid rgba(212, 175, 55, 0.28); box-shadow: inset 0 1px 0 rgba(255, 238, 190, 0.1), 0 4px 12px rgba(0, 0, 0, 0.3); border-radius: 14px;" class="p-3 flex items-center gap-2.5">
+                    <div style="width: 38px; height: 38px; background: linear-gradient(145deg, rgba(212, 175, 55, 0.18), rgba(212, 175, 55, 0.06)); border: 1px solid rgba(235, 198, 118, 0.35); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
                     </div>
                     <div class="min-w-0">
-                        <p class="text-[11px] sm:text-xs font-extrabold text-white truncate">ធានាប្តូរជូនវិញ</p>
-                        <p class="text-[10px] text-zinc-400 truncate">បើខូចខាតពេលដឹកជញ្ជូន</p>
+                        <p class="text-[11px] sm:text-xs font-extrabold text-[#fdf2d4] truncate">ធានាប្តូរជូនវិញ</p>
+                        <p class="text-[10px] text-zinc-400 truncate">ប្រសិនបើមានបញ្ហាបាក់បែក</p>
                     </div>
                 </div>
-                <div class="p-3 rounded-2xl bg-charcoal/90 border border-gold-500/25 flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0">
-                        <i class="fa-solid fa-fire-flame-curved text-sm"></i>
+                <div style="background: linear-gradient(145deg, #221d15 0%, #151310 100%); border: 1px solid rgba(212, 175, 55, 0.28); box-shadow: inset 0 1px 0 rgba(255, 238, 190, 0.1), 0 4px 12px rgba(0, 0, 0, 0.3); border-radius: 14px;" class="p-3 flex items-center gap-2.5">
+                    <div style="width: 38px; height: 38px; background: linear-gradient(145deg, rgba(212, 175, 55, 0.18), rgba(212, 175, 55, 0.06)); border: 1px solid rgba(235, 198, 118, 0.35); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/><path d="m15 9-6 6"/></svg>
                     </div>
                     <div class="min-w-0">
-                        <p class="text-[11px] sm:text-xs font-extrabold text-gold-300 truncate">ទិញ ២ បញ្ចុះ $1.5 • ៣+ បញ្ចុះ $2/មុខ</p>
+                        <p class="text-[11px] sm:text-xs font-extrabold text-[#fdf2d4] truncate">ទិញ ២ បញ្ចុះ $3</p>
                         <p class="text-[10px] text-zinc-400 truncate">បញ្ចុះស្វ័យប្រវត្តិ</p>
                     </div>
                 </div>
@@ -5332,14 +5335,29 @@
                 return;
             }
             bar.classList.remove('hidden');
-            bar.innerHTML = cfg.quickActions.map((item, idx) => `
+            const getLuxuryQuickActionIcon = (label) => {
+                const s = String(label || '');
+                if (s.includes('🔥') || s.includes('លក់ដាច់')) {
+                    return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M2 18h20"/><path d="M4 18 6 7l6 5 6-5 2 11"/></svg>';
+                }
+                if (s.includes('🐉') || s.includes('ហុងស៊ុយ')) {
+                    return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>';
+                }
+                if (s.includes('📅') || s.toLowerCase().includes('check-in')) {
+                    return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m12 14 .9 1.8 2 .3-1.45 1.4.34 2-1.79-.94-1.79.94.34-2-1.45-1.4 2-.3Z"/></svg>';
+                }
+                return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M12 3l2.2 5.3L20 10.5l-5.8 2.2L12 18l-2.2-5.3L4 10.5l5.8-2.2Z"/></svg>';
+            };
+            bar.innerHTML = cfg.quickActions.map((item, idx) => {
+                const cleanLabel = String(item.label || '').replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\s]+/u, '').trim() || String(item.label || '');
+                return `
                 <button type="button"
                         onclick="handleHomeQuickActionClick(${idx})"
-                        style="background: #181614; border: 1px solid rgba(212, 175, 55, 0.38); color: #f5d896;"
-                        class="shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-[11.5px] sm:text-xs font-extrabold transition hover:border-gold-400 active:scale-95 shadow-sm">
-                    ${escapeHtml(item.label)}
-                </button>
-            `).join('');
+                        style="background: linear-gradient(180deg, #241f17 0%, #161410 100%); border: 1px solid rgba(212, 175, 55, 0.32); box-shadow: inset 0 1px 0 rgba(255, 238, 190, 0.1), 0 2px 6px rgba(0, 0, 0, 0.35); color: #f5d896;"
+                        class="shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
+                    ${getLuxuryQuickActionIcon(item.label)}<span>${escapeHtml(cleanLabel)}</span>
+                </button>`;
+            }).join('');
         }
 
         function renderHomeAuraInSpace() {
@@ -23217,6 +23235,38 @@
             }
             setTimeout(bindSwipe, 400);
         })();
+
+        (function upgradeLuxuryBannerBadges() {
+            const BOLT_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde08d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
+            const STAR_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde08d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8Z"/></svg>';
+            const applyBadges = () => {
+                const banner = document.getElementById('heroBannerCard');
+                if (!banner) return;
+                const candidates = banner.querySelectorAll('span, div, button');
+                candidates.forEach((el) => {
+                    if (el.children.length > 1) return;
+                    const txt = String(el.textContent || '');
+                    if (txt.includes('⚡') && !el.dataset.luxBadgeDone) {
+                        el.dataset.luxBadgeDone = '1';
+                        el.classList.add('luxury-banner-badge');
+                        const clean = txt.replace(/⚡/g, '').trim();
+                        el.innerHTML = `${BOLT_SVG}<span>${escapeHtml(clean)}</span>`;
+                    } else if (txt.includes('🔥') && !el.dataset.luxBadgeDone) {
+                        el.dataset.luxBadgeDone = '1';
+                        el.classList.add('luxury-banner-badge');
+                        const clean = txt.replace(/🔥/g, '').trim();
+                        el.innerHTML = `${STAR_SVG}<span>${escapeHtml(clean)}</span>`;
+                    }
+                });
+            };
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', applyBadges);
+            } else {
+                applyBadges();
+            }
+            setTimeout(applyBadges, 350);
+            setTimeout(applyBadges, 1200);
+        })();
     </script>
 <style>
   input[placeholder*="Search"] {
@@ -23275,6 +23325,62 @@
   #nav-admin.nav-tab-active-gold i,
   #nav-admin.nav-tab-active-gold span {
     color: #d4af37 !important;
+  }
+  @media (max-width: 768px) {
+    #view-home > * + * {
+      margin-top: 10px !important;
+    }
+    #heroBannerCard {
+      margin-bottom: 0 !important;
+    }
+    #homeQuickActionBar {
+      gap: 8px !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+    }
+    #view-home .grid.grid-cols-2.lg\:grid-cols-4 {
+      gap: 8px !important;
+    }
+    #view-home .grid.grid-cols-2.lg\:grid-cols-4 > div {
+      padding: 9px 11px !important;
+      gap: 8px !important;
+    }
+    #stickyCategoryBar {
+      padding-top: 6px !important;
+      padding-bottom: 6px !important;
+      gap: 6px !important;
+      margin-top: 8px !important;
+    }
+    #stickyCategoryBar #categoryPills {
+      padding-bottom: 2px !important;
+      min-height: 34px !important;
+    }
+    #productGrid {
+      margin-top: 8px !important;
+    }
+  }
+  @keyframes luxuryBadgeGlow {
+    0%, 100% {
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 238, 190, 0.15);
+      border-color: rgba(245, 216, 150, 0.48);
+    }
+    50% {
+      box-shadow: 0 4px 18px rgba(212, 175, 55, 0.28), inset 0 1px 0 rgba(255, 238, 190, 0.28);
+      border-color: rgba(253, 224, 141, 0.78);
+    }
+  }
+  .luxury-banner-badge {
+    background: rgba(18, 15, 11, 0.82) !important;
+    backdrop-filter: blur(6px) !important;
+    -webkit-backdrop-filter: blur(6px) !important;
+    border: 1px solid rgba(245, 216, 150, 0.48) !important;
+    color: #fde08d !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 238, 190, 0.15) !important;
+    border-radius: 999px !important;
+    animation: luxuryBadgeGlow 3.2s ease-in-out infinite !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
   }
 </style>
 
