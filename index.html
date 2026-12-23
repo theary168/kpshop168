@@ -1123,7 +1123,7 @@
             </div>
 
             <!-- Category Pills + Sort Dropdown -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div id="stickyCategoryBar" style="position: sticky; top: var(--header-height, 64px); z-index: 35; background: #141312; padding-top: 8px; padding-bottom: 8px;" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 flex-1 min-h-[38px]"></div>
                 <div class="flex items-center gap-2 shrink-0">
                     <label for="productSortSelect" class="text-[11px] font-bold text-zinc-400 whitespace-nowrap">
@@ -23108,6 +23108,16 @@
                 return Boolean(target.closest('.overflow-x-auto, .snap-x, [role="dialog"], .modal, #bannerCarousel, #homeAuraInSpaceSection, #homeQuickActionBar, #categoryPills, input, select, textarea'));
             };
 
+            const getCardKey = (card) => {
+                if (!card) return '';
+                return String(
+                    card.dataset?.productId
+                    || card.getAttribute('data-id')
+                    || card.querySelector('h3, h4')?.textContent
+                    || ''
+                ).trim();
+            };
+
             const bindSwipe = () => {
                 const grid = document.getElementById('productGrid');
                 if (!grid || grid.dataset.catSwipeBound === '1') return;
@@ -23146,14 +23156,55 @@
                     const nextIdx = deltaX < 0 ? currentIdx + 1 : currentIdx - 1;
                     if (nextIdx < 0 || nextIdx >= buttons.length) return;
 
+                    // Snapshot top 4 visible items before switching
+                    const prevTopKeys = new Set(
+                        Array.from(grid.children).slice(0, 4).map(getCardKey).filter(Boolean)
+                    );
+
                     buttons[nextIdx].click();
+
                     setTimeout(() => {
+                        // Reorder so items NOT in previous top 4 appear first
+                        const cards = Array.from(grid.children);
+                        if (prevTopKeys.size > 0 && cards.length > 1) {
+                            const freshCards = [];
+                            const seenCards = [];
+                            cards.forEach((c) => {
+                                const key = getCardKey(c);
+                                if (key && prevTopKeys.has(key)) seenCards.push(c);
+                                else freshCards.push(c);
+                            });
+                            if (freshCards.length > 0 && seenCards.length > 0) {
+                                const frag = document.createDocumentFragment();
+                                freshCards.concat(seenCards).forEach(c => frag.appendChild(c));
+                                grid.appendChild(frag);
+                            }
+                        }
+
+                        // Play crisp 180ms subtle fade-in without sideways sliding
+                        grid.classList.remove('grid-cat-fade-in');
+                        void grid.offsetWidth;
+                        grid.classList.add('grid-cat-fade-in');
+
+                        // Center newly active category pill inside sticky bar
                         const updatedButtons = Array.from(pillsContainer.querySelectorAll('button'));
                         const activePill = updatedButtons[nextIdx];
                         if (activePill && typeof activePill.scrollIntoView === 'function') {
                             activePill.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
                         }
-                    }, 40);
+
+                        // Smoothly scroll back to top of product list
+                        const bar = document.getElementById('stickyCategoryBar');
+                        if (bar) {
+                            const headerEl = document.querySelector('header');
+                            const headerH = headerEl ? headerEl.getBoundingClientRect().height : 64;
+                            const rect = bar.getBoundingClientRect();
+                            if (rect.top < headerH || rect.top > headerH + 80) {
+                                const targetY = Math.max(0, window.scrollY + rect.top - headerH);
+                                window.scrollTo({ top: targetY, behavior: 'smooth' });
+                            }
+                        }
+                    }, 35);
                 }, { passive: true });
             };
 
@@ -23177,6 +23228,17 @@
     input[placeholder*="Search"] {
       max-width: 100% !important;
     }
+  }
+  #productGrid {
+    overflow-x: hidden !important;
+    touch-action: pan-y;
+  }
+  @keyframes gridCatFadeIn {
+    from { opacity: 0.35; }
+    to { opacity: 1; }
+  }
+  .grid-cat-fade-in {
+    animation: gridCatFadeIn 180ms ease-out;
   }
 </style>
 
