@@ -1973,7 +1973,26 @@
                                 ✅ ចូលឃ្លាំងរួចរាល់ (Arrived) (<span id="chinaArrivedCount">0</span>)
                             </button>
                         </div>
-                        <div class="flex flex-wrap items-center gap-2">
+                        <!-- 3D Perspective Tilt Controls (visible for selected unlocked item in 🏺 កែទំនិញ mode) -->
+                <div id="virtualRoomTiltWrap" class="hidden flex flex-wrap items-center gap-2.5 px-2.5 py-2 rounded-xl bg-zinc-900/80 border border-gold-500/25">
+                    <label class="flex items-center gap-1.5 text-[11px] font-bold text-zinc-200">
+                        <span>🧊 3D ឆ្វេង/ស្តាំ: <strong id="vrTiltXLabel" class="text-gold-300">0°</strong></span>
+                        <input id="vrTiltXSlider" type="range" min="-35" max="35" step="1" value="0"
+                               oninput="onVirtualRoomTiltChange('x', this.value)"
+                               class="w-20 accent-amber-400 cursor-pointer" />
+                    </label>
+                    <label class="flex items-center gap-1.5 text-[11px] font-bold text-zinc-200">
+                        <span>🧊 3D លើ/ក្រោម: <strong id="vrTiltYLabel" class="text-gold-300">0°</strong></span>
+                        <input id="vrTiltYSlider" type="range" min="-35" max="35" step="1" value="0"
+                               oninput="onVirtualRoomTiltChange('y', this.value)"
+                               class="w-20 accent-amber-400 cursor-pointer" />
+                    </label>
+                    <button type="button" onclick="resetVirtualRoomTilt()"
+                            class="px-2 py-0.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-[10px] font-bold text-zinc-200">
+                        ↺ ត្រង់ដើម
+                    </button>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
                             <input id="chinaSearchInput" type="text" oninput="setChinaInboundSearch(this.value)"
                                    placeholder="ស្វែងរកតាមលេខ Tracking ឬ SKU..."
                                    class="w-full md:w-56 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-gold-500 text-xs text-white outline-none" />
@@ -23619,6 +23638,18 @@
         </div>
         <!-- Body -->
         <div class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-3">
+            <!-- Mode Switcher: 🏺 កែទំនិញ vs 🏠 កែបន្ទប់ (Zoom/អូស) -->
+            <div class="flex items-center gap-2">
+                <button type="button" id="vrModeItemBtn" onclick="setVirtualRoomEditMode('item')"
+                        style="background: linear-gradient(135deg, #f6dc9b 0%, #d4af37 55%, #b68c25 100%); color: #14120e;"
+                        class="flex-1 py-1.5 px-3 rounded-xl text-xs font-extrabold transition active:scale-95">
+                    🏺 កែទំនិញ
+                </button>
+                <button type="button" id="vrModeRoomBtn" onclick="setVirtualRoomEditMode('room')"
+                        class="flex-1 py-1.5 px-3 rounded-xl bg-zinc-900 border border-gold-500/35 text-gold-200 text-xs font-bold transition active:scale-95">
+                    🏠 កែបន្ទប់ (Zoom/អូស)
+                </button>
+            </div>
             <!-- Canvas Stage -->
             <div class="relative w-full rounded-xl overflow-hidden border border-gold-500/35 bg-zinc-950 flex items-center justify-center" style="min-height: 280px;">
                 <canvas id="virtualRoomCanvas" width="900" height="540"
@@ -23663,6 +23694,10 @@
                     <button type="button" id="virtualRoomFlipBtn" onclick="toggleVirtualRoomFlip()"
                             class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-gold-500/35 text-gold-200 text-xs font-bold transition active:scale-95">
                         🔄 បង្វិលឆ្វេង/ស្តាំ
+                    </button>
+                    <button type="button" id="virtualRoomLockBtn" onclick="toggleVirtualRoomLock()"
+                            class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-gold-500/35 text-gold-200 text-xs font-bold transition active:scale-95">
+                        🔓 ចាក់សោភ្ជាប់បន្ទប់
                     </button>
                     <button type="button" id="virtualRoomBgRemoveBtn" onclick="toggleVirtualRoomBgRemove()"
                             style="background: linear-gradient(145deg, #2d2415 0%, #1a150e 100%); border: 1px solid rgba(235, 198, 118, 0.55); color: #f5d896;"
@@ -23711,7 +23746,9 @@
         dragStartY: 0,
         baseX: 0.5,
         baseY: 0.5,
-        canvasBound: false
+        canvasBound: false,
+        editMode: 'item',
+        roomTransform: { x: 0, y: 0, zoom: 1 }
     };
 
     function getSelectedItem() {
@@ -23720,41 +23757,114 @@
     }
 
     function syncControlsToSelected() {
-        const item = getSelectedItem();
+        const item = vrState.placedItems.find(it => it.uid === vrState.selectedUid) || null;
         const zoomSlider = document.getElementById('virtualRoomZoomSlider');
         const zoomLbl = document.getElementById('virtualRoomZoomLabel');
         const aiBtn = document.getElementById('virtualRoomBgRemoveBtn');
         const flipBtn = document.getElementById('virtualRoomFlipBtn');
-        if (item) {
-            const z = Math.round((item.scale || 0.55) * 100);
+        const lockBtn = document.getElementById('virtualRoomLockBtn');
+        const tiltWrap = document.getElementById('virtualRoomTiltWrap');
+        const tiltXSlider = document.getElementById('vrTiltXSlider');
+        const tiltYSlider = document.getElementById('vrTiltYSlider');
+        const tiltXLbl = document.getElementById('vrTiltXLabel');
+        const tiltYLbl = document.getElementById('vrTiltYLabel');
+        const modeItemBtn = document.getElementById('vrModeItemBtn');
+        const modeRoomBtn = document.getElementById('vrModeRoomBtn');
+
+        const isRoomMode = vrState.editMode === 'room';
+        if (modeItemBtn && modeRoomBtn) {
+            if (isRoomMode) {
+                modeItemBtn.style.background = ''; modeItemBtn.style.color = '';
+                modeItemBtn.className = 'flex-1 py-1.5 px-3 rounded-xl bg-zinc-900 border border-gold-500/35 text-gold-200 text-xs font-bold transition active:scale-95';
+                modeRoomBtn.style.background = 'linear-gradient(135deg, #f6dc9b 0%, #d4af37 55%, #b68c25 100%)'; modeRoomBtn.style.color = '#14120e';
+                modeRoomBtn.className = 'flex-1 py-1.5 px-3 rounded-xl text-xs font-extrabold transition active:scale-95';
+            } else {
+                modeRoomBtn.style.background = ''; modeRoomBtn.style.color = '';
+                modeRoomBtn.className = 'flex-1 py-1.5 px-3 rounded-xl bg-zinc-900 border border-gold-500/35 text-gold-200 text-xs font-bold transition active:scale-95';
+                modeItemBtn.style.background = 'linear-gradient(135deg, #f6dc9b 0%, #d4af37 55%, #b68c25 100%)'; modeItemBtn.style.color = '#14120e';
+                modeItemBtn.className = 'flex-1 py-1.5 px-3 rounded-xl text-xs font-extrabold transition active:scale-95';
+            }
+        }
+
+        if (isRoomMode) {
+            const rz = Math.round((vrState.roomTransform.zoom || 1) * 100);
+            if (zoomSlider) { zoomSlider.min = '100'; zoomSlider.max = '220'; zoomSlider.value = String(rz); }
+            if (zoomLbl) zoomLbl.textContent = rz + '% (បន្ទប់)';
+        } else {
+            if (zoomSlider) { zoomSlider.min = '20'; zoomSlider.max = '150'; }
+            const z = item ? Math.round((item.scale || 0.55) * 100) : 55;
             if (zoomSlider) zoomSlider.value = String(z);
             if (zoomLbl) zoomLbl.textContent = z + '%';
+        }
+
+        if (item) {
             if (aiBtn) aiBtn.textContent = '🤖 AI កាត់ផ្ទៃក្រោយ: ' + (item.aiCutoutOn ? 'បើក' : 'បិទ');
-            const cWrap = document.getElementById('virtualRoomCutoutWrap');
-            const cSlider = document.getElementById('virtualRoomCutoutSlider');
-            const cLbl = document.getElementById('virtualRoomCutoutLabel');
-            if (cWrap) cWrap.classList.toggle('hidden', !item.aiCutoutOn);
-            const tol = typeof item.cutoutTol === 'number' ? item.cutoutTol : 78;
-            if (cSlider) cSlider.value = String(tol);
-            if (cLbl) cLbl.textContent = String(tol);
             if (flipBtn) {
                 flipBtn.style.borderColor = item.flipped ? 'rgba(245, 216, 150, 0.95)' : 'rgba(235, 198, 118, 0.35)';
                 flipBtn.style.background = item.flipped ? 'rgba(212, 175, 55, 0.25)' : '';
                 flipBtn.textContent = item.flipped ? '🔄 បង្វិលឆ្វេង/ស្តាំ: បើក' : '🔄 បង្វិលឆ្វេង/ស្តាំ';
             }
+            if (lockBtn) {
+                if (item.locked) {
+                    lockBtn.style.background = 'linear-gradient(135deg, #f6dc9b 0%, #d4af37 55%, #b68c25 100%)';
+                    lockBtn.style.color = '#14120e';
+                    lockBtn.textContent = '🔒 បានចាក់សោជាប់បន្ទប់';
+                } else {
+                    lockBtn.style.background = '';
+                    lockBtn.style.color = '';
+                    lockBtn.textContent = '🔓 ចាក់សោភ្ជាប់បន្ទប់';
+                }
+            }
+            if (tiltWrap) tiltWrap.classList.toggle('hidden', isRoomMode || !!item.locked);
+            const tx = Math.round(item.tiltX || 0);
+            const ty = Math.round(item.tiltY || 0);
+            if (tiltXSlider) tiltXSlider.value = String(tx);
+            if (tiltYSlider) tiltYSlider.value = String(ty);
+            if (tiltXLbl) tiltXLbl.textContent = tx + '°';
+            if (tiltYLbl) tiltYLbl.textContent = ty + '°';
         } else {
-            if (zoomSlider) zoomSlider.value = '55';
-            if (zoomLbl) zoomLbl.textContent = '55%';
             if (aiBtn) aiBtn.textContent = '🤖 AI កាត់ផ្ទៃក្រោយ: បិទ';
-            const cWrap = document.getElementById('virtualRoomCutoutWrap');
-            if (cWrap) cWrap.classList.add('hidden');
             if (flipBtn) {
                 flipBtn.style.borderColor = 'rgba(235, 198, 118, 0.35)';
                 flipBtn.style.background = '';
                 flipBtn.textContent = '🔄 បង្វិលឆ្វេង/ស្តាំ';
             }
+            if (lockBtn) { lockBtn.style.background = ''; lockBtn.style.color = ''; lockBtn.textContent = '🔓 ចាក់សោភ្ជាប់បន្ទប់'; }
+            if (tiltWrap) tiltWrap.classList.add('hidden');
         }
     }
+
+    window.setVirtualRoomEditMode = function(mode) {
+        vrState.editMode = (mode === 'room') ? 'room' : 'item';
+        syncControlsToSelected();
+        drawVirtualRoomCanvas(false);
+    };
+
+    window.toggleVirtualRoomLock = function() {
+        const item = vrState.placedItems.find(i => i.uid === vrState.selectedUid) || getSelectedItem();
+        if (!item) return;
+        item.locked = !item.locked;
+        syncControlsToSelected();
+        drawVirtualRoomCanvas(false);
+    };
+
+    window.onVirtualRoomTiltChange = function(axis, val) {
+        const v = Math.max(-35, Math.min(35, parseInt(val || '0', 10) || 0));
+        const item = vrState.placedItems.find(i => i.uid === vrState.selectedUid) || getSelectedItem();
+        if (!item || item.locked) return;
+        if (axis === 'x') item.tiltX = v;
+        else item.tiltY = v;
+        syncControlsToSelected();
+        drawVirtualRoomCanvas(false);
+    };
+
+    window.resetVirtualRoomTilt = function() {
+        const item = vrState.placedItems.find(i => i.uid === vrState.selectedUid) || getSelectedItem();
+        if (!item) return;
+        item.tiltX = 0; item.tiltY = 0;
+        syncControlsToSelected();
+        drawVirtualRoomCanvas(false);
+    };
 
     function createBuiltinRoomCanvas(variant) {
         const c = document.createElement('canvas');
@@ -24152,6 +24262,9 @@
                     scale: 0.55,
                     flipped: false,
                     rotation: 0,
+                    locked: false,
+                    tiltX: 0,
+                    tiltY: 0,
                     aiCutoutOn: false,
                     rawImg: img,
                     activeImg: null
@@ -24200,25 +24313,21 @@
         const cw = canvas.width, ch = canvas.height;
         ctx.clearRect(0, 0, cw, ch);
 
-        if (vrState.bgImg) {
-            const bw = vrState.bgImg.naturalWidth || vrState.bgImg.width || cw;
-            const bh = vrState.bgImg.naturalHeight || vrState.bgImg.height || ch;
-            const scale = Math.max(cw / bw, ch / bh);
-            const dw = bw * scale, dh = bh * scale;
-            ctx.drawImage(vrState.bgImg, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
-        } else {
-            ctx.drawImage(createBuiltinRoomCanvas(vrState.activeBgId), 0, 0, cw, ch);
-        }
-
-        vrState.placedItems.forEach(item => {
+        const rt = vrState.roomTransform || { x: 0, y: 0, zoom: 1 };
+        const renderSingleItem = (item) => {
             const rect = getItemDrawRect(item, cw, ch);
             if (!rect) return;
-            const { pSource, drawW, drawH, cx, cy, left, top } = rect;
-
+            const { pSource, drawW, drawH, cx, cy } = rect;
             const rot = item.rotation || 0;
+            const tx = ((item.tiltX || 0) * Math.PI) / 180;
+            const ty = ((item.tiltY || 0) * Math.PI) / 180;
+
             ctx.save();
             ctx.translate(cx, cy);
             if (rot) ctx.rotate(rot);
+            if (tx || ty) {
+                ctx.transform(Math.cos(tx), Math.sin(ty) * 0.45, -Math.sin(tx) * 0.45, Math.cos(ty), 0, 0);
+            }
             if (item.flipped) ctx.scale(-1, 1);
             if (item.aiCutoutOn) {
                 ctx.shadowColor = 'rgba(0,0,0,0.45)';
@@ -24232,33 +24341,54 @@
                 ctx.save();
                 ctx.translate(cx, cy);
                 if (rot) ctx.rotate(rot);
-                ctx.strokeStyle = 'rgba(245, 216, 150, 0.9)';
+                ctx.strokeStyle = item.locked ? 'rgba(212, 175, 55, 0.95)' : 'rgba(245, 216, 150, 0.9)';
                 ctx.lineWidth = 2;
-                ctx.setLineDash([6, 5]);
+                ctx.setLineDash(item.locked ? [3, 3] : [6, 5]);
                 ctx.strokeRect(-drawW / 2 - 4, -drawH / 2 - 4, drawW + 8, drawH + 8);
-                // Connector line + gold circular rotate handle (🔄) 24px above top-center
-                ctx.setLineDash([]);
-                ctx.beginPath();
-                ctx.moveTo(0, -drawH / 2 - 4);
-                ctx.lineTo(0, -drawH / 2 - 24);
-                ctx.strokeStyle = 'rgba(245, 216, 150, 0.85)';
-                ctx.lineWidth = 1.8;
-                ctx.stroke();
-                ctx.beginPath();
-                ctx.arc(0, -drawH / 2 - 24, 13, 0, Math.PI * 2);
-                ctx.fillStyle = '#1b160e';
-                ctx.fill();
-                ctx.lineWidth = 2;
-                ctx.strokeStyle = '#f5d896';
-                ctx.stroke();
-                ctx.font = '13px sans-serif';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillStyle = '#f5d896';
-                ctx.fillText('🔄', 0, -drawH / 2 - 24);
+                if (!item.locked) {
+                    ctx.setLineDash([]);
+                    ctx.beginPath();
+                    ctx.moveTo(0, -drawH / 2 - 4);
+                    ctx.lineTo(0, -drawH / 2 - 24);
+                    ctx.strokeStyle = 'rgba(245, 216, 150, 0.85)';
+                    ctx.lineWidth = 1.8;
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(0, -drawH / 2 - 24, 13, 0, Math.PI * 2);
+                    ctx.fillStyle = '#1b160e';
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#f5d896';
+                    ctx.stroke();
+                    ctx.font = '13px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = '#f5d896';
+                    ctx.fillText('🔄', 0, -drawH / 2 - 24);
+                }
                 ctx.restore();
             }
-        });
+        };
+
+        // Room space (background + locked items move/zoom in 100% lockstep)
+        ctx.save();
+        ctx.translate(cw / 2 + rt.x, ch / 2 + rt.y);
+        ctx.scale(rt.zoom, rt.zoom);
+        ctx.translate(-cw / 2, -ch / 2);
+        if (vrState.bgImg) {
+            const bw = vrState.bgImg.naturalWidth || vrState.bgImg.width || cw;
+            const bh = vrState.bgImg.naturalHeight || vrState.bgImg.height || ch;
+            const scale = Math.max(cw / bw, ch / bh);
+            const dw = bw * scale, dh = bh * scale;
+            ctx.drawImage(vrState.bgImg, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+        } else {
+            ctx.drawImage(createBuiltinRoomCanvas(vrState.activeBgId), 0, 0, cw, ch);
+        }
+        vrState.placedItems.filter(it => it.locked).forEach(renderSingleItem);
+        ctx.restore();
+
+        // Unlocked items in screen space
+        vrState.placedItems.filter(it => !it.locked).forEach(renderSingleItem);
 
         if (isExport) {
             ctx.save();
@@ -24316,11 +24446,21 @@
         vrState.canvasBound = true;
         vrState.rotating = false;
         const start = (clientX, clientY) => {
+            if (vrState.editMode === 'room') {
+                vrState.dragging = true;
+                vrState.rotating = false;
+                vrState.dragStartX = clientX;
+                vrState.dragStartY = clientY;
+                vrState.baseX = vrState.roomTransform.x;
+                vrState.baseY = vrState.roomTransform.y;
+                canvas.style.cursor = 'grabbing';
+                return;
+            }
             const rect = canvas.getBoundingClientRect();
             const px = ((clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
             const py = ((clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
-            // Check rotate handle of selected item first
-            const sel = vrState.placedItems.find(it => it.uid === vrState.selectedUid);
+            // Check rotate handle of selected unlocked item first
+            const sel = vrState.placedItems.find(it => it.uid === vrState.selectedUid && !it.locked);
             if (sel) {
                 const hp = getRotateHandlePos(sel, canvas.width, canvas.height);
                 if (hp && Math.hypot(px - hp.hx, py - hp.hy) <= 20) {
@@ -24333,15 +24473,15 @@
             const hit = hitTestPlacedItem(clientX, clientY);
             if (hit) {
                 vrState.selectedUid = hit.uid;
-                bringItemToFront(hit.uid);
+                if (!hit.locked) bringItemToFront(hit.uid);
                 syncControlsToSelected();
-                vrState.dragging = true;
+                vrState.dragging = !hit.locked;
                 vrState.rotating = false;
                 vrState.dragStartX = clientX;
                 vrState.dragStartY = clientY;
                 vrState.baseX = hit.x;
                 vrState.baseY = hit.y;
-                canvas.style.cursor = 'grabbing';
+                canvas.style.cursor = hit.locked ? 'default' : 'grabbing';
                 drawVirtualRoomCanvas(false);
             } else {
                 // Deselect on empty room tap so dashed border & rotate handle disappear
@@ -24366,8 +24506,17 @@
                 return;
             }
             if (!vrState.dragging) return;
+            if (vrState.editMode === 'room') {
+                const rect = canvas.getBoundingClientRect();
+                const dx = ((clientX - vrState.dragStartX) / Math.max(1, rect.width)) * canvas.width;
+                const dy = ((clientY - vrState.dragStartY) / Math.max(1, rect.height)) * canvas.height;
+                vrState.roomTransform.x = vrState.baseX + dx;
+                vrState.roomTransform.y = vrState.baseY + dy;
+                drawVirtualRoomCanvas(false);
+                return;
+            }
             const item = getSelectedItem();
-            if (!item) return;
+            if (!item || item.locked) return;
             const rect = canvas.getBoundingClientRect();
             const dx = (clientX - vrState.dragStartX) / Math.max(1, rect.width);
             const dy = (clientY - vrState.dragStartY) / Math.max(1, rect.height);
@@ -24379,9 +24528,77 @@
         canvas.addEventListener('mousedown', e => { e.preventDefault(); start(e.clientX, e.clientY); });
         window.addEventListener('mousemove', e => move(e.clientX, e.clientY));
         window.addEventListener('mouseup', end);
-        canvas.addEventListener('touchstart', e => { const t = e.touches && e.touches[0]; if (t) start(t.clientX, t.clientY); }, { passive: true });
-        canvas.addEventListener('touchmove', e => { if (!vrState.dragging) return; e.preventDefault(); const t = e.touches && e.touches[0]; if (t) move(t.clientX, t.clientY); }, { passive: false });
-        canvas.addEventListener('touchend', end);
+        let pinchActive = false;
+        let pinchStartDist = 0;
+        let pinchStartAngle = 0;
+        let pinchBaseScale = 0.55;
+        let pinchBaseRot = 0;
+        let pinchBaseRoomZoom = 1;
+        let pinchBaseMidX = 0;
+        let pinchBaseMidY = 0;
+        let pinchBaseRoomX = 0;
+        let pinchBaseRoomY = 0;
+
+        canvas.addEventListener('touchstart', e => {
+            if (e.touches && e.touches.length === 2) {
+                e.preventDefault();
+                vrState.dragging = false;
+                vrState.rotating = false;
+                pinchActive = true;
+                const t0 = e.touches[0], t1 = e.touches[1];
+                const dx = t1.clientX - t0.clientX, dy = t1.clientY - t0.clientY;
+                pinchStartDist = Math.max(1, Math.hypot(dx, dy));
+                pinchStartAngle = Math.atan2(dy, dx);
+                pinchBaseMidX = (t0.clientX + t1.clientX) / 2;
+                pinchBaseMidY = (t0.clientY + t1.clientY) / 2;
+                const sel = vrState.placedItems.find(it => it.uid === vrState.selectedUid && !it.locked);
+                pinchBaseScale = sel ? (sel.scale || 0.55) : 0.55;
+                pinchBaseRot = sel ? (sel.rotation || 0) : 0;
+                pinchBaseRoomZoom = vrState.roomTransform.zoom || 1;
+                pinchBaseRoomX = vrState.roomTransform.x || 0;
+                pinchBaseRoomY = vrState.roomTransform.y || 0;
+                return;
+            }
+            const t = e.touches && e.touches[0];
+            if (t) start(t.clientX, t.clientY);
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', e => {
+            if (pinchActive && e.touches && e.touches.length === 2) {
+                e.preventDefault();
+                const t0 = e.touches[0], t1 = e.touches[1];
+                const dx = t1.clientX - t0.clientX, dy = t1.clientY - t0.clientY;
+                const dist = Math.max(1, Math.hypot(dx, dy));
+                const angle = Math.atan2(dy, dx);
+                const scaleRatio = dist / pinchStartDist;
+                const deltaAngle = angle - pinchStartAngle;
+                const sel = (vrState.editMode === 'item') ? vrState.placedItems.find(it => it.uid === vrState.selectedUid && !it.locked) : null;
+                if (sel) {
+                    sel.scale = Math.max(0.2, Math.min(1.5, pinchBaseScale * scaleRatio));
+                    sel.rotation = pinchBaseRot + deltaAngle;
+                    syncControlsToSelected();
+                } else {
+                    const rect = canvas.getBoundingClientRect();
+                    const midX = (t0.clientX + t1.clientX) / 2;
+                    const midY = (t0.clientY + t1.clientY) / 2;
+                    vrState.roomTransform.zoom = Math.max(1.0, Math.min(2.2, pinchBaseRoomZoom * scaleRatio));
+                    vrState.roomTransform.x = pinchBaseRoomX + ((midX - pinchBaseMidX) / Math.max(1, rect.width)) * canvas.width;
+                    vrState.roomTransform.y = pinchBaseRoomY + ((midY - pinchBaseMidY) / Math.max(1, rect.height)) * canvas.height;
+                    syncControlsToSelected();
+                }
+                drawVirtualRoomCanvas(false);
+                return;
+            }
+            if (!vrState.dragging && !vrState.rotating) return;
+            e.preventDefault();
+            const t = e.touches && e.touches[0];
+            if (t) move(t.clientX, t.clientY);
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', e => {
+            if (!e.touches || e.touches.length < 2) pinchActive = false;
+            if (!e.touches || e.touches.length === 0) end();
+        });
     }
 
     function renderVirtualRoomBgChips() {
@@ -24439,7 +24656,7 @@
     window.selectVirtualRoomBuiltinBg = function(id) {
         vrState.activeBgType = 'builtin';
         vrState.activeBgId = id;
-        vrState.bgImg = createBuiltinRoomCanvas(id);
+        vrState.roomTransform = { x: 0, y: 0, zoom: 1 }; vrState.bgImg = createBuiltinRoomCanvas(id); syncControlsToSelected();
         renderVirtualRoomBgChips();
         drawVirtualRoomCanvas(false);
     };
@@ -24452,7 +24669,7 @@
         renderVirtualRoomBgChips();
         const img = new Image();
         img.crossOrigin = 'anonymous';
-        img.onload = () => { vrState.bgImg = img; vrState.activeBgUrl = s.url; drawVirtualRoomCanvas(false); };
+        img.onload = () => { vrState.roomTransform = { x: 0, y: 0, zoom: 1 }; vrState.bgImg = img; vrState.activeBgUrl = s.url; syncControlsToSelected(); drawVirtualRoomCanvas(false); };
         img.onerror = () => { vrState.bgImg = createBuiltinRoomCanvas('builtin-shelf'); drawVirtualRoomCanvas(false); };
         img.src = s.url;
     };
@@ -24466,7 +24683,9 @@
             img.onload = () => {
                 vrState.activeBgType = 'user';
                 vrState.activeBgId = 'user-local';
+                vrState.roomTransform = { x: 0, y: 0, zoom: 1 };
                 vrState.bgImg = img;
+                syncControlsToSelected();
                 drawVirtualRoomCanvas(false);
             };
             img.src = e.target.result;
@@ -24491,6 +24710,9 @@
             scale: 0.55,
             flipped: false,
             rotation: 0,
+            locked: false,
+            tiltX: 0,
+            tiltY: 0,
             aiCutoutOn: aiCutoutCache.has(url),
             rawImg: null,
             activeImg: aiCutoutCache.has(url) ? aiCutoutCache.get(url) : null
@@ -24506,9 +24728,17 @@
     };
 
     window.onVirtualRoomZoomChange = function(val) {
+        if (vrState.editMode === 'room') {
+            const rz = Math.max(100, Math.min(220, parseInt(val || '100', 10) || 100));
+            vrState.roomTransform.zoom = rz / 100;
+            const lbl = document.getElementById('virtualRoomZoomLabel');
+            if (lbl) lbl.textContent = rz + '% (បន្ទប់)';
+            drawVirtualRoomCanvas(false);
+            return;
+        }
         const z = Math.max(20, Math.min(150, parseInt(val || '55', 10) || 55));
         const item = getSelectedItem();
-        if (item) item.scale = z / 100;
+        if (item && !item.locked) item.scale = z / 100;
         const lbl = document.getElementById('virtualRoomZoomLabel');
         if (lbl) lbl.textContent = z + '%';
         drawVirtualRoomCanvas(false);
