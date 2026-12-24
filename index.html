@@ -23906,7 +23906,7 @@
             if (client && typeof client.from === 'function') {
                 const { data } = await client
                     .from('products')
-                    .select('id, name, price, image_url, category')
+                    .select('id, name, price, image_url, cutout_image_url, category')
                     .neq('category', '__settings__');
                 if (Array.isArray(data) && data.length) {
                     vrCachedFallbackProducts = data.filter(p => p && String(p.id) !== 'aura-store-config');
@@ -24011,7 +24011,7 @@
     }
 
     async function resizeBlobMax640(img) {
-        const maxSide = 360;
+        const maxSide = 300;
         let w = img.naturalWidth || img.width || 400;
         let h = img.naturalHeight || img.height || 400;
         if (Math.max(w, h) > maxSide) {
@@ -24038,6 +24038,18 @@
             drawVirtualRoomCanvas(false);
             return;
         }
+        const savedCutoutUrl = String((item.product && item.product.cutout_image_url) || '').trim();
+        if (/^https?:\/\//i.test(savedCutoutUrl)) {
+            try {
+                const cachedRemoteImg = await loadCorsSafeProductImage(savedCutoutUrl);
+                aiCutoutCache.set(cacheKey, cachedRemoteImg);
+                item.activeImg = cachedRemoteImg;
+                item.aiCutoutOn = true;
+                syncControlsToSelected();
+                drawVirtualRoomCanvas(false);
+                return;
+            } catch (_) {}
+        }
         if (btn) btn.textContent = '⏳ AI កំពុងដំណើរការ 0%...';
         try {
             const safeImg = item.rawImg || (url ? await loadCorsSafeProductImage(url) : null);
@@ -24050,17 +24062,18 @@
             }
             const removeBgFn = aiBgRemovalModule.removeBackground || (aiBgRemovalModule.default && aiBgRemovalModule.default.removeBackground) || aiBgRemovalModule.default;
             if (typeof removeBgFn !== 'function') throw new Error('removeBackground unavailable');
-            const opts = {
-                model: 'small',
-                output: { format: 'image/png', quality: 0.9 },
-                progress: (key, current, total) => {
-                    if (btn && total > 0) {
-                        const pct = Math.min(99, Math.max(1, Math.round((current / total) * 100)));
-                        btn.textContent = '⏳ AI កំពុងដំណើរការ ' + pct + '%...';
-                    }
+            const progressCb = (key, current, total) => {
+                if (btn && total > 0) {
+                    const pct = Math.min(99, Math.max(1, Math.round((current / total) * 100)));
+                    btn.textContent = '⏳ AI កំពុងដំណើរការ ' + pct + '%...';
                 }
             };
-            const outBlob = await removeBgFn(resizedBlob, opts);
+            let outBlob;
+            try {
+                outBlob = await removeBgFn(resizedBlob, { model: 'small', device: 'gpu', output: { format: 'image/png', quality: 0.9 }, progress: progressCb });
+            } catch (_) {
+                outBlob = await removeBgFn(resizedBlob, { model: 'small', output: { format: 'image/png', quality: 0.9 }, progress: progressCb });
+            }
             const outUrl = URL.createObjectURL(outBlob);
             const transparentImg = await new Promise((resolve, reject) => {
                 const img = new Image();
@@ -24071,6 +24084,22 @@
             aiCutoutCache.set(cacheKey, transparentImg);
             item.activeImg = transparentImg;
             item.aiCutoutOn = true;
+            // Quietly cache processed transparent PNG to Cloudflare R2 & Supabase products.cutout_image_url for 0.1s loads for all customers
+            if (item.product && item.product.id && !String(item.product.id).startsWith('custom-') && typeof uploadImageToSupabase === 'function') {
+                (async () => {
+                    try {
+                        const file = new File([outBlob], 'cutout-' + item.product.id + '.png', { type: 'image/png' });
+                        const r2Url = await uploadImageToSupabase(file, 'banners');
+                        if (r2Url && /^https?:\/\//i.test(r2Url)) {
+                            item.product.cutout_image_url = r2Url;
+                            const client = (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : (window.supabaseClient || null);
+                            if (client && typeof client.from === 'function') {
+                                await client.from('products').update({ cutout_image_url: r2Url }).eq('id', item.product.id);
+                            }
+                        }
+                    } catch (_) {}
+                })();
+            }
         } catch (_) {
             if (item.rawImg) {
                 item.activeImg = processFloodFillBgRemoval(item.rawImg, 78);
