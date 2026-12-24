@@ -24443,17 +24443,49 @@
         }
     }
 
+    function getCanvasCoords(clientX, clientY) {
+        const canvas = document.getElementById('virtualRoomCanvas');
+        if (!canvas) return { x: 0, y: 0, renderW: 1, renderH: 1, offsetX: 0, offsetY: 0 };
+        const rect = canvas.getBoundingClientRect();
+        const canvasRatio = canvas.width / Math.max(1, canvas.height);
+        const rectRatio = rect.width / Math.max(1, rect.height);
+        let renderW = rect.width;
+        let renderH = rect.height;
+        let offsetX = 0;
+        let offsetY = 0;
+        if (rectRatio > canvasRatio) {
+            renderH = rect.height;
+            renderW = renderH * canvasRatio;
+            offsetX = (rect.width - renderW) / 2;
+        } else {
+            renderW = rect.width;
+            renderH = renderW / canvasRatio;
+            offsetY = (rect.height - renderH) / 2;
+        }
+        const x = ((clientX - rect.left - offsetX) / Math.max(1, renderW)) * canvas.width;
+        const y = ((clientY - rect.top - offsetY) / Math.max(1, renderH)) * canvas.height;
+        return { x, y, renderW, renderH, offsetX, offsetY };
+    }
+
     function hitTestPlacedItem(clientX, clientY) {
         const canvas = document.getElementById('virtualRoomCanvas');
         if (!canvas) return null;
-        const rect = canvas.getBoundingClientRect();
-        const cx = ((clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
-        const cy = ((clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+        const { x: cx, y: cy } = getCanvasCoords(clientX, clientY);
+        const rt = vrState.roomTransform || { zoom: 1, x: 0, y: 0 };
+        const zoom = rt.zoom || 1;
+        const rtx = rt.x || 0;
+        const rty = rt.y || 0;
         for (let i = vrState.placedItems.length - 1; i >= 0; i--) {
             const it = vrState.placedItems[i];
             const box = getItemDrawRect(it, canvas.width, canvas.height);
             if (!box) continue;
-            if (cx >= box.left - 8 && cx <= box.left + box.drawW + 8 && cy >= box.top - 8 && cy <= box.top + box.drawH + 8) {
+            let px = cx;
+            let py = cy;
+            if (it.locked && (zoom !== 1 || rtx !== 0 || rty !== 0)) {
+                px = (cx - canvas.width / 2 - rtx) / zoom + canvas.width / 2;
+                py = (cy - canvas.height / 2 - rty) / zoom + canvas.height / 2;
+            }
+            if (px >= box.left - 8 && px <= box.left + box.drawW + 8 && py >= box.top - 8 && py <= box.top + box.drawH + 8) {
                 return it;
             }
         }
@@ -24497,9 +24529,7 @@
                 canvas.style.cursor = 'grabbing';
                 return;
             }
-            const rect = canvas.getBoundingClientRect();
-            const px = ((clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
-            const py = ((clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+            const { x: px, y: py } = getCanvasCoords(clientX, clientY);
             // Check rotate handle of selected unlocked item first
             const sel = vrState.placedItems.find(it => it.uid === vrState.selectedUid && !it.locked);
             if (sel) {
@@ -24537,9 +24567,7 @@
             if (vrState.rotating) {
                 const item = vrState.placedItems.find(it => it.uid === vrState.selectedUid);
                 if (!item) return;
-                const rect = canvas.getBoundingClientRect();
-                const px = ((clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
-                const py = ((clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+                const { x: px, y: py } = getCanvasCoords(clientX, clientY);
                 const cx = item.x * canvas.width;
                 const cy = item.y * canvas.height;
                 item.rotation = Math.atan2(px - cx, -(py - cy));
@@ -24548,9 +24576,10 @@
             }
             if (!vrState.dragging) return;
             if (vrState.editMode === 'room') {
-                const rect = canvas.getBoundingClientRect();
-                const dx = ((clientX - vrState.dragStartX) / Math.max(1, rect.width)) * canvas.width;
-                const dy = ((clientY - vrState.dragStartY) / Math.max(1, rect.height)) * canvas.height;
+                const cur = getCanvasCoords(clientX, clientY);
+                const startPt = getCanvasCoords(vrState.dragStartX, vrState.dragStartY);
+                const dx = cur.x - startPt.x;
+                const dy = cur.y - startPt.y;
                 vrState.roomTransform.x = vrState.baseX + dx;
                 vrState.roomTransform.y = vrState.baseY + dy;
                 drawVirtualRoomCanvas(false);
@@ -24558,9 +24587,10 @@
             }
             const item = getSelectedItem();
             if (!item || item.locked) return;
-            const rect = canvas.getBoundingClientRect();
-            const dx = (clientX - vrState.dragStartX) / Math.max(1, rect.width);
-            const dy = (clientY - vrState.dragStartY) / Math.max(1, rect.height);
+            const cur = getCanvasCoords(clientX, clientY);
+            const startPt = getCanvasCoords(vrState.dragStartX, vrState.dragStartY);
+            const dx = (cur.x - startPt.x) / canvas.width;
+            const dy = (cur.y - startPt.y) / canvas.height;
             item.x = Math.max(0.05, Math.min(0.95, vrState.baseX + dx));
             item.y = Math.max(0.05, Math.min(0.95, vrState.baseY + dy));
             drawVirtualRoomCanvas(false);
@@ -24619,12 +24649,13 @@
                     sel.rotation = pinchBaseRot + deltaAngle;
                     syncControlsToSelected();
                 } else {
-                    const rect = canvas.getBoundingClientRect();
                     const midX = (t0.clientX + t1.clientX) / 2;
                     const midY = (t0.clientY + t1.clientY) / 2;
+                    const curMid = getCanvasCoords(midX, midY);
+                    const startMid = getCanvasCoords(pinchBaseMidX, pinchBaseMidY);
                     vrState.roomTransform.zoom = Math.max(1.0, Math.min(2.2, pinchBaseRoomZoom * scaleRatio));
-                    vrState.roomTransform.x = pinchBaseRoomX + ((midX - pinchBaseMidX) / Math.max(1, rect.width)) * canvas.width;
-                    vrState.roomTransform.y = pinchBaseRoomY + ((midY - pinchBaseMidY) / Math.max(1, rect.height)) * canvas.height;
+                    vrState.roomTransform.x = pinchBaseRoomX + (curMid.x - startMid.x);
+                    vrState.roomTransform.y = pinchBaseRoomY + (curMid.y - startMid.y);
                     syncControlsToSelected();
                 }
                 drawVirtualRoomCanvas(false);
