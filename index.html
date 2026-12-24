@@ -6028,7 +6028,7 @@
             }
         }
 
-        const PUBLIC_PRODUCT_COLUMNS = 'id, sku, name, price, original_price, stock, category, image_url, description, is_featured, flash_discount_percent, flash_end_time, is_hidden, shelf_location, updated_at, created_at';
+        const PUBLIC_PRODUCT_COLUMNS = 'id, sku, name, price, original_price, stock, category, image_url, cutout_image_url, description, is_featured, flash_discount_percent, flash_end_time, is_hidden, shelf_location, updated_at, created_at';
         const PUBLIC_PRODUCT_COLUMNS_FALLBACK = 'id, sku, name, price, stock, category, image_url, description, created_at';
 
         async function loadAdminProductCostsFromSupabase() {
@@ -24062,10 +24062,31 @@
             }
             const removeBgFn = aiBgRemovalModule.removeBackground || (aiBgRemovalModule.default && aiBgRemovalModule.default.removeBackground) || aiBgRemovalModule.default;
             if (typeof removeBgFn !== 'function') throw new Error('removeBackground unavailable');
+            let inferTimer = null;
+            let inferPct = 12;
+            const startInferRamp = () => {
+                if (inferTimer) return;
+                inferTimer = setInterval(() => {
+                    if (inferPct < 75) inferPct += 4;
+                    else if (inferPct < 90) inferPct += 2;
+                    else if (inferPct < 95) inferPct += 1;
+                    if (btn) btn.textContent = '✂️ AI កំពុងវិភាគ & កាត់ផ្ទៃក្រោយ: ' + inferPct + '%...';
+                }, 300);
+            };
+            const stopInferRamp = () => {
+                if (inferTimer) { clearInterval(inferTimer); inferTimer = null; }
+            };
             const progressCb = (key, current, total) => {
-                if (btn && total > 0) {
+                const k = String(key || '').toLowerCase();
+                if (k.includes('compute') || k.includes('infer')) {
+                    startInferRamp();
+                } else if (total > 0) {
                     const pct = Math.min(99, Math.max(1, Math.round((current / total) * 100)));
-                    btn.textContent = '⏳ AI កំពុងដំណើរការ ' + pct + '%...';
+                    if (pct >= 99) {
+                        startInferRamp();
+                    } else if (btn && !inferTimer) {
+                        btn.textContent = '⏳ កំពុងទាញម៉ូដែល AI: ' + pct + '%...';
+                    }
                 }
             };
             let outBlob;
@@ -24073,6 +24094,8 @@
                 outBlob = await removeBgFn(resizedBlob, { model: 'small', device: 'gpu', output: { format: 'image/png', quality: 0.9 }, progress: progressCb });
             } catch (_) {
                 outBlob = await removeBgFn(resizedBlob, { model: 'small', output: { format: 'image/png', quality: 0.9 }, progress: progressCb });
+            } finally {
+                stopInferRamp();
             }
             const outUrl = URL.createObjectURL(outBlob);
             const transparentImg = await new Promise((resolve, reject) => {
@@ -24094,7 +24117,7 @@
                             item.product.cutout_image_url = r2Url;
                             const client = (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : (window.supabaseClient || null);
                             if (client && typeof client.from === 'function') {
-                                await client.from('products').update({ cutout_image_url: r2Url }).eq('id', item.product.id);
+                                await client.rpc('save_product_cutout_url', { p_product_id: String(item.product.id), p_cutout_url: r2Url });
                             }
                         }
                     } catch (_) {}
