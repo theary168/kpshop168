@@ -24099,6 +24099,7 @@
                     y: Math.max(0.22, Math.min(0.76, 0.52 + ((count % 3) - 1) * 0.04)),
                     scale: 0.55,
                     flipped: false,
+                    rotation: 0,
                     aiCutoutOn: false,
                     rawImg: img,
                     activeImg: null
@@ -24162,15 +24163,10 @@
             if (!rect) return;
             const { pSource, drawW, drawH, cx, cy, left, top } = rect;
 
-            ctx.save();
-            ctx.fillStyle = 'rgba(0,0,0,0.34)';
-            ctx.beginPath();
-            ctx.ellipse(cx, cy + drawH * 0.44, drawW * 0.38, Math.max(6, drawH * 0.065), 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-
+            const rot = item.rotation || 0;
             ctx.save();
             ctx.translate(cx, cy);
+            if (rot) ctx.rotate(rot);
             if (item.flipped) ctx.scale(-1, 1);
             if (item.aiCutoutOn) {
                 ctx.shadowColor = 'rgba(0,0,0,0.45)';
@@ -24182,10 +24178,32 @@
 
             if (!isExport && item.uid === vrState.selectedUid) {
                 ctx.save();
-                ctx.strokeStyle = 'rgba(245, 216, 150, 0.85)';
+                ctx.translate(cx, cy);
+                if (rot) ctx.rotate(rot);
+                ctx.strokeStyle = 'rgba(245, 216, 150, 0.9)';
                 ctx.lineWidth = 2;
                 ctx.setLineDash([6, 5]);
-                ctx.strokeRect(left - 4, top - 4, drawW + 8, drawH + 8);
+                ctx.strokeRect(-drawW / 2 - 4, -drawH / 2 - 4, drawW + 8, drawH + 8);
+                // Connector line + gold circular rotate handle (🔄) 24px above top-center
+                ctx.setLineDash([]);
+                ctx.beginPath();
+                ctx.moveTo(0, -drawH / 2 - 4);
+                ctx.lineTo(0, -drawH / 2 - 24);
+                ctx.strokeStyle = 'rgba(245, 216, 150, 0.85)';
+                ctx.lineWidth = 1.8;
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(0, -drawH / 2 - 24, 13, 0, Math.PI * 2);
+                ctx.fillStyle = '#1b160e';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#f5d896';
+                ctx.stroke();
+                ctx.font = '13px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#f5d896';
+                ctx.fillText('🔄', 0, -drawH / 2 - 24);
                 ctx.restore();
             }
         });
@@ -24227,26 +24245,74 @@
         }
     }
 
+    function getRotateHandlePos(item, cw, ch) {
+        const box = getItemDrawRect(item, cw, ch);
+        if (!box) return null;
+        const rot = item.rotation || 0;
+        const dist = box.drawH / 2 + 24;
+        return {
+            hx: box.cx + Math.sin(rot) * dist,
+            hy: box.cy - Math.cos(rot) * dist,
+            cx: box.cx,
+            cy: box.cy
+        };
+    }
+
     function bindVirtualRoomCanvasDrag() {
         const canvas = document.getElementById('virtualRoomCanvas');
         if (!canvas || vrState.canvasBound) return;
         vrState.canvasBound = true;
+        vrState.rotating = false;
         const start = (clientX, clientY) => {
+            const rect = canvas.getBoundingClientRect();
+            const px = ((clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+            const py = ((clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+            // Check rotate handle of selected item first
+            const sel = vrState.placedItems.find(it => it.uid === vrState.selectedUid);
+            if (sel) {
+                const hp = getRotateHandlePos(sel, canvas.width, canvas.height);
+                if (hp && Math.hypot(px - hp.hx, py - hp.hy) <= 20) {
+                    vrState.rotating = true;
+                    vrState.dragging = false;
+                    canvas.style.cursor = 'grabbing';
+                    return;
+                }
+            }
             const hit = hitTestPlacedItem(clientX, clientY);
             if (hit) {
                 vrState.selectedUid = hit.uid;
                 bringItemToFront(hit.uid);
                 syncControlsToSelected();
                 vrState.dragging = true;
+                vrState.rotating = false;
                 vrState.dragStartX = clientX;
                 vrState.dragStartY = clientY;
                 vrState.baseX = hit.x;
                 vrState.baseY = hit.y;
                 canvas.style.cursor = 'grabbing';
                 drawVirtualRoomCanvas(false);
+            } else {
+                // Deselect on empty room tap so dashed border & rotate handle disappear
+                vrState.selectedUid = null;
+                vrState.dragging = false;
+                vrState.rotating = false;
+                syncControlsToSelected();
+                drawVirtualRoomCanvas(false);
             }
         };
         const move = (clientX, clientY) => {
+            if (vrState.rotating) {
+                const item = vrState.placedItems.find(it => it.uid === vrState.selectedUid);
+                if (!item) return;
+                const rect = canvas.getBoundingClientRect();
+                const px = ((clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+                const py = ((clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+                const cx = item.x * canvas.width;
+                const cy = item.y * canvas.height;
+                item.rotation = Math.atan2(px - cx, -(py - cy));
+                drawVirtualRoomCanvas(false);
+                return;
+            }
             if (!vrState.dragging) return;
             const item = getSelectedItem();
             if (!item) return;
@@ -24257,7 +24323,7 @@
             item.y = Math.max(0.05, Math.min(0.95, vrState.baseY + dy));
             drawVirtualRoomCanvas(false);
         };
-        const end = () => { vrState.dragging = false; canvas.style.cursor = 'grab'; };
+        const end = () => { vrState.dragging = false; vrState.rotating = false; canvas.style.cursor = 'grab'; };
         canvas.addEventListener('mousedown', e => { e.preventDefault(); start(e.clientX, e.clientY); });
         window.addEventListener('mousemove', e => move(e.clientX, e.clientY));
         window.addEventListener('mouseup', end);
@@ -24372,6 +24438,7 @@
             y: Math.max(0.22, Math.min(0.76, 0.52 + ((count % 3) - 1) * 0.04)),
             scale: 0.55,
             flipped: false,
+            rotation: 0,
             aiCutoutOn: aiCutoutCache.has(url),
             rawImg: null,
             activeImg: aiCutoutCache.has(url) ? aiCutoutCache.get(url) : null
@@ -24476,14 +24543,8 @@
             const cy = item.y * ch;
 
             ctx.save();
-            ctx.fillStyle = 'rgba(0,0,0,0.34)';
-            ctx.beginPath();
-            ctx.ellipse(cx, cy + drawH * 0.44, drawW * 0.38, Math.max(6, drawH * 0.065), 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-
-            ctx.save();
             ctx.translate(cx, cy);
+            if (item.rotation) ctx.rotate(item.rotation);
             if (item.flipped) ctx.scale(-1, 1);
             if (item.aiCutoutOn) {
                 ctx.shadowColor = 'rgba(0,0,0,0.45)';
