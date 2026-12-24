@@ -1080,6 +1080,12 @@
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14120e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
                     <span>ទិញទំនិញឥឡូវ</span>
                 </button>
+                <button type="button" onclick="openVirtualRoomPreview()"
+                        style="background: linear-gradient(145deg, #292217 0%, #181511 100%); border: 1px solid rgba(235, 198, 118, 0.45); color: #f5d896; box-shadow: inset 0 1px 0 rgba(255, 238, 190, 0.14);"
+                        class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition active:scale-95">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="m12 7 4 2.3v4.4L12 16l-4-2.3V9.3L12 7Z"/><path d="M12 16v-4.4"/><path d="m12 11.6 4-2.3"/><path d="m12 11.6-4-2.3"/></svg>
+                    <span>សាកតាំងមើល</span>
+                </button>
                 <button type="button" onclick="openHowToOrderModal()"
                         style="background: linear-gradient(145deg, #292217 0%, #181511 100%); border: 1px solid rgba(235, 198, 118, 0.45); color: #f5d896; box-shadow: inset 0 1px 0 rgba(255, 238, 190, 0.14);"
                         class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition active:scale-95">
@@ -2121,6 +2127,23 @@
                         <p id="adminVipCardBgStatus" class="text-[11px] text-zinc-400">រូបភាពនឹងត្រូវបង្ហោះទៅ Cloudflare R2 និងរក្សាទុកក្នុងការកំណត់ហាងដោយស្វ័យប្រវត្តិ។</p>
                     </div>
                 </div>
+                <!-- Virtual Room Sample Backgrounds Manager -->
+                <div class="admin-acc-card">
+                    <button type="button" onclick="toggleAdminAccordion(this)" class="admin-acc-header"><span>🏠 រូបគំរូសម្រាប់ Virtual Room (Sample Rooms)</span><i class="fa-solid fa-chevron-down admin-acc-chevron"></i></button>
+                    <div class="admin-acc-body space-y-3">
+                        <p class="text-[11px] text-zinc-300 leading-relaxed">
+                            បង្ហោះរូបគំរូទូតាំង ឬតុធ្វើការទៅ Cloudflare R2 សម្រាប់ឱ្យអតិថិជនសាកតាំងមើលក្នុង Studio “សាកតាំងមើល”។
+                        </p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input id="adminVirtualRoomLabelInput" type="text" placeholder="ឈ្មោះបន្ទប់ (ឧ. ទូតាំងបន្ទប់ទទួលភ្ញៀវ)"
+                                   class="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400" />
+                            <input id="adminVirtualRoomFileInput" type="file" accept="image/*" onchange="handleAdminVirtualRoomUpload(event)"
+                                   class="text-xs text-zinc-300 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-gold-500 file:text-obsidian file:font-extrabold file:text-xs hover:file:bg-gold-400 cursor-pointer" />
+                        </div>
+                        <div id="adminVirtualRoomList" class="flex items-center gap-2.5 overflow-x-auto pb-1.5 min-h-[72px]"></div>
+                        <p id="adminVirtualRoomStatus" class="text-[11px] text-zinc-400">រូបភាពគំរូនឹងត្រូវរក្សាទុកក្នុង virtual_room_samples (Supabase) និង localStorage។</p>
+                    </div>
+                </div>
                 <!-- Store Icon Image Upload / URL & Save Image -->
                 <div class="admin-acc-card">
                     <button type="button" onclick="toggleAdminAccordion(this)" class="admin-acc-header"><span>👑 Logo &amp; រូប Icon ហាង</span><i class="fa-solid fa-chevron-down admin-acc-chevron"></i></button>
@@ -2569,6 +2592,12 @@
                             </button>
                         </div>
                         <div id="detailThumbnails" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1 min-h-[64px]"></div>
+                        <button type="button" onclick="openVirtualRoomPreview(state.activeProductId || state.detailProductId || (typeof currentDetailProductId !== 'undefined' ? currentDetailProductId : null))"
+                                style="background: linear-gradient(145deg, #292217 0%, #181511 100%); border: 1px solid rgba(235, 198, 118, 0.45); color: #f5d896;"
+                                class="w-full py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 transition active:scale-95 hover:border-gold-400">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="m12 7 4 2.3v4.4L12 16l-4-2.3V9.3L12 7Z"/></svg>
+                            <span>សាកតាំងមើលលើទូ/បន្ទប់ (Virtual Preview)</span>
+                        </button>
                     </div>
 
                     <div class="flex flex-col justify-between space-y-4">
@@ -5614,9 +5643,11 @@
                     price: 0,
                     stock: 0,
                     my_order_card_bg: myOrderCardBgObj,
+                    virtual_room_samples: (typeof getVirtualRoomSamples === 'function' ? getVirtualRoomSamples() : []),
                     description: JSON.stringify({
                         vipCardBg: myOrderCardBgObj.url,
                         vipCardBgConfig: myOrderCardBgObj,
+                        virtualRoomSamples: (typeof getVirtualRoomSamples === 'function' ? getVirtualRoomSamples() : []),
                         storeIcon: state.storeIcon || DEFAULT_STORE_ICON,
                         banner: state.banner || DEFAULT_BANNER,
                         reviews: Array.isArray(state.reviews) ? state.reviews : [],
@@ -6091,6 +6122,18 @@
                                             const rawLocalBg = localStorage.getItem('aura_my_order_card_bg_v1');
                                             if (rawLocalBg) savedVipBg = JSON.parse(rawLocalBg);
                                         } catch (_) {}
+                                    }
+                                    let loadedRoomSamples = null;
+                                    if (Array.isArray(row.virtual_room_samples)) {
+                                        loadedRoomSamples = row.virtual_room_samples;
+                                    } else if (typeof row.virtual_room_samples === 'string') {
+                                        try { const parsed = JSON.parse(row.virtual_room_samples); if (Array.isArray(parsed)) loadedRoomSamples = parsed; } catch (_) {}
+                                    }
+                                    if (!loadedRoomSamples && Array.isArray(cfg.virtualRoomSamples)) {
+                                        loadedRoomSamples = cfg.virtualRoomSamples;
+                                    }
+                                    if (loadedRoomSamples && typeof setVirtualRoomSamples === 'function') {
+                                        setVirtualRoomSamples(loadedRoomSamples, true);
                                     }
                                     if (savedVipBg && typeof applyMyOrderVipCardBg === 'function') {
                                         const bgUrl = savedVipBg.url || DEFAULT_MY_ORDER_VIP_CARD_BG;
@@ -11300,7 +11343,8 @@
                         </head>
                         <body>
                             <img id="a6PrintImg" src="${dataUrl}" onload="setTimeout(() => { window.print(); }, 150);">
-                        </body>
+                        
+</body>
                         </html>
                     `);
                     printWin.document.close();
@@ -23558,5 +23602,720 @@
             </div>
         </div>
     </div>
+
+<!-- VIRTUAL ROOM PREVIEW STUDIO MODAL (100% Client-Side HTML5 Canvas) -->
+<div id="auraVirtualRoomModal" onclick="if(event.target === this) closeVirtualRoomPreview()"
+     style="z-index: 10050;" class="hidden fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+    <div class="w-full max-w-[920px] max-h-[95vh] rounded-2xl border border-gold-500/45 flex flex-col overflow-hidden shadow-2xl"
+         style="background: linear-gradient(160deg, #1b1711 0%, #100e0b 100%);">
+        <!-- Header -->
+        <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-gold-500/25 shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="m12 7 4 2.3v4.4L12 16l-4-2.3V9.3L12 7Z"/></svg>
+                <h3 class="text-sm sm:text-base font-extrabold text-gold-300 truncate">សាកតាំងមើល (Virtual Room Preview)</h3>
+            </div>
+            <button type="button" onclick="closeVirtualRoomPreview()"
+                    class="w-8 h-8 rounded-full bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-sm font-bold flex items-center justify-center transition">✕</button>
+        </div>
+        <!-- Body -->
+        <div class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-3">
+            <!-- Canvas Stage -->
+            <div class="relative w-full rounded-xl overflow-hidden border border-gold-500/35 bg-zinc-950 flex items-center justify-center" style="min-height: 280px;">
+                <canvas id="virtualRoomCanvas" width="900" height="540"
+                        class="w-full h-auto max-h-[52vh] block touch-none select-none cursor-grab"></canvas>
+                <div class="pointer-events-none absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/55 border border-gold-500/30 text-[10px] font-bold text-gold-200">
+                    អូសរូបទំនិញដើម្បីប្តូរទីតាំង
+                </div>
+            </div>
+            <!-- Room Background Selector -->
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <span class="text-xs font-extrabold text-gold-300">ទូ/បន្ទប់របស់អ្នក:</span>
+                    <label class="px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer flex items-center gap-1.5 transition active:scale-95"
+                           style="background: linear-gradient(145deg, #2b2317 0%, #19150f 100%); border: 1px solid rgba(235,198,118,0.45); color: #f5d896;">
+                        <span>📸 ថតរូប ឬ រើសរូបទូ/តុរបស់អ្នក</span>
+                        <input id="virtualRoomUserBgInput" type="file" accept="image/*" class="hidden" onchange="handleVirtualRoomUserBgSelect(event)" />
+                    </label>
+                </div>
+                <div id="virtualRoomBgChips" style="display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;-webkit-overflow-scrolling:touch;touch-action:pan-x !important;gap:8px;padding-bottom:6px;" class="items-center"></div>
+            </div>
+            <!-- Horizontal Product Strip -->
+            <div class="space-y-1.5">
+                <span class="text-xs font-extrabold text-gold-300">ជ្រើសរើសទំនិញសាកតាំងមើល:</span>
+                <div id="virtualRoomProductStrip" style="display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;-webkit-overflow-scrolling:touch;touch-action:pan-x !important;gap:8px;padding-bottom:6px;" class="items-center"></div>
+            </div>
+            <!-- Interactive Controls -->
+            <div class="p-3 rounded-xl border border-gold-500/25 bg-black/35 space-y-2.5">
+                <div class="flex items-center gap-3 flex-wrap">
+                    <span class="text-xs font-bold text-zinc-200 whitespace-nowrap">ទំហំ (Zoom): <strong id="virtualRoomZoomLabel" class="text-gold-300">55%</strong></span>
+                    <input id="virtualRoomZoomSlider" type="range" min="20" max="150" step="1" value="55"
+                           oninput="onVirtualRoomZoomChange(this.value)"
+                           class="flex-1 min-w-[140px] accent-amber-400 cursor-pointer" />
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="toggleVirtualRoomFlip()"
+                            class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-gold-500/35 text-gold-200 text-xs font-bold transition active:scale-95">
+                        🔄 បង្វិលឆ្វេង/ស្តាំ
+                    </button>
+                    <button type="button" id="virtualRoomBgRemoveBtn" onclick="toggleVirtualRoomBgRemove()"
+                            style="background: linear-gradient(145deg, #2d2415 0%, #1a150e 100%); border: 1px solid rgba(235, 198, 118, 0.55); color: #f5d896;"
+                            class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition active:scale-95 shadow-sm">
+                        🤖 AI កាត់ផ្ទៃក្រោយ: បិទ
+                    </button>
+                    <span id="virtualRoomFileProtocolNotice" class="hidden text-[11px] font-bold text-amber-300">
+                        ⚠️ សូមបើកតាម https://kpauradecor.com ឬ Canvas Preview ដើម្បីប្រើ AI កាត់ផ្ទៃក្រោយ
+                    </span>
+                    <button type="button" onclick="downloadVirtualRoomImage()"
+                            class="px-3.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-gold-500/50 text-gold-300 text-xs font-extrabold transition active:scale-95">
+                        📥 រក្សាទុករូបភាព
+                    </button>
+                    <button type="button" onclick="orderActiveVirtualRoomProduct()"
+                            style="background: linear-gradient(135deg, #f6dc9b 0%, #d4af37 55%, #b68c25 100%); color: #14120e;"
+                            class="px-4 py-1.5 rounded-xl text-xs font-extrabold transition active:scale-95 ml-auto">
+                        🛒 កម្ម៉ង់ទំនិញនេះ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    const VR_STORAGE_KEY = 'aura_virtual_room_samples_v1';
+    const vrState = {
+        samples: [],
+        activeBgType: 'builtin', // 'builtin' | 'sample' | 'user'
+        activeBgId: 'builtin-shelf',
+        bgImg: null,
+        activeProduct: null,
+        prodImgRaw: null,
+        prodImgProcessed: null,
+        x: 0.5,
+        y: 0.5,
+        scale: 0.55,
+        flipX: false,
+        removeBg: false,
+        cutoutStrength: 88,
+        dragging: false,
+        dragStartX: 0,
+        dragStartY: 0,
+        baseX: 0.5,
+        baseY: 0.58,
+        canvasBound: false
+    };
+
+    function createBuiltinRoomCanvas(variant) {
+        const c = document.createElement('canvas');
+        c.width = 900; c.height = 540;
+        const ctx = c.getContext('2d');
+        if (variant === 'builtin-desk') {
+            const wall = ctx.createLinearGradient(0, 0, 0, 360);
+            wall.addColorStop(0, '#1f2329'); wall.addColorStop(1, '#2c3138');
+            ctx.fillStyle = wall; ctx.fillRect(0, 0, 900, 360);
+            const desk = ctx.createLinearGradient(0, 355, 0, 540);
+            desk.addColorStop(0, '#6a4b32'); desk.addColorStop(0.15, '#543a26'); desk.addColorStop(1, '#312115');
+            ctx.fillStyle = desk; ctx.fillRect(0, 355, 900, 185);
+            ctx.fillStyle = 'rgba(255,228,175,0.16)'; ctx.fillRect(0, 355, 900, 4);
+        } else {
+            const wall = ctx.createLinearGradient(0, 0, 0, 370);
+            wall.addColorStop(0, '#e9e2d6'); wall.addColorStop(1, '#d3c7b4');
+            ctx.fillStyle = wall; ctx.fillRect(0, 0, 900, 370);
+            const shelf = ctx.createLinearGradient(0, 365, 0, 540);
+            shelf.addColorStop(0, '#8d6e4c'); shelf.addColorStop(0.12, '#6f5438'); shelf.addColorStop(1, '#4a3622');
+            ctx.fillStyle = shelf; ctx.fillRect(0, 365, 900, 175);
+            ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(0, 365, 900, 3);
+        }
+        return c;
+    }
+
+    function loadSavedSamplesFromStorage() {
+        try {
+            const raw = localStorage.getItem(VR_STORAGE_KEY);
+            if (raw) {
+                const arr = JSON.parse(raw);
+                if (Array.isArray(arr)) vrState.samples = arr.filter(x => x && x.url);
+            }
+        } catch (_) {}
+    }
+    loadSavedSamplesFromStorage();
+
+    window.getVirtualRoomSamples = function() {
+        return Array.isArray(vrState.samples) ? vrState.samples.slice() : [];
+    };
+
+    window.setVirtualRoomSamples = function(arr, skipPersist) {
+        vrState.samples = Array.isArray(arr) ? arr.filter(x => x && x.url).map(x => ({
+            id: String(x.id || ('vr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6))),
+            name: String(x.name || 'Room Sample').trim(),
+            url: String(x.url).trim()
+        })) : [];
+        try { localStorage.setItem(VR_STORAGE_KEY, JSON.stringify(vrState.samples)); } catch (_) {}
+        renderAdminVirtualRoomList();
+        renderVirtualRoomBgChips();
+        if (!skipPersist && typeof persistStoreBrandingCloud === 'function') {
+            return persistStoreBrandingCloud();
+        }
+        return Promise.resolve({ error: null });
+    };
+
+    window.renderAdminVirtualRoomList = function() {
+        const list = document.getElementById('adminVirtualRoomList');
+        if (!list) return;
+        if (!vrState.samples.length) {
+            list.innerHTML = '<div class="text-[11px] text-zinc-500 py-2">មិនទាន់មានរូបគំរូទេ (អតិថិជននឹងឃើញផ្ទៃទូ/តុគំរូដើម 2 ផ្ទាំង)</div>';
+            return;
+        }
+        list.innerHTML = vrState.samples.map(s => `
+            <div class="shrink-0 w-32 rounded-xl border border-gold-500/30 bg-zinc-900 overflow-hidden flex flex-col">
+                <img src="${s.url}" alt="${(s.name || '').replace(/"/g, '&quot;')}" crossorigin="anonymous" class="w-full h-16 object-cover bg-zinc-800" />
+                <div class="p-1.5 space-y-1">
+                    <div class="text-[10px] font-bold text-zinc-200 truncate">${(s.name || 'Room').replace(/</g, '&lt;')}</div>
+                    <button type="button" onclick="deleteAdminVirtualRoomSample('${String(s.id).replace(/'/g, '')}')"
+                            class="w-full py-0.5 rounded-md bg-rose-950/70 hover:bg-rose-900 border border-rose-500/40 text-rose-300 text-[10px] font-bold">🗑️ លុប</button>
+                </div>
+            </div>
+        `).join('');
+    };
+
+    window.handleAdminVirtualRoomUpload = async function(event) {
+        const file = event?.target?.files?.[0];
+        if (!file) return;
+        const labelInput = document.getElementById('adminVirtualRoomLabelInput');
+        const statusEl = document.getElementById('adminVirtualRoomStatus');
+        const label = (labelInput?.value || '').trim() || ('បន្ទប់គំរូ #' + (vrState.samples.length + 1));
+        if (statusEl) statusEl.textContent = '⏳ កំពុងបង្ហោះរូបគំរូទៅ Cloudflare R2...';
+        try {
+            const uploadedUrl = await uploadImageToSupabase(file, 'banners');
+            if (!uploadedUrl || !/^https?:\/\//i.test(uploadedUrl)) throw new Error('Upload failed or invalid URL');
+            const next = vrState.samples.concat([{ id: 'vr-' + Date.now(), name: label, url: uploadedUrl }]);
+            const res = await setVirtualRoomSamples(next, false);
+            if (res && res.error) {
+                if (statusEl) statusEl.textContent = '❌ ' + (res.error.message || 'Supabase error');
+                return;
+            }
+            if (labelInput) labelInput.value = '';
+            if (statusEl) statusEl.textContent = '✅ បានបន្ថែមរូបគំរូ "' + label + '" រួចរាល់!';
+            if (typeof showToast === 'function') showToast('✅ បានបន្ថែមរូបគំរូ Virtual Room រួចរាល់!');
+        } catch (err) {
+            const msg = err?.message || 'Upload error';
+            if (statusEl) statusEl.textContent = '❌ ' + msg;
+            if (typeof showToast === 'function') showToast('❌ ' + msg);
+        } finally {
+            if (event?.target) event.target.value = '';
+        }
+    };
+
+    window.deleteAdminVirtualRoomSample = async function(id) {
+        const statusEl = document.getElementById('adminVirtualRoomStatus');
+        const next = vrState.samples.filter(s => String(s.id) !== String(id));
+        const res = await setVirtualRoomSamples(next, false);
+        if (res && res.error) {
+            if (statusEl) statusEl.textContent = '❌ ' + (res.error.message || 'Supabase error');
+            return;
+        }
+        if (statusEl) statusEl.textContent = '🗑️ បានលុបរូបគំរូរួចរាល់!';
+        if (typeof showToast === 'function') showToast('🗑️ បានលុបរូបគំរូរួចរាល់!');
+    };
+
+    let vrCachedFallbackProducts = [];
+    function getStoreProductsForVR() {
+        let arr = [];
+        try {
+            if (typeof state !== 'undefined' && state && Array.isArray(state.products) && state.products.length) {
+                arr = state.products;
+            } else if (window.state && Array.isArray(window.state.products) && window.state.products.length) {
+                arr = window.state.products;
+            } else if (Array.isArray(window.products) && window.products.length) {
+                arr = window.products;
+            } else if (Array.isArray(window.allProducts) && window.allProducts.length) {
+                arr = window.allProducts;
+            } else if (vrCachedFallbackProducts.length) {
+                arr = vrCachedFallbackProducts;
+            }
+        } catch (_) {}
+        const cfgId = (typeof STORE_CONFIG_ROW_ID !== 'undefined') ? STORE_CONFIG_ROW_ID : 'aura-store-config';
+        return (arr || []).filter(p => {
+            if (!p) return false;
+            const idStr = String(p.id || '').toLowerCase();
+            const catStr = String(p.category || '').toLowerCase();
+            const nameStr = String(p.name || '').trim();
+            if (!nameStr) return false;
+            if (idStr === cfgId.toLowerCase() || idStr.startsWith('aura-guest-') || idStr.includes('config')) return false;
+            if (catStr === '__settings__' || catStr === 'config' || catStr === 'banner' || catStr === 'banners') return false;
+            const imgUrl = String(p.image_url || p.image || (Array.isArray(p.images) && p.images[0]) || '').trim();
+            return /^https?:\/\//i.test(imgUrl);
+        });
+    }
+
+    async function ensureStoreProductsForVR() {
+        const existing = getStoreProductsForVR();
+        if (existing.length) return existing;
+        try {
+            const client = (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : (window.supabaseClient || null);
+            if (client && typeof client.from === 'function') {
+                const { data } = await client
+                    .from('products')
+                    .select('id, name, price, image_url, category')
+                    .neq('category', '__settings__');
+                if (Array.isArray(data) && data.length) {
+                    vrCachedFallbackProducts = data.filter(p => p && String(p.id) !== 'aura-store-config');
+                }
+            }
+        } catch (_) {}
+        return getStoreProductsForVR();
+    }
+
+    function getProdImgUrl(p) {
+        if (!p) return '';
+        if (p.image_url) return p.image_url;
+        if (p.image) return p.image;
+        if (Array.isArray(p.images) && p.images[0]) return p.images[0];
+        return '';
+    }
+
+    function processFloodFillBgRemoval(img) {
+        const maxDim = 600;
+        let w = img.naturalWidth || img.width || 400;
+        let h = img.naturalHeight || img.height || 400;
+        if (Math.max(w, h) > maxDim) {
+            const ratio = maxDim / Math.max(w, h);
+            w = Math.round(w * ratio); h = Math.round(h * ratio);
+        }
+        const oc = document.createElement('canvas');
+        oc.width = w; oc.height = h;
+        const ctx = oc.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        try {
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const d = imgData.data;
+            const visited = new Uint8Array(w * h);
+            const corners = [0, w - 1, (h - 1) * w, (h - 1) * w + w - 1];
+            let br = 0, bg = 0, bb = 0, cnt = 0;
+            corners.forEach(idx => {
+                const p = idx * 4;
+                if (d[p + 3] > 20) { br += d[p]; bg += d[p + 1]; bb += d[p + 2]; cnt++; }
+            });
+            if (cnt > 0) {
+                br /= cnt; bg /= cnt; bb /= cnt;
+                const tol = (typeof vrState.cutoutStrength === 'number' && !isNaN(vrState.cutoutStrength)) ? vrState.cutoutStrength : 88;
+                const featherEnd = tol + 22;
+                const q = new Int32Array(w * h);
+                let head = 0, tail = 0;
+                const colorDist = (p) => Math.sqrt((d[p] - br) ** 2 + (d[p + 1] - bg) ** 2 + (d[p + 2] - bb) ** 2);
+                const pairDist = (p1, p2) => Math.sqrt((d[p1] - d[p2]) ** 2 + (d[p1 + 1] - d[p2 + 1]) ** 2 + (d[p1 + 2] - d[p2 + 2]) ** 2);
+                const pushIfMatch = (x, y, fromP) => {
+                    if (x < 0 || x >= w || y < 0 || y >= h) return;
+                    const idx = y * w + x;
+                    if (visited[idx]) return;
+                    const p = idx * 4;
+                    const dist = colorDist(p);
+                    const nDiff = (typeof fromP === 'number') ? pairDist(p, fromP) : 0;
+                    if (dist < featherEnd || (typeof fromP === 'number' && nDiff < 28 && dist < tol * 1.65)) {
+                        visited[idx] = 1;
+                        if (dist < tol || (typeof fromP === 'number' && nDiff < 28 && dist < tol * 1.45)) {
+                            d[p + 3] = 0;
+                            q[tail++] = idx;
+                        } else {
+                            const alphaFactor = Math.max(0, Math.min(1, (dist - tol) / (featherEnd - tol)));
+                            d[p + 3] = Math.round(d[p + 3] * alphaFactor);
+                        }
+                    }
+                };
+                for (let x = 0; x < w; x++) { pushIfMatch(x, 0); pushIfMatch(x, h - 1); }
+                for (let y = 0; y < h; y++) { pushIfMatch(0, y); pushIfMatch(w - 1, y); }
+                while (head < tail) {
+                    const idx = q[head++];
+                    const x = idx % w, y = (idx - x) / w;
+                    const p = idx * 4;
+                    pushIfMatch(x + 1, y, p); pushIfMatch(x - 1, y, p);
+                    pushIfMatch(x, y + 1, p); pushIfMatch(x, y - 1, p);
+                }
+                ctx.putImageData(imgData, 0, 0);
+            }
+        } catch (_) {}
+        return oc;
+    }
+
+    async function loadCorsSafeProductImage(url) {
+        try {
+            const resp = await fetch(url, { mode: 'cors' });
+            if (resp.ok) {
+                const blob = await resp.blob();
+                const objUrl = URL.createObjectURL(blob);
+                return await new Promise((resolve, reject) => {
+                    const img = new Image();
+                    img.onload = () => { URL.revokeObjectURL(objUrl); resolve(img); };
+                    img.onerror = (e) => { URL.revokeObjectURL(objUrl); reject(e); };
+                    img.src = objUrl;
+                });
+            }
+        } catch (_) {}
+        return await new Promise((resolve, reject) => {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => resolve(img);
+            img.onerror = reject;
+            img.src = url;
+        });
+    }
+
+    function drawVirtualRoomCanvas(withWatermark) {
+        const canvas = document.getElementById('virtualRoomCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const cw = canvas.width, ch = canvas.height;
+        ctx.clearRect(0, 0, cw, ch);
+
+        // Draw background cover
+        if (vrState.bgImg) {
+            const bw = vrState.bgImg.naturalWidth || vrState.bgImg.width || cw;
+            const bh = vrState.bgImg.naturalHeight || vrState.bgImg.height || ch;
+            const scale = Math.max(cw / bw, ch / bh);
+            const dw = bw * scale, dh = bh * scale;
+            ctx.drawImage(vrState.bgImg, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+        } else {
+            ctx.drawImage(createBuiltinRoomCanvas(vrState.activeBgId), 0, 0, cw, ch);
+        }
+
+        // Draw active product
+        const pSource = vrState.removeBg && vrState.prodImgProcessed ? vrState.prodImgProcessed : vrState.prodImgRaw;
+        if (pSource) {
+            const pw = pSource.naturalWidth || pSource.width || 300;
+            const ph = pSource.naturalHeight || pSource.height || 300;
+            const baseH = ch * 0.52 * vrState.scale;
+            const drawH = baseH;
+            const drawW = (pw / Math.max(1, ph)) * drawH;
+            const cx = vrState.x * cw;
+            const cy = vrState.y * ch;
+
+            // Grounded soft shadow
+            ctx.save();
+            ctx.fillStyle = 'rgba(0,0,0,0.34)';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy + drawH * 0.44, drawW * 0.38, Math.max(6, drawH * 0.065), 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            if (vrState.flipX) ctx.scale(-1, 1);
+            if (vrState.removeBg) {
+                ctx.shadowColor = 'rgba(0,0,0,0.45)';
+                ctx.shadowBlur = 18;
+                ctx.shadowOffsetY = 10;
+            }
+            ctx.drawImage(pSource, -drawW / 2, -drawH / 2, drawW, drawH);
+            ctx.restore();
+        }
+
+        if (withWatermark) {
+            ctx.save();
+            ctx.font = 'bold 18px sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillStyle = 'rgba(245, 216, 150, 0.78)';
+            ctx.shadowColor = 'rgba(0,0,0,0.65)';
+            ctx.shadowBlur = 6;
+            ctx.fillText('KP AURA DECOR', cw - 20, ch - 18);
+            ctx.restore();
+        }
+    }
+
+    function bindVirtualRoomCanvasDrag() {
+        const canvas = document.getElementById('virtualRoomCanvas');
+        if (!canvas || vrState.canvasBound) return;
+        vrState.canvasBound = true;
+        const start = (clientX, clientY) => {
+            vrState.dragging = true;
+            vrState.dragStartX = clientX;
+            vrState.dragStartY = clientY;
+            vrState.baseX = vrState.x;
+            vrState.baseY = vrState.y;
+            canvas.style.cursor = 'grabbing';
+        };
+        const move = (clientX, clientY) => {
+            if (!vrState.dragging) return;
+            const rect = canvas.getBoundingClientRect();
+            const dx = (clientX - vrState.dragStartX) / Math.max(1, rect.width);
+            const dy = (clientY - vrState.dragStartY) / Math.max(1, rect.height);
+            vrState.x = Math.max(0.05, Math.min(0.95, vrState.baseX + dx));
+            vrState.y = Math.max(0.05, Math.min(0.95, vrState.baseY + dy));
+            drawVirtualRoomCanvas(false);
+        };
+        const end = () => { vrState.dragging = false; canvas.style.cursor = 'grab'; };
+        canvas.addEventListener('mousedown', e => { e.preventDefault(); start(e.clientX, e.clientY); });
+        window.addEventListener('mousemove', e => move(e.clientX, e.clientY));
+        window.addEventListener('mouseup', end);
+        canvas.addEventListener('touchstart', e => { const t = e.touches && e.touches[0]; if (t) start(t.clientX, t.clientY); }, { passive: true });
+        canvas.addEventListener('touchmove', e => { if (!vrState.dragging) return; e.preventDefault(); const t = e.touches && e.touches[0]; if (t) move(t.clientX, t.clientY); }, { passive: false });
+        canvas.addEventListener('touchend', end);
+    }
+
+    function renderVirtualRoomBgChips() {
+        const box = document.getElementById('virtualRoomBgChips');
+        if (!box) return;
+        const samples = vrState.samples;
+        if (samples.length) {
+            box.innerHTML = samples.map(s => `
+                <button type="button" onclick="selectVirtualRoomSampleBg('${String(s.id).replace(/'/g, '')}')"
+                        class="shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-xl border ${vrState.activeBgId === s.id ? 'border-gold-400 bg-gold-500/20' : 'border-zinc-700 bg-zinc-900'} text-xs text-zinc-200 font-bold">
+                    <img src="${s.url}" crossorigin="anonymous" class="w-9 h-7 rounded-md object-cover" />
+                    <span class="max-w-[110px] truncate">${(s.name || 'Room').replace(/</g, '&lt;')}</span>
+                </button>
+            `).join('');
+        } else {
+            box.innerHTML = `
+                <button type="button" onclick="selectVirtualRoomBuiltinBg('builtin-shelf')"
+                        class="shrink-0 px-3 py-1.5 rounded-xl border ${vrState.activeBgId === 'builtin-shelf' ? 'border-gold-400 bg-gold-500/20 text-gold-200' : 'border-zinc-700 bg-zinc-900 text-zinc-300'} text-xs font-bold">
+                    🪵 ទូតាំងភ្លឺ (Default Shelf)
+                </button>
+                <button type="button" onclick="selectVirtualRoomBuiltinBg('builtin-desk')"
+                        class="shrink-0 px-3 py-1.5 rounded-xl border ${vrState.activeBgId === 'builtin-desk' ? 'border-gold-400 bg-gold-500/20 text-gold-200' : 'border-zinc-700 bg-zinc-900 text-zinc-300'} text-xs font-bold">
+                    🏢 តុធ្វើការ VIP (Dark Desk)
+                </button>
+            `;
+        }
+    }
+
+    function renderVirtualRoomProductStrip() {
+        const strip = document.getElementById('virtualRoomProductStrip');
+        if (!strip) return;
+        const prods = getStoreProductsForVR();
+        if (!prods.length) {
+            strip.innerHTML = '<div class="text-xs text-zinc-500">មិនទាន់មានទំនិញទេ</div>';
+            return;
+        }
+        strip.innerHTML = prods.map(p => {
+            const url = getProdImgUrl(p);
+            const isActive = vrState.activeProduct && String(vrState.activeProduct.id) === String(p.id);
+            return `
+                <button type="button" onclick="selectVirtualRoomProduct('${String(p.id).replace(/'/g, '')}')"
+                        class="shrink-0 w-16 rounded-xl p-1 border ${isActive ? 'border-gold-400 bg-gold-500/20' : 'border-zinc-700 bg-zinc-900'} flex flex-col items-center gap-0.5">
+                    <img src="${url}" crossorigin="anonymous" style="width:56px;height:56px;object-fit:cover;flex-shrink:0;" class="rounded-lg bg-zinc-800" />
+                    <span class="w-full text-[9px] text-zinc-200 truncate text-center">${(p.name || '').replace(/</g, '&lt;')}</span>
+                </button>
+            `;
+        }).join('');
+    }
+
+    window.selectVirtualRoomBuiltinBg = function(id) {
+        vrState.activeBgType = 'builtin';
+        vrState.activeBgId = id;
+        vrState.bgImg = createBuiltinRoomCanvas(id);
+        renderVirtualRoomBgChips();
+        drawVirtualRoomCanvas(false);
+    };
+
+    window.selectVirtualRoomSampleBg = function(id) {
+        const s = vrState.samples.find(x => String(x.id) === String(id));
+        if (!s) return;
+        vrState.activeBgType = 'sample';
+        vrState.activeBgId = s.id;
+        renderVirtualRoomBgChips();
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => { vrState.bgImg = img; drawVirtualRoomCanvas(false); };
+        img.onerror = () => { vrState.bgImg = createBuiltinRoomCanvas('builtin-shelf'); drawVirtualRoomCanvas(false); };
+        img.src = s.url;
+    };
+
+    window.handleVirtualRoomUserBgSelect = function(event) {
+        const file = event?.target?.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = e => {
+            const img = new Image();
+            img.onload = () => {
+                vrState.activeBgType = 'user';
+                vrState.activeBgId = 'user-local';
+                vrState.bgImg = img;
+                drawVirtualRoomCanvas(false);
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+        if (event?.target) event.target.value = '';
+    };
+
+    window.selectVirtualRoomProduct = function(productId) {
+        const prods = getStoreProductsForVR();
+        const p = prods.find(x => String(x.id) === String(productId)) || prods[0];
+        if (!p) return;
+        vrState.activeProduct = p;
+        vrState.prodImgProcessed = null;
+        renderVirtualRoomProductStrip();
+        const url = getProdImgUrl(p);
+        if (!url) { vrState.prodImgRaw = null; drawVirtualRoomCanvas(false); return; }
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+            vrState.prodImgRaw = img;
+            if (vrState.removeBg) {
+                applyAiBgRemovalForCurrentProduct();
+            } else {
+                drawVirtualRoomCanvas(false);
+            }
+        };
+        img.onerror = () => { vrState.prodImgRaw = null; drawVirtualRoomCanvas(false); };
+        img.src = url;
+    };
+
+    window.onVirtualRoomZoomChange = function(val) {
+        const z = Math.max(20, Math.min(150, parseInt(val || '65', 10) || 65));
+        vrState.scale = z / 100;
+        const lbl = document.getElementById('virtualRoomZoomLabel');
+        if (lbl) lbl.textContent = z + '%';
+        drawVirtualRoomCanvas(false);
+    };
+
+    window.onVirtualRoomCutoutChange = function(val) {
+        const v = Math.max(35, Math.min(140, parseInt(val || '88', 10) || 88));
+        vrState.cutoutStrength = v;
+        const lbl = document.getElementById('virtualRoomCutoutLabel');
+        if (lbl) lbl.textContent = String(v);
+        if (vrState.removeBg && vrState.prodImgRaw) {
+            vrState.prodImgProcessed = processFloodFillBgRemoval(vrState.prodImgRaw);
+            drawVirtualRoomCanvas(false);
+        }
+    };
+
+    window.toggleVirtualRoomFlip = function() {
+        vrState.flipX = !vrState.flipX;
+        drawVirtualRoomCanvas(false);
+    };
+
+    const aiCutoutCache = new Map();
+    let aiBgRemovalModule = null;
+
+    async function applyAiBgRemovalForCurrentProduct() {
+        const btn = document.getElementById('virtualRoomBgRemoveBtn');
+        const url = getProdImgUrl(vrState.activeProduct);
+        if (!url) {
+            if (vrState.prodImgRaw) vrState.prodImgProcessed = processFloodFillBgRemoval(vrState.prodImgRaw);
+            drawVirtualRoomCanvas(false);
+            return;
+        }
+        if (aiCutoutCache.has(url)) {
+            vrState.prodImgProcessed = aiCutoutCache.get(url);
+            if (btn) btn.textContent = '🤖 AI កាត់ផ្ទៃក្រោយ: បើក';
+            drawVirtualRoomCanvas(false);
+            return;
+        }
+        if (btn) btn.textContent = '⏳ AI កំពុងកាត់ផ្ទៃក្រោយ...';
+        try {
+            const resp = await fetch(url, { mode: 'cors' });
+            if (!resp.ok) throw new Error('Fetch failed');
+            const srcBlob = await resp.blob();
+            if (!aiBgRemovalModule) {
+                aiBgRemovalModule = await import('https://esm.sh/@imgly/background-removal@1.4.5');
+            }
+            const removeBgFn = aiBgRemovalModule.removeBackground || (aiBgRemovalModule.default && aiBgRemovalModule.default.removeBackground) || aiBgRemovalModule.default;
+            if (typeof removeBgFn !== 'function') throw new Error('removeBackground unavailable');
+            const outBlob = await removeBgFn(srcBlob);
+            const outUrl = URL.createObjectURL(outBlob);
+            const transparentImg = await new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = reject;
+                img.src = outUrl;
+            });
+            aiCutoutCache.set(url, transparentImg);
+            if (getProdImgUrl(vrState.activeProduct) === url) {
+                vrState.prodImgProcessed = transparentImg;
+                drawVirtualRoomCanvas(false);
+            }
+        } catch (_) {
+            // Fallback to fast client-side flood-fill cutout if offline/blocked
+            try {
+                const safeImg = await loadCorsSafeProductImage(url);
+                vrState.prodImgRaw = safeImg;
+                vrState.prodImgProcessed = processFloodFillBgRemoval(safeImg);
+            } catch (__) {
+                if (vrState.prodImgRaw) vrState.prodImgProcessed = processFloodFillBgRemoval(vrState.prodImgRaw);
+            }
+            drawVirtualRoomCanvas(false);
+        } finally {
+            if (btn) btn.textContent = '🤖 AI កាត់ផ្ទៃក្រោយ: ' + (vrState.removeBg ? 'បើក' : 'បិទ');
+        }
+    }
+
+    window.toggleVirtualRoomBgRemove = async function() {
+        vrState.removeBg = !vrState.removeBg;
+        const btn = document.getElementById('virtualRoomBgRemoveBtn');
+        if (!vrState.removeBg) {
+            if (btn) btn.textContent = '🤖 AI កាត់ផ្ទៃក្រោយ: បិទ';
+            drawVirtualRoomCanvas(false);
+            return;
+        }
+        await applyAiBgRemovalForCurrentProduct();
+    };
+
+    window.downloadVirtualRoomImage = function() {
+        const canvas = document.getElementById('virtualRoomCanvas');
+        if (!canvas) return;
+        drawVirtualRoomCanvas(true);
+        try {
+            const url = canvas.toDataURL('image/png');
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'kp-aura-decor-room-preview.png';
+            a.click();
+            if (typeof showToast === 'function') showToast('📥 បានរក្សាទុករូបភាពរួចរាល់!');
+        } catch (err) {
+            if (typeof showToast === 'function') showToast('❌ មិនអាចទាញយករូបភាពបានទេ (CORS)');
+        } finally {
+            drawVirtualRoomCanvas(false);
+        }
+    };
+
+    window.orderActiveVirtualRoomProduct = function() {
+        if (!vrState.activeProduct) return;
+        if (typeof addToCart === 'function') {
+            addToCart(vrState.activeProduct.id);
+        }
+        closeVirtualRoomPreview();
+        if (typeof showToast === 'function') showToast('🛒 បានបញ្ចូលទំនិញទៅកន្ត្រករួចរាល់!');
+    };
+
+    window.openVirtualRoomPreview = function(productId) {
+        const modal = document.getElementById('auraVirtualRoomModal');
+        if (!modal) return;
+        modal.style.zIndex = '10050';
+        const fpNotice = document.getElementById('virtualRoomFileProtocolNotice');
+        if (fpNotice) fpNotice.classList.toggle('hidden', window.location.protocol !== 'file:');
+        modal.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+        bindVirtualRoomCanvasDrag();
+        if (!vrState.bgImg) {
+            if (vrState.samples.length) selectVirtualRoomSampleBg(vrState.samples[0].id);
+            else selectVirtualRoomBuiltinBg('builtin-shelf');
+        } else {
+            renderVirtualRoomBgChips();
+            drawVirtualRoomCanvas(false);
+        }
+        const immediateProds = getStoreProductsForVR();
+        if (immediateProds.length) {
+            selectVirtualRoomProduct(productId || (vrState.activeProduct && vrState.activeProduct.id) || immediateProds[0].id);
+        } else {
+            renderVirtualRoomProductStrip();
+            ensureStoreProductsForVR().then(loaded => {
+                if (loaded.length) {
+                    selectVirtualRoomProduct(productId || (vrState.activeProduct && vrState.activeProduct.id) || loaded[0].id);
+                }
+            }).catch(() => {});
+        }
+    };
+
+    window.closeVirtualRoomPreview = function() {
+        const modal = document.getElementById('auraVirtualRoomModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+    };
+
+    setTimeout(() => { renderAdminVirtualRoomList(); }, 300);
+})();
+</script>
+
 </body>
 </html>
