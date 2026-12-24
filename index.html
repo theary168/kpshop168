@@ -3044,6 +3044,30 @@
                     <div id="prodFormImagesPreview" class="flex flex-wrap gap-2.5 pt-1"></div>
                 </div>
 
+                <!-- Virtual Room Transparent PNG Cutout Upload Card -->
+                <div class="p-3 rounded-xl bg-zinc-900/75 border border-gold-500/30 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-gold-300">🖼️ រូប PNG ថ្លា (សម្រាប់ Virtual Room Cutout)</span>
+                        <button type="button" onclick="clearAdminProdCutout()"
+                                class="px-2 py-0.5 rounded-lg bg-rose-950/70 hover:bg-rose-900 border border-rose-500/40 text-rose-200 text-[10px] font-bold">
+                            ✕ លុប
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-3 flex-wrap">
+                        <div class="w-14 h-14 rounded-xl bg-zinc-950 border border-zinc-700 flex items-center justify-center overflow-hidden shrink-0">
+                            <img id="prodCutoutPreviewImg" src="" alt="Cutout Preview" class="hidden w-full h-full object-contain" />
+                            <span id="prodCutoutEmptyLabel" class="text-[9px] text-zinc-500 text-center px-1 leading-tight">មិនទាន់មានរូប PNG ថ្លា</span>
+                        </div>
+                        <div class="flex-1 min-w-[180px] space-y-1.5">
+                            <input id="prodCutoutFileInput" type="file" accept="image/png,image/webp" onchange="handleAdminProdCutoutUpload(event)"
+                                   class="text-[11px] text-zinc-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-gold-500 file:text-obsidian file:font-extrabold file:text-[11px] hover:file:bg-gold-400 cursor-pointer" />
+                            <input id="prodCutoutImageUrl" type="text" readonly placeholder="URL រូប PNG ថ្លា (Cloudflare R2)"
+                                   class="w-full px-2.5 py-1 rounded-lg bg-zinc-950 border border-zinc-700 text-[10px] text-zinc-300 focus:outline-none" />
+                            <p id="prodCutoutUploadStatus" class="text-[10px] text-zinc-400"></p>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="flex justify-end gap-2 pt-3 border-t border-zinc-800">
                     <button type="button" onclick="closeProductFormModal()"
                             class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold">
@@ -16795,6 +16819,7 @@
                 if (!prod) return;
                 document.getElementById('productFormTitle').textContent = 'កែប្រែព័ត៌មានទំនិញ';
                 document.getElementById('editProductId').value = prod.id;
+                if (typeof syncAdminProdCutoutUI === 'function') syncAdminProdCutoutUI(prod.cutout_image_url || '');
                 document.getElementById('prodNameInput').value = prod.name;
                 document.getElementById('prodSkuInput').value = prod.sku || '';
                 document.getElementById('prodPriceInput').value = prod.price;
@@ -16814,6 +16839,7 @@
             } else {
                 document.getElementById('productFormTitle').textContent = 'បន្ថែមទំនិញថ្មី';
                 document.getElementById('editProductId').value = '';
+                if (typeof syncAdminProdCutoutUI === 'function') syncAdminProdCutoutUI('');
                 document.getElementById('prodCrossPriceInput').value = '';
                 document.getElementById('prodSoldCountInput').value = '0';
                 document.getElementById('prodStatusInput').value = 'In Stock';
@@ -23684,25 +23710,15 @@
             </div>
             <!-- Interactive Controls -->
             <div class="p-3 rounded-xl border border-gold-500/25 bg-black/35 space-y-2.5">
-                <div class="flex items-center gap-3 flex-wrap">
-                    <span class="text-xs font-bold text-zinc-200 whitespace-nowrap">ទំហំ (Zoom): <strong id="virtualRoomZoomLabel" class="text-gold-300">55%</strong></span>
-                    <input id="virtualRoomZoomSlider" type="range" min="20" max="150" step="1" value="55"
-                           oninput="onVirtualRoomZoomChange(this.value)"
-                           class="flex-1 min-w-[140px] accent-amber-400 cursor-pointer" />
-                </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" id="virtualRoomFlipBtn" onclick="toggleVirtualRoomFlip()"
-                            class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-gold-500/35 text-gold-200 text-xs font-bold transition active:scale-95">
-                        🔄 បង្វិលឆ្វេង/ស្តាំ
-                    </button>
-                    <button type="button" id="virtualRoomLockBtn" onclick="toggleVirtualRoomLock()"
-                            class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-gold-500/35 text-gold-200 text-xs font-bold transition active:scale-95">
-                        🔓 ចាក់សោភ្ជាប់បន្ទប់
-                    </button>
                     <button type="button" id="virtualRoomBgRemoveBtn" onclick="toggleVirtualRoomBgRemove()"
                             style="background: linear-gradient(145deg, #2d2415 0%, #1a150e 100%); border: 1px solid rgba(235, 198, 118, 0.55); color: #f5d896;"
                             class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition active:scale-95 shadow-sm">
                         🤖 AI កាត់ផ្ទៃក្រោយ: បិទ
+                    </button>
+                    <button type="button" id="virtualRoomLockBtn" onclick="toggleVirtualRoomLock()"
+                            class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-gold-500/35 text-gold-200 text-xs font-bold transition active:scale-95">
+                        🔓 ចាក់សោភ្ជាប់បន្ទប់
                     </button>
                     <button type="button" onclick="removeSelectedVirtualRoomItem()"
                             class="px-2.5 py-1.5 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-500/40 text-rose-200 text-xs font-bold transition active:scale-95">
@@ -24228,7 +24244,7 @@
             item.activeImg = transparentImg;
             item.aiCutoutOn = true;
             // Quietly cache processed transparent PNG to Cloudflare R2 & Supabase products.cutout_image_url for 0.1s loads for all customers
-            if (item.product && item.product.id && !String(item.product.id).startsWith('custom-') && typeof uploadImageToSupabase === 'function') {
+            if (item.product && item.product.id && !item.isCustomUpload && !String(item.product.id).startsWith('custom-') && typeof uploadImageToSupabase === 'function') {
                 (async () => {
                     try {
                         const file = new File([outBlob], 'cutout_' + item.product.id + '.png', { type: 'image/png' });
@@ -24283,6 +24299,7 @@
                     tiltX: 0,
                     tiltY: 0,
                     aiCutoutOn: false,
+                    isCustomUpload: true,
                     rawImg: img,
                     activeImg: null
                 };
@@ -24730,9 +24747,10 @@
             locked: false,
             tiltX: 0,
             tiltY: 0,
-            aiCutoutOn: aiCutoutCache.has(url),
+            aiCutoutOn: false,
+            isCustomUpload: false,
             rawImg: null,
-            activeImg: aiCutoutCache.has(url) ? aiCutoutCache.get(url) : null
+            activeImg: null
         };
         vrState.placedItems.push(newItem);
         vrState.selectedUid = newItem.uid;
@@ -24961,5 +24979,66 @@
 })();
 </script>
 
+
+<script>
+window.syncAdminProdCutoutUI = function(url) {
+    const clean = String(url || '').trim();
+    const input = document.getElementById('prodCutoutImageUrl');
+    const img = document.getElementById('prodCutoutPreviewImg');
+    const empty = document.getElementById('prodCutoutEmptyLabel');
+    const status = document.getElementById('prodCutoutUploadStatus');
+    if (input) input.value = clean;
+    if (clean && /^https?:\/\//i.test(clean)) {
+        if (img) { img.src = clean; img.classList.remove('hidden'); }
+        if (empty) empty.classList.add('hidden');
+    } else {
+        if (img) { img.src = ''; img.classList.add('hidden'); }
+        if (empty) empty.classList.remove('hidden');
+    }
+    if (status) status.textContent = '';
+};
+
+window.clearAdminProdCutout = async function() {
+    window.syncAdminProdCutoutUI('');
+    const prodId = document.getElementById('editProductId')?.value;
+    if (prodId && typeof supabaseClient !== 'undefined' && supabaseClient) {
+        try {
+            await supabaseClient.rpc('save_product_cutout_url', { p_product_id: String(prodId), p_cutout_url: '' });
+            if (typeof state !== 'undefined' && Array.isArray(state.products)) {
+                const p = state.products.find(x => String(x.id) === String(prodId));
+                if (p) p.cutout_image_url = '';
+            }
+            if (typeof showToast === 'function') showToast('✕ បានលុបរូប PNG ថ្លារួចរាល់');
+        } catch (_) {}
+    }
+};
+
+window.handleAdminProdCutoutUpload = async function(event) {
+    const file = event?.target?.files?.[0];
+    if (!file) return;
+    const status = document.getElementById('prodCutoutUploadStatus');
+    if (status) status.textContent = '⏳ កំពុងបង្ហោះរូប PNG ថ្លាទៅ Cloudflare R2...';
+    try {
+        const uploadedUrl = await uploadImageToSupabase(file, 'banners');
+        if (!uploadedUrl || !/^https?:\/\//i.test(uploadedUrl)) throw new Error('Upload failed');
+        window.syncAdminProdCutoutUI(uploadedUrl);
+        if (status) status.textContent = '✅ បានបង្ហោះរួចរាល់!';
+        const prodId = document.getElementById('editProductId')?.value;
+        if (prodId && typeof supabaseClient !== 'undefined' && supabaseClient) {
+            await supabaseClient.rpc('save_product_cutout_url', { p_product_id: String(prodId), p_cutout_url: uploadedUrl });
+            if (typeof state !== 'undefined' && Array.isArray(state.products)) {
+                const p = state.products.find(x => String(x.id) === String(prodId));
+                if (p) p.cutout_image_url = uploadedUrl;
+            }
+        }
+        if (typeof showToast === 'function') showToast('✅ បានបង្ហោះរូប PNG ថ្លារួចរាល់!');
+    } catch (err) {
+        if (status) status.textContent = '❌ ' + (err?.message || 'Upload error');
+        if (typeof showToast === 'function') showToast('❌ ' + (err?.message || 'Upload error'));
+    } finally {
+        if (event?.target) event.target.value = '';
+    }
+};
+</script>
 </body>
 </html>
