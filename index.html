@@ -23653,7 +23653,7 @@
                            class="flex-1 min-w-[140px] accent-amber-400 cursor-pointer" />
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="toggleVirtualRoomFlip()"
+                    <button type="button" id="virtualRoomFlipBtn" onclick="toggleVirtualRoomFlip()"
                             class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-gold-500/35 text-gold-200 text-xs font-bold transition active:scale-95">
                         🔄 បង្វិលឆ្វេង/ស្តាំ
                     </button>
@@ -23720,15 +23720,26 @@
         const zoomSlider = document.getElementById('virtualRoomZoomSlider');
         const zoomLbl = document.getElementById('virtualRoomZoomLabel');
         const aiBtn = document.getElementById('virtualRoomBgRemoveBtn');
+        const flipBtn = document.getElementById('virtualRoomFlipBtn');
         if (item) {
             const z = Math.round((item.scale || 0.55) * 100);
             if (zoomSlider) zoomSlider.value = String(z);
             if (zoomLbl) zoomLbl.textContent = z + '%';
             if (aiBtn) aiBtn.textContent = '🤖 AI កាត់ផ្ទៃក្រោយ: ' + (item.aiCutoutOn ? 'បើក' : 'បិទ');
+            if (flipBtn) {
+                flipBtn.style.borderColor = item.flipped ? 'rgba(245, 216, 150, 0.95)' : 'rgba(235, 198, 118, 0.35)';
+                flipBtn.style.background = item.flipped ? 'rgba(212, 175, 55, 0.25)' : '';
+                flipBtn.textContent = item.flipped ? '🔄 បង្វិលឆ្វេង/ស្តាំ: បើក' : '🔄 បង្វិលឆ្វេង/ស្តាំ';
+            }
         } else {
             if (zoomSlider) zoomSlider.value = '55';
             if (zoomLbl) zoomLbl.textContent = '55%';
             if (aiBtn) aiBtn.textContent = '🤖 AI កាត់ផ្ទៃក្រោយ: បិទ';
+            if (flipBtn) {
+                flipBtn.style.borderColor = 'rgba(235, 198, 118, 0.35)';
+                flipBtn.style.background = '';
+                flipBtn.textContent = '🔄 បង្វិលឆ្វេង/ស្តាំ';
+            }
         }
     }
 
@@ -23987,7 +23998,7 @@
     }
 
     async function resizeBlobMax640(img) {
-        const maxSide = 640;
+        const maxSide = 360;
         let w = img.naturalWidth || img.width || 400;
         let h = img.naturalHeight || img.height || 400;
         if (Math.max(w, h) > maxSide) {
@@ -24258,7 +24269,7 @@
         renderVirtualRoomBgChips();
         const img = new Image();
         img.crossOrigin = 'anonymous';
-        img.onload = () => { vrState.bgImg = img; drawVirtualRoomCanvas(false); };
+        img.onload = () => { vrState.bgImg = img; vrState.activeBgUrl = s.url; drawVirtualRoomCanvas(false); };
         img.onerror = () => { vrState.bgImg = createBuiltinRoomCanvas('builtin-shelf'); drawVirtualRoomCanvas(false); };
         img.src = s.url;
     };
@@ -24320,9 +24331,11 @@
     };
 
     window.toggleVirtualRoomFlip = function() {
-        const item = getSelectedItem();
+        const item = vrState.placedItems.find(i => i.uid === vrState.selectedUid) || getSelectedItem();
         if (!item) return;
+        vrState.selectedUid = item.uid;
         item.flipped = !item.flipped;
+        syncControlsToSelected();
         drawVirtualRoomCanvas(false);
     };
 
@@ -24355,21 +24368,94 @@
         drawVirtualRoomCanvas(false);
     };
 
-    window.downloadVirtualRoomImage = function() {
-        const canvas = document.getElementById('virtualRoomCanvas');
-        if (!canvas) return;
-        drawVirtualRoomCanvas(true);
+    window.downloadVirtualRoomImage = async function() {
+        const baseCanvas = document.getElementById('virtualRoomCanvas');
+        if (!baseCanvas) return;
+        const cw = baseCanvas.width || 900;
+        const ch = baseCanvas.height || 540;
+        const exportCanvas = document.createElement('canvas');
+        exportCanvas.width = cw;
+        exportCanvas.height = ch;
+        const ctx = exportCanvas.getContext('2d');
+
+        // Draw background CORS-safely
+        let bgToDraw = vrState.bgImg;
+        if (vrState.activeBgType === 'sample' && vrState.activeBgUrl) {
+            try { bgToDraw = await loadCorsSafeProductImage(vrState.activeBgUrl); } catch (_) {}
+        }
+        if (bgToDraw) {
+            const bw = bgToDraw.naturalWidth || bgToDraw.width || cw;
+            const bh = bgToDraw.naturalHeight || bgToDraw.height || ch;
+            const sc = Math.max(cw / bw, ch / bh);
+            const dw = bw * sc, dh = bh * sc;
+            ctx.drawImage(bgToDraw, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+        } else {
+            ctx.drawImage(createBuiltinRoomCanvas(vrState.activeBgId), 0, 0, cw, ch);
+        }
+
+        // Draw each placed item cleanly (no dashed selection box)
+        for (const item of vrState.placedItems) {
+            let pSource = (item.aiCutoutOn && item.activeImg) ? item.activeImg : item.rawImg;
+            const pUrl = getProdImgUrl(item.product);
+            if (!pSource && pUrl) {
+                try { pSource = await loadCorsSafeProductImage(pUrl); } catch (_) {}
+            } else if (pSource && pSource.tagName === 'IMG' && pSource.src && !pSource.src.startsWith('blob:') && !pSource.src.startsWith('data:')) {
+                try { pSource = await loadCorsSafeProductImage(pSource.src); } catch (_) {}
+            }
+            if (!pSource) continue;
+            const pw = pSource.naturalWidth || pSource.width || 300;
+            const ph = pSource.naturalHeight || pSource.height || 300;
+            const drawH = ch * 0.52 * (item.scale || 0.55);
+            const drawW = (pw / Math.max(1, ph)) * drawH;
+            const cx = item.x * cw;
+            const cy = item.y * ch;
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(0,0,0,0.34)';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy + drawH * 0.44, drawW * 0.38, Math.max(6, drawH * 0.065), 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            if (item.flipped) ctx.scale(-1, 1);
+            if (item.aiCutoutOn) {
+                ctx.shadowColor = 'rgba(0,0,0,0.45)';
+                ctx.shadowBlur = 18;
+                ctx.shadowOffsetY = 10;
+            }
+            ctx.drawImage(pSource, -drawW / 2, -drawH / 2, drawW, drawH);
+            ctx.restore();
+        }
+
+        // Gold watermark
+        ctx.save();
+        ctx.font = 'bold 18px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = 'rgba(245, 216, 150, 0.78)';
+        ctx.shadowColor = 'rgba(0,0,0,0.65)';
+        ctx.shadowBlur = 6;
+        ctx.fillText('KP AURA DECOR', cw - 20, ch - 18);
+        ctx.restore();
+
         try {
-            const url = canvas.toDataURL('image/png');
+            const pngBlob = await new Promise((resolve, reject) => {
+                exportCanvas.toBlob(b => b ? resolve(b) : reject(new Error('toBlob failed')), 'image/png');
+            });
+            const dlUrl = URL.createObjectURL(pngBlob);
             const a = document.createElement('a');
-            a.href = url;
-            a.download = 'kp-aura-decor-room-preview.png';
+            a.href = dlUrl;
+            a.download = 'kp-aura-decor-room.png';
+            document.body.appendChild(a);
             a.click();
+            a.remove();
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+            if (isIOS) window.open(dlUrl, '_blank');
+            setTimeout(() => URL.revokeObjectURL(dlUrl), 10000);
             if (typeof showToast === 'function') showToast('📥 បានរក្សាទុករូបភាពរួចរាល់!');
         } catch (_) {
             if (typeof showToast === 'function') showToast('❌ មិនអាចទាញយករូបភាពបានទេ (CORS)');
-        } finally {
-            drawVirtualRoomCanvas(false);
         }
     };
 
@@ -24390,6 +24476,18 @@
         modal.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
         bindVirtualRoomCanvasDrag();
+        // Quietly preload fast small AI model in background when modal opens
+        if (window.location.protocol !== 'file:' && !aiBgRemovalModule) {
+            setTimeout(async () => {
+                try {
+                    const mod = await import('https://esm.sh/@imgly/background-removal@1.4.5');
+                    aiBgRemovalModule = mod;
+                    if (typeof mod.preload === 'function') {
+                        mod.preload({ model: 'small' }).catch(() => {});
+                    }
+                } catch (_) {}
+            }, 600);
+        }
         if (!vrState.bgImg) {
             if (vrState.samples.length) selectVirtualRoomSampleBg(vrState.samples[0].id);
             else selectVirtualRoomBuiltinBg('builtin-shelf');
