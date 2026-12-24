@@ -23660,11 +23660,14 @@
                     <button type="button" id="virtualRoomBgRemoveBtn" onclick="toggleVirtualRoomBgRemove()"
                             style="background: linear-gradient(145deg, #2d2415 0%, #1a150e 100%); border: 1px solid rgba(235, 198, 118, 0.55); color: #f5d896;"
                             class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition active:scale-95 shadow-sm">
-                        🤖 AI កាត់ផ្ទៃក្រោយ: បិទ
+                        ✨ កាត់ផ្ទៃក្រោយអូតូ: បិទ
                     </button>
-                    <span id="virtualRoomFileProtocolNotice" class="hidden text-[11px] font-bold text-amber-300">
-                        ⚠️ សូមបើកតាម https://kpauradecor.com ឬ Canvas Preview ដើម្បីប្រើ AI កាត់ផ្ទៃក្រោយ
-                    </span>
+                    <label id="virtualRoomCutoutWrap" class="hidden flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-zinc-900/90 border border-gold-500/30 text-[11px] font-bold text-zinc-200 whitespace-nowrap">
+                        <span>កម្រិតកាត់: <strong id="virtualRoomCutoutLabel" class="text-gold-300">78</strong></span>
+                        <input id="virtualRoomCutoutSlider" type="range" min="30" max="135" step="1" value="78"
+                               oninput="onVirtualRoomCutoutChange(this.value)"
+                               class="w-20 accent-amber-400 cursor-pointer" />
+                    </label>
                     <button type="button" onclick="removeSelectedVirtualRoomItem()"
                             class="px-2.5 py-1.5 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-500/40 text-rose-200 text-xs font-bold transition active:scale-95">
                         🗑️ លុបមុខនេះ
@@ -23725,7 +23728,14 @@
             const z = Math.round((item.scale || 0.55) * 100);
             if (zoomSlider) zoomSlider.value = String(z);
             if (zoomLbl) zoomLbl.textContent = z + '%';
-            if (aiBtn) aiBtn.textContent = '🤖 AI កាត់ផ្ទៃក្រោយ: ' + (item.aiCutoutOn ? 'បើក' : 'បិទ');
+            if (aiBtn) aiBtn.textContent = '✨ កាត់ផ្ទៃក្រោយអូតូ: ' + (item.aiCutoutOn ? 'បើក' : 'បិទ');
+            const cWrap = document.getElementById('virtualRoomCutoutWrap');
+            const cSlider = document.getElementById('virtualRoomCutoutSlider');
+            const cLbl = document.getElementById('virtualRoomCutoutLabel');
+            if (cWrap) cWrap.classList.toggle('hidden', !item.aiCutoutOn);
+            const tol = typeof item.cutoutTol === 'number' ? item.cutoutTol : 78;
+            if (cSlider) cSlider.value = String(tol);
+            if (cLbl) cLbl.textContent = String(tol);
             if (flipBtn) {
                 flipBtn.style.borderColor = item.flipped ? 'rgba(245, 216, 150, 0.95)' : 'rgba(235, 198, 118, 0.35)';
                 flipBtn.style.background = item.flipped ? 'rgba(212, 175, 55, 0.25)' : '';
@@ -23734,7 +23744,9 @@
         } else {
             if (zoomSlider) zoomSlider.value = '55';
             if (zoomLbl) zoomLbl.textContent = '55%';
-            if (aiBtn) aiBtn.textContent = '🤖 AI កាត់ផ្ទៃក្រោយ: បិទ';
+            if (aiBtn) aiBtn.textContent = '✨ កាត់ផ្ទៃក្រោយអូតូ: បិទ';
+            const cWrap = document.getElementById('virtualRoomCutoutWrap');
+            if (cWrap) cWrap.classList.add('hidden');
             if (flipBtn) {
                 flipBtn.style.borderColor = 'rgba(235, 198, 118, 0.35)';
                 flipBtn.style.background = '';
@@ -23911,7 +23923,7 @@
         return '';
     }
 
-    function processFloodFillBgRemoval(img) {
+    function processFloodFillBgRemoval(img, customTol) {
         const maxDim = 600;
         let w = img.naturalWidth || img.width || 400;
         let h = img.naturalHeight || img.height || 400;
@@ -23935,7 +23947,7 @@
             });
             if (cnt > 0) {
                 br /= cnt; bg /= cnt; bb /= cnt;
-                const tol = 88;
+                const tol = (typeof customTol === 'number' && !isNaN(customTol)) ? customTol : 78;
                 const featherEnd = tol + 22;
                 const q = new Int32Array(w * h);
                 let head = 0, tail = 0;
@@ -23948,9 +23960,9 @@
                     const p = idx * 4;
                     const dist = colorDist(p);
                     const nDiff = (typeof fromP === 'number') ? pairDist(p, fromP) : 0;
-                    if (dist < featherEnd || (typeof fromP === 'number' && nDiff < 28 && dist < tol * 1.65)) {
+                    if (dist < featherEnd || (typeof fromP === 'number' && nDiff <= 26 && dist < tol * 1.65)) {
                         visited[idx] = 1;
-                        if (dist < tol || (typeof fromP === 'number' && nDiff < 28 && dist < tol * 1.45)) {
+                        if (dist < tol || (typeof fromP === 'number' && nDiff <= 26 && dist < tol * 1.45)) {
                             d[p + 3] = 0;
                             q[tail++] = idx;
                         } else {
@@ -24015,53 +24027,32 @@
 
     async function applyAiBgRemovalForItem(item) {
         if (!item) return;
-        const btn = document.getElementById('virtualRoomBgRemoveBtn');
         const url = getProdImgUrl(item.product);
-        if (!url) return;
-        if (aiCutoutCache.has(url)) {
-            item.activeImg = aiCutoutCache.get(url);
-            item.aiCutoutOn = true;
-            syncControlsToSelected();
-            drawVirtualRoomCanvas(false);
-            return;
+        const tol = typeof item.cutoutTol === 'number' ? item.cutoutTol : 78;
+        if (!item.rawImg && url) {
+            try { item.rawImg = await loadCorsSafeProductImage(url); } catch (_) {}
         }
-        if (btn) btn.textContent = '⏳ AI កំពុងកាត់ផ្ទៃក្រោយ...';
-        try {
-            const safeImg = item.rawImg || await loadCorsSafeProductImage(url);
-            item.rawImg = safeImg;
-            const resizedBlob = await resizeBlobMax640(safeImg);
-            if (!resizedBlob) throw new Error('Resize failed');
-            if (!aiBgRemovalModule) {
-                aiBgRemovalModule = await import('https://esm.sh/@imgly/background-removal@1.4.5');
-            }
-            const removeBgFn = aiBgRemovalModule.removeBackground || (aiBgRemovalModule.default && aiBgRemovalModule.default.removeBackground) || aiBgRemovalModule.default;
-            if (typeof removeBgFn !== 'function') throw new Error('removeBackground unavailable');
-            let outBlob;
-            try {
-                outBlob = await removeBgFn(resizedBlob, { model: 'small', device: 'gpu', output: { format: 'image/png', quality: 0.9 } });
-            } catch (_) {
-                outBlob = await removeBgFn(resizedBlob, { model: 'small', output: { format: 'image/png', quality: 0.9 } });
-            }
-            const outUrl = URL.createObjectURL(outBlob);
-            const transparentImg = await new Promise((resolve, reject) => {
-                const img = new Image();
-                img.onload = () => resolve(img);
-                img.onerror = reject;
-                img.src = outUrl;
-            });
-            aiCutoutCache.set(url, transparentImg);
-            item.activeImg = transparentImg;
+        if (item.rawImg) {
+            item.activeImg = processFloodFillBgRemoval(item.rawImg, tol);
             item.aiCutoutOn = true;
-        } catch (_) {
-            if (item.rawImg) {
-                item.activeImg = processFloodFillBgRemoval(item.rawImg);
-                item.aiCutoutOn = true;
-            }
-        } finally {
-            syncControlsToSelected();
-            drawVirtualRoomCanvas(false);
+            item.cutoutTol = tol;
         }
+        syncControlsToSelected();
+        drawVirtualRoomCanvas(false);
     }
+
+    window.onVirtualRoomCutoutChange = function(val) {
+        const tol = Math.max(30, Math.min(135, parseInt(val || '78', 10) || 78));
+        const lbl = document.getElementById('virtualRoomCutoutLabel');
+        if (lbl) lbl.textContent = String(tol);
+        const item = vrState.placedItems.find(i => i.uid === vrState.selectedUid) || getSelectedItem();
+        if (!item) return;
+        item.cutoutTol = tol;
+        if (item.aiCutoutOn && item.rawImg) {
+            item.activeImg = processFloodFillBgRemoval(item.rawImg, tol);
+            drawVirtualRoomCanvas(false);
+        }
+    };
 
     function getItemDrawRect(item, cw, ch) {
         const pSource = (item.aiCutoutOn && item.activeImg) ? item.activeImg : item.rawImg;
@@ -24476,18 +24467,7 @@
         modal.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
         bindVirtualRoomCanvasDrag();
-        // Quietly preload fast small AI model in background when modal opens
-        if (window.location.protocol !== 'file:' && !aiBgRemovalModule) {
-            setTimeout(async () => {
-                try {
-                    const mod = await import('https://esm.sh/@imgly/background-removal@1.4.5');
-                    aiBgRemovalModule = mod;
-                    if (typeof mod.preload === 'function') {
-                        mod.preload({ model: 'small' }).catch(() => {});
-                    }
-                } catch (_) {}
-            }, 600);
-        }
+
         if (!vrState.bgImg) {
             if (vrState.samples.length) selectVirtualRoomSampleBg(vrState.samples[0].id);
             else selectVirtualRoomBuiltinBg('builtin-shelf');
