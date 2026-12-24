@@ -24141,24 +24141,34 @@
         const btn = document.getElementById('virtualRoomBgRemoveBtn');
         const url = getProdImgUrl(item.product);
         const cacheKey = url || item.uid;
-        if (aiCutoutCache.has(cacheKey)) {
-            item.activeImg = aiCutoutCache.get(cacheKey);
-            item.aiCutoutOn = true;
-            syncControlsToSelected();
-            drawVirtualRoomCanvas(false);
-            return;
-        }
         const savedCutoutUrl = String((item.product && item.product.cutout_image_url) || '').trim();
         if (/^https?:\/\//i.test(savedCutoutUrl)) {
+            if (aiCutoutCache.has(savedCutoutUrl)) {
+                item.activeImg = aiCutoutCache.get(savedCutoutUrl);
+                item.aiCutoutOn = true;
+                syncControlsToSelected();
+                drawVirtualRoomCanvas(false);
+                return;
+            }
             try {
                 const cachedRemoteImg = await loadCorsSafeProductImage(savedCutoutUrl);
+                aiCutoutCache.set(savedCutoutUrl, cachedRemoteImg);
                 aiCutoutCache.set(cacheKey, cachedRemoteImg);
                 item.activeImg = cachedRemoteImg;
                 item.aiCutoutOn = true;
                 syncControlsToSelected();
                 drawVirtualRoomCanvas(false);
                 return;
-            } catch (_) {}
+            } catch (e) {
+                console.warn('VirtualRoom cutout load failed:', e);
+            }
+        }
+        if (aiCutoutCache.has(cacheKey)) {
+            item.activeImg = aiCutoutCache.get(cacheKey);
+            item.aiCutoutOn = true;
+            syncControlsToSelected();
+            drawVirtualRoomCanvas(false);
+            return;
         }
         if (btn) btn.textContent = '⏳ AI កំពុងដំណើរការ 0%...';
         try {
@@ -24221,16 +24231,23 @@
             if (item.product && item.product.id && !String(item.product.id).startsWith('custom-') && typeof uploadImageToSupabase === 'function') {
                 (async () => {
                     try {
-                        const file = new File([outBlob], 'cutout-' + item.product.id + '.png', { type: 'image/png' });
+                        const file = new File([outBlob], 'cutout_' + item.product.id + '.png', { type: 'image/png' });
                         const r2Url = await uploadImageToSupabase(file, 'banners');
-                        if (r2Url && /^https?:\/\//i.test(r2Url)) {
-                            item.product.cutout_image_url = r2Url;
-                            const client = (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : (window.supabaseClient || null);
-                            if (client && typeof client.from === 'function') {
-                                await client.rpc('save_product_cutout_url', { p_product_id: String(item.product.id), p_cutout_url: r2Url });
-                            }
+                        if (!r2Url || !/^https?:\/\//i.test(r2Url)) {
+                            console.warn('VirtualRoom cutout R2 upload failed for product', item.product.id);
+                            return;
                         }
-                    } catch (_) {}
+                        item.product.cutout_image_url = r2Url;
+                        aiCutoutCache.set(r2Url, transparentImg);
+                        const client = (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : (window.supabaseClient || null);
+                        if (client && typeof client.rpc === 'function') {
+                            const { error: rpcErr } = await client.rpc('save_product_cutout_url', { p_product_id: String(item.product.id), p_cutout_url: r2Url });
+                            if (rpcErr) console.warn('save_product_cutout_url RPC error:', rpcErr);
+                            else console.info('VirtualRoom cutout synced to Supabase for product', item.product.id);
+                        }
+                    } catch (syncErr) {
+                        console.warn('VirtualRoom cutout sync error:', syncErr);
+                    }
                 })();
             }
         } catch (_) {
@@ -24884,6 +24901,30 @@
         modal.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
         bindVirtualRoomCanvasDrag();
+        // Fetch fresh id, cutout_image_url directly from Supabase so all devices stay in sync
+        (async () => {
+            try {
+                const client = (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : (window.supabaseClient || null);
+                if (!client || typeof client.from !== 'function') return;
+                const { data, error } = await client.from('products').select('id, cutout_image_url').not('cutout_image_url', 'is', null);
+                if (error || !Array.isArray(data)) return;
+                const map = new Map(data.filter(r => r && r.id && r.cutout_image_url).map(r => [String(r.id), String(r.cutout_image_url).trim()]));
+                const allLists = [];
+                if (typeof state !== 'undefined' && state && Array.isArray(state.products)) allLists.push(state.products);
+                if (window.state && Array.isArray(window.state.products)) allLists.push(window.state.products);
+                if (Array.isArray(vrCachedFallbackProducts)) allLists.push(vrCachedFallbackProducts);
+                allLists.forEach(list => list.forEach(p => {
+                    if (p && map.has(String(p.id))) p.cutout_image_url = map.get(String(p.id));
+                }));
+                vrState.placedItems.forEach(it => {
+                    if (it && it.product && map.has(String(it.product.id))) {
+                        it.product.cutout_image_url = map.get(String(it.product.id));
+                    }
+                });
+            } catch (err) {
+                console.warn('VirtualRoom cutout_image_url refresh error:', err);
+            }
+        })();
 
         if (!vrState.bgImg) {
             if (vrState.samples.length) selectVirtualRoomSampleBg(vrState.samples[0].id);
