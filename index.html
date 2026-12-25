@@ -24134,7 +24134,7 @@
             if (client && typeof client.from === 'function') {
                 const { data } = await client
                     .from('products')
-                    .select('id, name, price, image_url, cutout_image_url, category')
+                    .select('id, sku, name, price, image_url, images, cutout_image_url, category')
                     .neq('category', '__settings__');
                 if (Array.isArray(data) && data.length) {
                     vrCachedFallbackProducts = data.filter(p => p && String(p.id) !== 'aura-store-config');
@@ -24929,6 +24929,7 @@
         if (!s) return;
         vrState.activeBgType = 'sample';
         vrState.activeBgId = s.id;
+        vrState.activeBgUrl = s.url;
         renderVirtualRoomBgChips();
         const img = new Image();
         img.crossOrigin = 'anonymous';
@@ -25387,73 +25388,156 @@ async function runVirtualRoomAiStylist() {
         btn.innerHTML = '⏳ AI កំពុងវិភាគបន្ទប់/ទូ...';
     }
     try {
-        let src = null;
-        if (typeof vrState !== 'undefined' && vrState && vrState.bgImg) {
-            src = vrState.bgImg;
-        } else if (typeof createBuiltinRoomCanvas === 'function') {
-            const bgId = (typeof vrState !== 'undefined' && vrState && vrState.activeBgId) ? vrState.activeBgId : 'builtin-shelf';
-            src = createBuiltinRoomCanvas(bgId);
+        let storeProds = [];
+        if (typeof ensureStoreProductsForVR === 'function') {
+            storeProds = await ensureStoreProductsForVR();
         }
-        if (!src) throw new Error('No background image available');
+        if ((!Array.isArray(storeProds) || !storeProds.length) && typeof getStoreProductsForVR === 'function') {
+            storeProds = getStoreProductsForVR();
+        }
+        if ((!Array.isArray(storeProds) || !storeProds.length) && typeof state !== 'undefined' && state && Array.isArray(state.products)) {
+            storeProds = state.products;
+        }
+        if (!Array.isArray(storeProds)) storeProds = [];
 
-        const sw = src.naturalWidth || src.width || 900;
-        const sh = src.naturalHeight || src.height || 600;
-        const scale = Math.min(1, 640 / Math.max(1, sw));
-        const off = document.createElement('canvas');
-        off.width = Math.max(1, Math.round(sw * scale));
-        off.height = Math.max(1, Math.round(sh * scale));
-        const ctx = off.getContext('2d');
-        ctx.drawImage(src, 0, 0, off.width, off.height);
-        const dataUrl = off.toDataURL('image/jpeg', 0.8);
-        const imageBase64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
-
-        const products = (typeof getStoreProductsForVR === 'function') ? getStoreProductsForVR() : [];
-        const catalog = products.map(p => ({
-            id: p.id,
-            name: p.name || p.title || '',
-            category: p.category || '',
-            price: p.price != null ? p.price : ''
+        const catalog = storeProds.map(p => ({
+            id: String(p.id),
+            name: String(p.name || ''),
+            category: String(p.category || ''),
+            price: Number(p.price || 0)
         }));
+        if (catalog.length === 0) {
+            if (typeof showToast === 'function') {
+                showToast('មិនមានទំនិញក្នុងហាងសម្រាប់វិភាគទេ');
+            }
+            return;
+        }
+
+        let resolvedUrl = '';
+        if (typeof vrState !== 'undefined' && vrState) {
+            if (vrState.activeBgUrl && typeof vrState.activeBgUrl === 'string') {
+                resolvedUrl = vrState.activeBgUrl;
+            } else if (vrState.bgImg && typeof vrState.bgImg.src === 'string' && vrState.bgImg.src) {
+                resolvedUrl = vrState.bgImg.src;
+            } else if (vrState.activeBgType === 'sample' && Array.isArray(vrState.samples)) {
+                const matchedSample = vrState.samples.find(s => String(s.id) === String(vrState.activeBgId));
+                if (matchedSample && matchedSample.url) resolvedUrl = matchedSample.url;
+            }
+        }
+
+        let payload = null;
+        if (resolvedUrl && resolvedUrl.startsWith('http')) {
+            payload = { imageUrl: resolvedUrl, catalog };
+        } else {
+            let src = null;
+            if (typeof vrState !== 'undefined' && vrState && vrState.bgImg) {
+                src = vrState.bgImg;
+            } else if (typeof createBuiltinRoomCanvas === 'function') {
+                const bgId = (typeof vrState !== 'undefined' && vrState && vrState.activeBgId) ? vrState.activeBgId : 'builtin-shelf';
+                src = createBuiltinRoomCanvas(bgId || 'builtin-shelf');
+            }
+            if (!src) {
+                const mainCanvas = document.getElementById('virtualRoomCanvas');
+                if (mainCanvas) src = mainCanvas;
+            }
+            if (!src) throw new Error('No background image available');
+
+            const sw = src.naturalWidth || src.width || 900;
+            const sh = src.naturalHeight || src.height || 600;
+            const scale = Math.min(1, 640 / Math.max(1, sw));
+            const off = document.createElement('canvas');
+            off.width = Math.max(1, Math.round(sw * scale));
+            off.height = Math.max(1, Math.round(sh * scale));
+            const ctx = off.getContext('2d');
+            ctx.drawImage(src, 0, 0, off.width, off.height);
+            const dataUrl = off.toDataURL('image/jpeg', 0.8);
+            const imageBase64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+            payload = { imageBase64, mimeType: 'image/jpeg', catalog };
+        }
 
         const res = await fetch('https://kpauradecor.com/api/room-stylist', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ imageBase64, mimeType: 'image/jpeg', catalog })
+            body: JSON.stringify(payload)
         });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
+        let data = null;
+        try {
+            data = await res.json();
+        } catch (parseErr) {
+            data = null;
+        }
+        if (!res.ok || (data && data.error)) {
+            const serverMsg = (data && data.error) ? String(data.error) : ('HTTP ' + res.status);
+            throw new Error(serverMsg);
+        }
 
         const summary = data && (data.styleSummary || data.summary || '');
-        const recs = Array.isArray(data && (data.recommendations || data.items || data.products))
-            ? (data.recommendations || data.items || data.products).slice(0, 3)
+        const rawRecs = Array.isArray(data && (data.recommendations || data.items || data.products))
+            ? (data.recommendations || data.items || data.products)
             : [];
+
+        const usedIds = new Set();
+        const finalRecs = [];
+        for (let i = 0; i < rawRecs.length && finalRecs.length < 3; i++) {
+            const rec = rawRecs[i] || {};
+            let matchedProd = storeProds.find(p => String(p.id) === String(rec.id) && !usedIds.has(String(p.id)));
+            if (!matchedProd) {
+                matchedProd = storeProds.find(p => !usedIds.has(String(p.id)));
+            }
+            if (matchedProd) {
+                usedIds.add(String(matchedProd.id));
+                finalRecs.push({
+                    matchedProd,
+                    reason: rec.reason || rec.description || ''
+                });
+            }
+        }
+        while (finalRecs.length < 3) {
+            const nextProd = storeProds.find(p => !usedIds.has(String(p.id)));
+            if (!nextProd) break;
+            usedIds.add(String(nextProd.id));
+            finalRecs.push({ matchedProd: nextProd, reason: '' });
+        }
 
         if (summaryEl) summaryEl.textContent = summary || 'AI បានវិភាគបន្ទប់/ទូរួចរាល់ ហើយបានណែនាំទំនិញខាងក្រោម៖';
         if (recsEl) {
-            recsEl.innerHTML = recs.map(rec => {
-                const prod = products.find(p => String(p.id) === String(rec.id)) || rec;
-                const imgUrl = (typeof getProdImgUrl === 'function') ? getProdImgUrl(prod) : (prod.image_url || prod.image || '');
-                const name = rec.name || prod.name || prod.title || '';
-                const priceVal = (rec.price != null && rec.price !== '') ? rec.price : (prod.price != null ? prod.price : '');
-                const reason = rec.reason || rec.description || '';
-                const safeId = String(rec.id != null ? rec.id : prod.id || '').replace(/'/g, '');
+            const cartPlusSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fde08d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="10" y1="11" x2="14" y2="11"/></svg>';
+            recsEl.innerHTML = finalRecs.map(({ matchedProd, reason }) => {
+                const thumbUrl = matchedProd.image_url || (Array.isArray(matchedProd.images) && matchedProd.images[0]) || (typeof matchedProd.images === 'string' && matchedProd.images.startsWith('http') ? matchedProd.images : '') || matchedProd.cutout_image_url || matchedProd.image || '';
+                const name = String(matchedProd.name || '');
+                const priceStr = Number(matchedProd.price || 0).toFixed(2);
+                const skuVal = String(matchedProd.sku || matchedProd.code || matchedProd.id || '');
+                const safeId = String(matchedProd.id).replace(/'/g, '');
                 return `
-                    <button type="button" onclick="if(typeof selectVirtualRoomProduct==='function')selectVirtualRoomProduct('${safeId}');"
-                            class="w-full text-left p-2 rounded-xl bg-zinc-950/75 hover:bg-zinc-900 border border-gold-500/30 hover:border-gold-400/70 flex items-start gap-2.5 transition active:scale-95">
-                        ${imgUrl ? `<img src="${imgUrl}" alt="" class="w-12 h-12 rounded-lg object-cover border border-gold-500/25 shrink-0" />` : `<div class="w-12 h-12 rounded-lg bg-zinc-800 border border-gold-500/25 shrink-0"></div>`}
-                        <div class="min-w-0 flex-1 space-y-0.5">
+                    <div role="button" tabindex="0"
+                         onclick="if(typeof selectVirtualRoomProduct==='function')selectVirtualRoomProduct('${safeId}');"
+                         class="relative w-full text-left p-2.5 rounded-xl bg-zinc-950/75 hover:bg-zinc-900 border border-gold-500/30 hover:border-gold-400/70 flex items-start gap-2.5 cursor-pointer transition active:scale-[0.98]">
+                        <img src="${thumbUrl}" alt="${name.replace(/"/g, '&quot;')}" style="width: 56px; height: 56px; object-fit: cover; border-radius: 10px; flex-shrink: 0; border: 1px solid rgba(212, 175, 55, 0.35);">
+                        <div class="min-w-0 flex-1 pr-9 space-y-0.5">
                             <div class="text-[11px] font-extrabold text-gold-200 truncate">${name}</div>
-                            ${priceVal !== '' ? `<div class="text-[10px] font-bold text-amber-400">$${priceVal}</div>` : ''}
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[10px] font-bold text-amber-400">$${priceStr}</span>
+                                ${skuVal ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-zinc-900 border border-gold-500/20 text-zinc-400">SKU: ${skuVal}</span>` : ''}
+                            </div>
                             ${reason ? `<div class="text-[10px] text-zinc-300 leading-snug line-clamp-2">${reason}</div>` : ''}
                         </div>
-                    </button>
+                        <button type="button"
+                                title="ដាក់ចូលកន្ត្រក"
+                                aria-label="ដាក់ចូលកន្ត្រក"
+                                onclick="event.stopPropagation(); if(typeof addToCart==='function'){addToCart('${safeId}');} if(typeof showToast==='function'){showToast('បានបញ្ចូលទំនិញទៅកន្ត្រករួចរាល់!');}"
+                                style="width: 34px; height: 34px; background: rgba(212, 175, 55, 0.16); border: 1px solid rgba(245, 216, 150, 0.45); border-radius: 10px;"
+                                class="absolute bottom-2 right-2 flex items-center justify-center shrink-0 hover:brightness-125 transition active:scale-90">
+                            ${cartPlusSvg}
+                        </button>
+                    </div>
                 `;
             }).join('');
         }
         if (box) box.classList.remove('hidden');
     } catch (err) {
         console.warn('AI Room Stylist error:', err);
-        if (summaryEl) summaryEl.textContent = 'សូមអភ័យទោស មិនអាចវិភាគបន្ទប់/ទូបានទេនៅពេលនេះ។ សូមព្យាយាមម្តងទៀត។';
+        const detail = err && err.message ? (' (' + err.message + ')') : '';
+        if (summaryEl) summaryEl.textContent = 'សូមអភ័យទោស មិនអាចវិភាគបន្ទប់/ទូបានទេនៅពេលនេះ។' + detail;
         if (recsEl) recsEl.innerHTML = '';
         if (box) box.classList.remove('hidden');
     } finally {
