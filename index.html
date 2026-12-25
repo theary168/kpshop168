@@ -1718,6 +1718,17 @@
                 </button>
             </div>
 
+            <!-- Me Mini Promo Banner -->
+            <div id="meMiniPromoBanner"
+                 onclick="handleMeMiniPromoBannerClick()"
+                 style="display: none; width: 100%; height: 84px; border-radius: 16px; overflow: hidden; border: none !important; box-shadow: none !important; background: transparent !important; position: relative; cursor: pointer; pointer-events: auto;"
+                 class="transition active:scale-[0.99]">
+                <img id="meMiniPromoBannerImg" src="" alt="Promo Banner" style="object-fit: cover; width: 100%; height: 100%; display: block; pointer-events: none;" />
+                <div style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; width: 28px; height: 28px; border-radius: 9999px; background: rgba(15, 14, 12, 0.65); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </div>
+            </div>
+
 
 
             <div class="rounded-3xl bg-charcoal border border-gold-500/20 p-4 sm:p-5 space-y-3">
@@ -2128,6 +2139,56 @@
                             </button>
                         </div>
                         <p id="adminVipCardBgStatus" class="text-[11px] text-zinc-400">រូបភាពនឹងត្រូវបង្ហោះទៅ Cloudflare R2 និងរក្សាទុកក្នុងការកំណត់ហាងដោយស្វ័យប្រវត្តិ។</p>
+                    </div>
+                </div>
+                <!-- Me Mini Promo Banner Manager -->
+                <div class="admin-acc-card">
+                    <button type="button" onclick="toggleAdminAccordion(this); populateAdminMeBannerProducts();" class="admin-acc-header">
+                        <span>📢 បដាផ្សព្វផ្សាយក្នុងគណនី (Me Mini Banner)</span>
+                        <i class="fa-solid fa-chevron-down admin-acc-chevron"></i>
+                    </button>
+                    <div class="admin-acc-body space-y-3">
+                        <label class="flex items-center gap-2 text-xs font-bold text-gold-200 cursor-pointer select-none">
+                            <input id="adminMeBannerEnabled" type="checkbox" class="w-4 h-4 accent-amber-400 rounded cursor-pointer" />
+                            <span>បង្ហាញបដាក្នុងគណនី Me</span>
+                        </label>
+                        <div class="space-y-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <label class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-gold-500/40 text-gold-300 text-xs font-extrabold cursor-pointer flex items-center gap-1.5 transition">
+                                    <span>📤 បង្ហោះរូបបដា (R2)</span>
+                                    <input id="adminMeBannerFileInput" type="file" accept="image/*" class="hidden" onchange="uploadAdminMeBannerToR2(event)" />
+                                </label>
+                                <span id="adminMeBannerUploadStatus" class="text-[11px] text-zinc-400"></span>
+                            </div>
+                            <input id="adminMeBannerUrlInput" type="url" placeholder="URL រូបភាពបដា (Cloudflare R2)"
+                                   oninput="updateAdminMeBannerPreview()"
+                                   class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-gold-400 text-xs text-zinc-100 outline-none" />
+                            <div class="w-full rounded-xl overflow-hidden border border-gold-500/30 bg-zinc-950 flex items-center justify-center" style="height: 70px;">
+                                <img id="adminMeBannerPreviewImg" src="" alt="Preview" style="display: none; width: 100%; height: 100%; object-fit: cover;" />
+                                <span id="adminMeBannerPreviewEmpty" class="text-[11px] text-zinc-500">មិនទាន់មានរូបភាពបដា</span>
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="block text-[11px] font-bold text-zinc-300">ពេលភ្ញៀវចុចលើបដា:</label>
+                            <select id="adminMeBannerActionSelect" onchange="onAdminMeBannerActionChange()"
+                                    class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-gold-400 text-xs text-zinc-100 outline-none">
+                                <option value="scroll_products">ទៅមើលទំនិញទាំងអស់</option>
+                                <option value="open_virtual_room">បើកសាកតាំងមើល (Virtual Room)</option>
+                                <option value="open_lucky_spin">បើកកង់បង្វិល VIP</option>
+                                <option value="open_product">បើកទំនិញជាក់លាក់</option>
+                            </select>
+                            <select id="adminMeBannerProductSelect"
+                                    class="hidden w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-gold-400 text-xs text-zinc-100 outline-none">
+                                <option value="">-- ជ្រើសរើសទំនិញ --</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="adminMeBannerSaveBtn" onclick="saveAdminMePromoBanner()"
+                                    class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian text-xs font-extrabold transition active:scale-95">
+                                💾 រក្សាទុកបដា Me
+                            </button>
+                            <span id="adminMeBannerSaveStatus" class="text-[11px] text-zinc-400"></span>
+                        </div>
                     </div>
                 </div>
                 <!-- Virtual Room Sample Backgrounds Manager -->
@@ -25547,6 +25608,199 @@ async function runVirtualRoomAiStylist() {
             btn.innerHTML = defaultLabel;
         }
     }
+}
+</script>
+
+<script>
+const ME_PROMO_BANNER_LS_KEY = 'kp_me_promo_banner';
+window._mePromoBannerCfg = { enabled: false, imageUrl: '', actionType: 'scroll_products', productId: '' };
+
+function applyMeMiniPromoBanner(cfg) {
+    const clean = {
+        enabled: !!(cfg && cfg.enabled),
+        imageUrl: String((cfg && cfg.imageUrl) || '').trim(),
+        actionType: String((cfg && cfg.actionType) || 'scroll_products'),
+        productId: String((cfg && cfg.productId) || '')
+    };
+    window._mePromoBannerCfg = clean;
+
+    const bannerEl = document.getElementById('meMiniPromoBanner');
+    const imgEl = document.getElementById('meMiniPromoBannerImg');
+    if (bannerEl && imgEl) {
+        if (clean.enabled && clean.imageUrl) {
+            imgEl.src = clean.imageUrl;
+            bannerEl.style.display = 'block';
+        } else {
+            bannerEl.style.display = 'none';
+        }
+    }
+
+    const chk = document.getElementById('adminMeBannerEnabled');
+    const urlInput = document.getElementById('adminMeBannerUrlInput');
+    const actSel = document.getElementById('adminMeBannerActionSelect');
+    const prodSel = document.getElementById('adminMeBannerProductSelect');
+    if (chk) chk.checked = clean.enabled;
+    if (urlInput && document.activeElement !== urlInput) urlInput.value = clean.imageUrl;
+    if (actSel) actSel.value = clean.actionType;
+    if (prodSel && clean.productId) prodSel.value = clean.productId;
+    if (typeof onAdminMeBannerActionChange === 'function') onAdminMeBannerActionChange();
+    if (typeof updateAdminMeBannerPreview === 'function') updateAdminMeBannerPreview();
+}
+
+function updateAdminMeBannerPreview() {
+    const urlInput = document.getElementById('adminMeBannerUrlInput');
+    const prevImg = document.getElementById('adminMeBannerPreviewImg');
+    const prevEmpty = document.getElementById('adminMeBannerPreviewEmpty');
+    const url = urlInput ? urlInput.value.trim() : '';
+    if (prevImg && prevEmpty) {
+        if (url) {
+            prevImg.src = url;
+            prevImg.style.display = 'block';
+            prevEmpty.style.display = 'none';
+        } else {
+            prevImg.src = '';
+            prevImg.style.display = 'none';
+            prevEmpty.style.display = 'block';
+        }
+    }
+}
+
+function onAdminMeBannerActionChange() {
+    const actSel = document.getElementById('adminMeBannerActionSelect');
+    const prodSel = document.getElementById('adminMeBannerProductSelect');
+    if (!actSel || !prodSel) return;
+    if (actSel.value === 'open_product') {
+        prodSel.classList.remove('hidden');
+        populateAdminMeBannerProducts();
+    } else {
+        prodSel.classList.add('hidden');
+    }
+}
+
+function populateAdminMeBannerProducts() {
+    const prodSel = document.getElementById('adminMeBannerProductSelect');
+    if (!prodSel) return;
+    const current = (window._mePromoBannerCfg && window._mePromoBannerCfg.productId) || prodSel.value || '';
+    let list = [];
+    if (typeof state !== 'undefined' && state && Array.isArray(state.products)) {
+        list = state.products.filter(p => p && String(p.id) !== 'aura-store-config' && p.category !== '__settings__');
+    }
+    prodSel.innerHTML = '<option value="">-- ជ្រើសរើសទំនិញ --</option>' + list.map(p => {
+        const pid = String(p.id).replace(/"/g, '&quot;');
+        const pname = String(p.name || p.id).replace(/</g, '&lt;');
+        const selected = String(p.id) === String(current) ? ' selected' : '';
+        return '<option value="' + pid + '"' + selected + '>' + pname + '</option>';
+    }).join('');
+}
+
+async function uploadAdminMeBannerToR2(event) {
+    const file = event && event.target && event.target.files ? event.target.files[0] : null;
+    if (!file) return;
+    const statusEl = document.getElementById('adminMeBannerUploadStatus');
+    const urlInput = document.getElementById('adminMeBannerUrlInput');
+    if (statusEl) statusEl.textContent = 'កំពុងបង្ហោះទៅ Cloudflare R2...';
+    try {
+        if (typeof uploadImageToSupabase !== 'function') {
+            throw new Error('R2 upload helper unavailable');
+        }
+        const uploadedUrl = await uploadImageToSupabase(file, 'banners');
+        if (!uploadedUrl) throw new Error('Upload failed');
+        if (urlInput) urlInput.value = uploadedUrl;
+        updateAdminMeBannerPreview();
+        if (statusEl) statusEl.textContent = '✓ បង្ហោះរួចរាល់!';
+    } catch (err) {
+        console.warn('Me banner R2 upload error:', err);
+        if (statusEl) statusEl.textContent = 'បង្ហោះមិនបានជោគជ័យ';
+    } finally {
+        if (event && event.target) event.target.value = '';
+    }
+}
+
+async function saveAdminMePromoBanner() {
+    const btn = document.getElementById('adminMeBannerSaveBtn');
+    const statusEl = document.getElementById('adminMeBannerSaveStatus');
+    const cfg = {
+        enabled: !!(document.getElementById('adminMeBannerEnabled') && document.getElementById('adminMeBannerEnabled').checked),
+        imageUrl: (document.getElementById('adminMeBannerUrlInput') ? document.getElementById('adminMeBannerUrlInput').value.trim() : ''),
+        actionType: (document.getElementById('adminMeBannerActionSelect') ? document.getElementById('adminMeBannerActionSelect').value : 'scroll_products'),
+        productId: (document.getElementById('adminMeBannerProductSelect') ? document.getElementById('adminMeBannerProductSelect').value : '')
+    };
+    if (btn) btn.disabled = true;
+    if (statusEl) statusEl.textContent = 'កំពុងរក្សាទុក...';
+    try {
+        localStorage.setItem(ME_PROMO_BANNER_LS_KEY, JSON.stringify(cfg));
+    } catch (_) {}
+    applyMeMiniPromoBanner(cfg);
+
+    try {
+        const client = (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : (window.supabaseClient || null);
+        const rowId = (typeof STORE_CONFIG_ROW_ID !== 'undefined') ? STORE_CONFIG_ROW_ID : 'aura-store-config';
+        if (client && typeof client.from === 'function') {
+            const { error } = await client
+                .from('products')
+                .update({ me_promo_banner: cfg })
+                .eq('id', rowId);
+            if (error) throw error;
+        }
+        if (statusEl) statusEl.textContent = '✓ រក្សាទុករួចរាល់!';
+        if (typeof showToast === 'function') showToast('បានរក្សាទុកបដា Me រួចរាល់!');
+    } catch (err) {
+        console.warn('Save me_promo_banner error:', err);
+        if (statusEl) statusEl.textContent = 'រក្សាទុកក្នុង Local រួចរាល់ (DB: ' + (err && err.message ? err.message : 'error') + ')';
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+function handleMeMiniPromoBannerClick() {
+    const cfg = window._mePromoBannerCfg || {};
+    if (cfg.actionType === 'open_product' && cfg.productId) {
+        const pid = String(cfg.productId);
+        if (typeof openProductDetail === 'function') openProductDetail(pid);
+        else if (typeof openProductModal === 'function') openProductModal(pid);
+        else if (typeof openProductPage === 'function') openProductPage(pid);
+    } else if (cfg.actionType === 'open_virtual_room') {
+        if (typeof openVirtualRoomPreview === 'function') openVirtualRoomPreview();
+        else if (typeof window.openVirtualRoomStudio === 'function') window.openVirtualRoomStudio();
+    } else if (cfg.actionType === 'open_lucky_spin') {
+        if (typeof openLuckySpinModal === 'function') openLuckySpinModal();
+        else if (typeof openVipSpinModal === 'function') openVipSpinModal();
+    } else {
+        if (typeof switchTab === 'function') switchTab('home');
+        else if (typeof switchView === 'function') switchView('home');
+        setTimeout(() => {
+            const el = document.getElementById('productsGrid') || document.getElementById('productGrid') || document.getElementById('productsSection');
+            if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth' });
+        }, 60);
+    }
+}
+
+async function initMeMiniPromoBanner() {
+    try {
+        const cached = localStorage.getItem(ME_PROMO_BANNER_LS_KEY);
+        if (cached) applyMeMiniPromoBanner(JSON.parse(cached));
+    } catch (_) {}
+    try {
+        const client = (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : (window.supabaseClient || null);
+        const rowId = (typeof STORE_CONFIG_ROW_ID !== 'undefined') ? STORE_CONFIG_ROW_ID : 'aura-store-config';
+        if (client && typeof client.from === 'function') {
+            const { data } = await client
+                .from('products')
+                .select('me_promo_banner')
+                .eq('id', rowId)
+                .maybeSingle();
+            if (data && data.me_promo_banner) {
+                applyMeMiniPromoBanner(data.me_promo_banner);
+                try { localStorage.setItem(ME_PROMO_BANNER_LS_KEY, JSON.stringify(data.me_promo_banner)); } catch (_) {}
+            }
+        }
+    } catch (_) {}
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initMeMiniPromoBanner);
+} else {
+    initMeMiniPromoBanner();
 }
 </script>
 </body>
