@@ -962,6 +962,27 @@
       src="https://www.facebook.com/tr?id=1375512851230263&ev=PageView&noscript=1"
     /></noscript>
     <!-- End Meta Pixel Code -->
+
+<style>
+@keyframes mePromoShimmerSweep {
+    0% { transform: translateX(-120%); }
+    55%, 100% { transform: translateX(120%); }
+}
+@keyframes mePromoChevronNudge {
+    0%, 100% { transform: translateY(-50%) translateX(0); }
+    50% { transform: translateY(-50%) translateX(3px); }
+}
+#meMiniPromoBanner .me-promo-shimmer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 25%, rgba(245, 216, 150, 0.24) 50%, transparent 75%);
+    animation: mePromoShimmerSweep 4.5s ease-in-out infinite;
+}
+#meMiniPromoBanner .me-promo-chevron-badge {
+    animation: mePromoChevronNudge 2.2s ease-in-out infinite;
+}
+</style>
 </head>
 <body class="min-h-screen bg-obsidian text-zinc-100 pb-24">
     <!-- Top Header -->
@@ -1723,8 +1744,11 @@
                  onclick="handleMeMiniPromoBannerClick()"
                  style="display: none; width: 100%; height: 84px; border-radius: 16px; overflow: hidden; border: none !important; box-shadow: none !important; background: transparent !important; position: relative; cursor: pointer; pointer-events: auto;"
                  class="transition active:scale-[0.99]">
-                <img id="meMiniPromoBannerImg" src="" alt="Promo Banner" style="object-fit: cover; width: 100%; height: 100%; display: block; pointer-events: none;" />
-                <div style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; width: 28px; height: 28px; border-radius: 9999px; background: rgba(15, 14, 12, 0.65); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center;">
+                <div id="meMiniPromoBannerMedia" style="width: 100%; height: 100%; pointer-events: none;">
+                    <img id="meMiniPromoBannerImg" src="" alt="Promo Banner" style="object-fit: cover; width: 100%; height: 100%; display: block; pointer-events: none;" />
+                </div>
+                <div class="me-promo-shimmer" aria-hidden="true"></div>
+                <div class="me-promo-chevron-badge" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; width: 28px; height: 28px; border-radius: 9999px; background: rgba(15, 14, 12, 0.65); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center;">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
                 </div>
             </div>
@@ -2156,7 +2180,7 @@
                             <div class="flex flex-wrap items-center gap-2">
                                 <label class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-gold-500/40 text-gold-300 text-xs font-extrabold cursor-pointer flex items-center gap-1.5 transition">
                                     <span>📤 បង្ហោះរូបបដា (R2)</span>
-                                    <input id="adminMeBannerFileInput" type="file" accept="image/*" class="hidden" onchange="uploadAdminMeBannerToR2(event)" />
+                                    <input id="adminMeBannerFileInput" type="file" accept="image/*,video/mp4,video/webm" class="hidden" onchange="uploadAdminMeBannerToR2(event)" />
                                 </label>
                                 <span id="adminMeBannerUploadStatus" class="text-[11px] text-zinc-400"></span>
                             </div>
@@ -25625,10 +25649,16 @@ function applyMeMiniPromoBanner(cfg) {
     window._mePromoBannerCfg = clean;
 
     const bannerEl = document.getElementById('meMiniPromoBanner');
-    const imgEl = document.getElementById('meMiniPromoBannerImg');
-    if (bannerEl && imgEl) {
+    const mediaEl = document.getElementById('meMiniPromoBannerMedia');
+    if (bannerEl && mediaEl) {
         if (clean.enabled && clean.imageUrl) {
-            imgEl.src = clean.imageUrl;
+            const urlLower = clean.imageUrl.split('?')[0].toLowerCase();
+            const isVideo = urlLower.endsWith('.mp4') || urlLower.endsWith('.webm');
+            if (isVideo) {
+                mediaEl.innerHTML = '<video src="' + clean.imageUrl.replace(/"/g, '&quot;') + '" autoplay loop muted playsinline style="width: 100%; height: 100%; object-fit: cover; pointer-events: none; display: block;"></video>';
+            } else {
+                mediaEl.innerHTML = '<img id="meMiniPromoBannerImg" src="' + clean.imageUrl.replace(/"/g, '&quot;') + '" alt="Promo Banner" style="object-fit: cover; width: 100%; height: 100%; display: block; pointer-events: none;" />';
+            }
             bannerEl.style.display = 'block';
         } else {
             bannerEl.style.display = 'none';
