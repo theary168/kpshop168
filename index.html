@@ -19586,6 +19586,19 @@
 })();
 </script>
 <style>
+  /* Smooth horizontal scrolling & mouse drag on Admin Panel tabs and Category tabs */
+  #view-admin .overflow-x-auto,
+  #homeCategoryChips,
+  #virtualRoomBgChips,
+  #virtualRoomProductStrip {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
+    cursor: grab;
+  }
+  #view-admin .overflow-x-auto:active {
+    cursor: grabbing;
+  }
   /* ការពារទូរស័ព្ទ iPhone / Android កុំឱ្យ Auto-Zoom ពេលចុចវាយអក្សរ */
   input, textarea, select {
     font-size: 16px !important;
@@ -23873,14 +23886,25 @@
         const rt = vrState.roomTransform || { x: 0, y: 0, zoom: 1 };
         const snap = item.lockSnap;
         if (!item.locked || !snap) {
-            return { x: item.x, y: item.y, scale: item.scale || 0.55 };
+            return { x: Number(item.x) || 0.5, y: Number(item.y) || 0.55, scale: Number(item.scale) || 0.55 };
         }
-        const rz = Math.max(0.01, snap.rz || 1);
-        const ratio = (rt.zoom || 1) / rz;
+        const rz = Math.max(0.01, Number(snap.rz) || 1);
+        const rx = Number(snap.rx) || 0;
+        const ry = Number(snap.ry) || 0;
+        const curZ = Math.max(0.01, Number(rt.zoom) || 1);
+        const curX = Number(rt.x) || 0;
+        const curY = Number(rt.y) || 0;
+        const ratio = curZ / rz;
+        const outX = curX + ((Number(snap.ix) || 0.5) - rx) * ratio;
+        const outY = curY + ((Number(snap.iy) || 0.55) - ry) * ratio;
+        const outS = (Number(snap.is) || 0.55) * ratio;
+        const safeX = Number.isFinite(outX) ? Math.max(-0.5, Math.min(1.5, outX)) : (Number(item.x) || 0.5);
+        const safeY = Number.isFinite(outY) ? Math.max(-0.5, Math.min(1.5, outY)) : (Number(item.y) || 0.55);
+        const safeS = Number.isFinite(outS) ? Math.max(0.1, Math.min(3.5, outS)) : (Number(item.scale) || 0.55);
         return {
-            x: (rt.x || 0) + (snap.ix - snap.rx) * ratio,
-            y: (rt.y || 0) + (snap.iy - snap.ry) * ratio,
-            scale: (snap.is || 0.55) * ratio
+            x: safeX,
+            y: safeY,
+            scale: safeS
         };
     }
 
@@ -24466,10 +24490,10 @@
             }
         };
 
-        // Room space (background + locked items move/zoom in 100% lockstep)
+        // 1. Draw room background FIRST (with roomTransform)
         ctx.save();
-        ctx.translate(cw / 2 + rt.x, ch / 2 + rt.y);
-        ctx.scale(rt.zoom, rt.zoom);
+        ctx.translate(cw / 2 + (rt.x || 0), ch / 2 + (rt.y || 0));
+        ctx.scale(rt.zoom || 1, rt.zoom || 1);
         ctx.translate(-cw / 2, -ch / 2);
         if (vrState.bgImg) {
             const bw = vrState.bgImg.naturalWidth || vrState.bgImg.width || cw;
@@ -24480,11 +24504,11 @@
         } else {
             ctx.drawImage(createBuiltinRoomCanvas(vrState.activeBgId), 0, 0, cw, ch);
         }
-        vrState.placedItems.filter(it => it.locked).forEach(renderSingleItem);
         ctx.restore();
 
-        // Unlocked items in screen space
-        vrState.placedItems.filter(it => !it.locked).forEach(renderSingleItem);
+        // 2. Always draw ALL placedItems SECOND (both locked & unlocked) in screen space
+        // Locked items use getLockedItemRenderState() so they track the room without double-transform or NaN
+        vrState.placedItems.forEach(renderSingleItem);
 
         if (isExport) {
             ctx.save();
@@ -24690,9 +24714,26 @@
             drawVirtualRoomCanvas(false);
         };
         const end = () => { vrState.dragging = false; vrState.rotating = false; vrState.resizing = false; canvas.style.cursor = 'grab'; };
-        canvas.addEventListener('mousedown', e => { e.preventDefault(); start(e.clientX, e.clientY); });
-        window.addEventListener('mousemove', e => move(e.clientX, e.clientY));
-        window.addEventListener('mouseup', end);
+        const isVrPageVisible = () => {
+            const vrPage = document.getElementById('virtualRoomPageView');
+            return Boolean(vrPage && vrPage.style.display !== 'none' && vrPage.offsetParent !== null);
+        };
+        canvas.addEventListener('mousedown', e => {
+            if (!isVrPageVisible()) return;
+            e.preventDefault();
+            start(e.clientX, e.clientY);
+        });
+        canvas.addEventListener('mousemove', e => {
+            if (!isVrPageVisible()) return;
+            move(e.clientX, e.clientY);
+        });
+        canvas.addEventListener('mouseup', () => {
+            if (!isVrPageVisible()) return;
+            end();
+        });
+        canvas.addEventListener('mouseleave', () => {
+            end();
+        });
         let pinchActive = false;
         let pinchStartDist = 0;
         let pinchStartAngle = 0;
@@ -24705,6 +24746,7 @@
         let pinchBaseRoomY = 0;
 
         canvas.addEventListener('touchstart', e => {
+            if (!isVrPageVisible()) return;
             if (e.touches && e.touches.length === 2) {
                 e.preventDefault();
                 vrState.dragging = false;
@@ -24729,6 +24771,7 @@
         }, { passive: false });
 
         canvas.addEventListener('touchmove', e => {
+            if (!isVrPageVisible()) return;
             if (pinchActive && e.touches && e.touches.length === 2) {
                 e.preventDefault();
                 const t0 = e.touches[0], t1 = e.touches[1];
@@ -24770,6 +24813,8 @@
         });
 
         canvas.addEventListener('wheel', e => {
+            const vrPage = document.getElementById('virtualRoomPageView');
+            if (!vrPage || vrPage.offsetParent === null) return;
             e.preventDefault();
             const factor = e.deltaY < 0 ? 1.08 : 0.92;
             if (vrState.editMode === 'item') {
@@ -25136,6 +25181,7 @@
         const homeView = document.getElementById('view-home');
         if (vrPage) vrPage.style.display = 'none';
         document.body.classList.remove('overflow-hidden');
+        document.body.style.overflow = '';
         if (window._vrPreviousView === 'product' && productPage) {
             productPage.style.display = 'block';
             if (homeView) homeView.style.display = 'none';
