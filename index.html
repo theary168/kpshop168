@@ -23695,7 +23695,12 @@
                     <div class="flex items-center gap-2 min-w-0">
                         <span class="text-xs font-extrabold text-gold-300">ទូ/បន្ទប់របស់អ្នក:</span>
                     </div>
-                    <div class="flex items-center gap-2 shrink-0 ml-auto">
+                    <div class="flex items-center gap-2 shrink-0 ml-auto flex-wrap justify-end">
+                        <button type="button" id="vrAiStylistBtn" onclick="event.stopPropagation(); runVirtualRoomAiStylist();"
+                                class="px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer flex items-center gap-1.5 transition active:scale-95"
+                                style="background: linear-gradient(145deg, #2d2415 0%, #1a150e 100%); border: 1px solid rgba(235,198,118,0.6); color: #f5d896;">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/><path d="M19 3v4"/><path d="M17 5h4"/></svg><span>AI ជួយរើសទំនិញសមនឹងទូនេះ</span>
+                        </button>
                         <label onclick="event.stopPropagation()"
                                class="px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer flex items-center gap-1.5 transition active:scale-95"
                                style="background: linear-gradient(145deg, #2b2317 0%, #19150f 100%); border: 1px solid rgba(235,198,118,0.45); color: #f5d896;">
@@ -23704,6 +23709,20 @@
                         </label>
                         <svg id="virtualRoomBgChevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4af37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0 transition-transform duration-200" style="transform: rotate(180deg);"><polyline points="6 9 12 15 18 9"/></svg>
                     </div>
+                </div>
+                <div id="vrAiStylistResultBox" class="hidden mx-3 mb-2.5 p-3 rounded-xl space-y-2.5"
+                     style="background: linear-gradient(160deg, rgba(43,35,23,0.92) 0%, rgba(20,18,14,0.96) 100%); border: 1px solid rgba(212,175,55,0.4); backdrop-filter: blur(8px);">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/><path d="M19 3v4"/><path d="M17 5h4"/></svg>
+                            <span class="text-xs font-extrabold text-gold-300">ការណែនាំពី AI Room Stylist</span>
+                        </div>
+                        <button type="button" onclick="var b=document.getElementById('vrAiStylistResultBox');if(b)b.classList.add('hidden');"
+                                aria-label="Close"
+                                class="w-6 h-6 rounded-full bg-zinc-900/90 hover:bg-zinc-800 border border-gold-500/35 text-gold-200 text-xs font-bold flex items-center justify-center shrink-0 transition">✕</button>
+                    </div>
+                    <p id="vrAiStylistSummary" class="text-[11px] leading-relaxed text-zinc-200"></p>
+                    <div id="vrAiStylistRecs" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
                 </div>
                 <div id="virtualRoomBgChips" style="display:flex;flex-wrap:nowrap !important;overflow-x:auto !important;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y !important;gap:8px;padding:0 12px 10px 12px;" class="items-center"></div>
             </div>
@@ -25350,6 +25369,99 @@ function toggleVirtualRoomAccordion(panelId, chevronId) {
     panel.style.display = isHidden ? 'flex' : 'none';
     if (chevron) {
         chevron.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+}
+</script>
+
+<script>
+async function runVirtualRoomAiStylist() {
+    const btn = document.getElementById('vrAiStylistBtn');
+    const box = document.getElementById('vrAiStylistResultBox');
+    const summaryEl = document.getElementById('vrAiStylistSummary');
+    const recsEl = document.getElementById('vrAiStylistRecs');
+    const defaultLabel = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/><path d="M19 3v4"/><path d="M17 5h4"/></svg><span>AI ជួយរើសទំនិញសមនឹងទូនេះ</span>';
+
+    if (btn) {
+        btn.disabled = true;
+        btn.style.opacity = '0.75';
+        btn.innerHTML = '⏳ AI កំពុងវិភាគបន្ទប់/ទូ...';
+    }
+    try {
+        let src = null;
+        if (typeof vrState !== 'undefined' && vrState && vrState.bgImg) {
+            src = vrState.bgImg;
+        } else if (typeof createBuiltinRoomCanvas === 'function') {
+            const bgId = (typeof vrState !== 'undefined' && vrState && vrState.activeBgId) ? vrState.activeBgId : 'builtin-shelf';
+            src = createBuiltinRoomCanvas(bgId);
+        }
+        if (!src) throw new Error('No background image available');
+
+        const sw = src.naturalWidth || src.width || 900;
+        const sh = src.naturalHeight || src.height || 600;
+        const scale = Math.min(1, 640 / Math.max(1, sw));
+        const off = document.createElement('canvas');
+        off.width = Math.max(1, Math.round(sw * scale));
+        off.height = Math.max(1, Math.round(sh * scale));
+        const ctx = off.getContext('2d');
+        ctx.drawImage(src, 0, 0, off.width, off.height);
+        const dataUrl = off.toDataURL('image/jpeg', 0.8);
+        const imageBase64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+
+        const products = (typeof getStoreProductsForVR === 'function') ? getStoreProductsForVR() : [];
+        const catalog = products.map(p => ({
+            id: p.id,
+            name: p.name || p.title || '',
+            category: p.category || '',
+            price: p.price != null ? p.price : ''
+        }));
+
+        const res = await fetch('https://kpauradecor.com/api/room-stylist', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ imageBase64, mimeType: 'image/jpeg', catalog })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        const summary = data && (data.styleSummary || data.summary || '');
+        const recs = Array.isArray(data && (data.recommendations || data.items || data.products))
+            ? (data.recommendations || data.items || data.products).slice(0, 3)
+            : [];
+
+        if (summaryEl) summaryEl.textContent = summary || 'AI បានវិភាគបន្ទប់/ទូរួចរាល់ ហើយបានណែនាំទំនិញខាងក្រោម៖';
+        if (recsEl) {
+            recsEl.innerHTML = recs.map(rec => {
+                const prod = products.find(p => String(p.id) === String(rec.id)) || rec;
+                const imgUrl = (typeof getProdImgUrl === 'function') ? getProdImgUrl(prod) : (prod.image_url || prod.image || '');
+                const name = rec.name || prod.name || prod.title || '';
+                const priceVal = (rec.price != null && rec.price !== '') ? rec.price : (prod.price != null ? prod.price : '');
+                const reason = rec.reason || rec.description || '';
+                const safeId = String(rec.id != null ? rec.id : prod.id || '').replace(/'/g, '');
+                return `
+                    <button type="button" onclick="if(typeof selectVirtualRoomProduct==='function')selectVirtualRoomProduct('${safeId}');"
+                            class="w-full text-left p-2 rounded-xl bg-zinc-950/75 hover:bg-zinc-900 border border-gold-500/30 hover:border-gold-400/70 flex items-start gap-2.5 transition active:scale-95">
+                        ${imgUrl ? `<img src="${imgUrl}" alt="" class="w-12 h-12 rounded-lg object-cover border border-gold-500/25 shrink-0" />` : `<div class="w-12 h-12 rounded-lg bg-zinc-800 border border-gold-500/25 shrink-0"></div>`}
+                        <div class="min-w-0 flex-1 space-y-0.5">
+                            <div class="text-[11px] font-extrabold text-gold-200 truncate">${name}</div>
+                            ${priceVal !== '' ? `<div class="text-[10px] font-bold text-amber-400">$${priceVal}</div>` : ''}
+                            ${reason ? `<div class="text-[10px] text-zinc-300 leading-snug line-clamp-2">${reason}</div>` : ''}
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+        if (box) box.classList.remove('hidden');
+    } catch (err) {
+        console.warn('AI Room Stylist error:', err);
+        if (summaryEl) summaryEl.textContent = 'សូមអភ័យទោស មិនអាចវិភាគបន្ទប់/ទូបានទេនៅពេលនេះ។ សូមព្យាយាមម្តងទៀត។';
+        if (recsEl) recsEl.innerHTML = '';
+        if (box) box.classList.remove('hidden');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.style.opacity = '';
+            btn.innerHTML = defaultLabel;
+        }
     }
 }
 </script>
