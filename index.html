@@ -23869,28 +23869,41 @@
         drawVirtualRoomCanvas(false);
     };
 
+    function getLockedItemRenderState(item) {
+        const rt = vrState.roomTransform || { x: 0, y: 0, zoom: 1 };
+        const snap = item.lockSnap;
+        if (!item.locked || !snap) {
+            return { x: item.x, y: item.y, scale: item.scale || 0.55 };
+        }
+        const rz = Math.max(0.01, snap.rz || 1);
+        const ratio = (rt.zoom || 1) / rz;
+        return {
+            x: (rt.x || 0) + (snap.ix - snap.rx) * ratio,
+            y: (rt.y || 0) + (snap.iy - snap.ry) * ratio,
+            scale: (snap.is || 0.55) * ratio
+        };
+    }
+
     window.toggleVirtualRoomLock = function() {
         const item = vrState.placedItems.find(i => i.uid === vrState.selectedUid) || getSelectedItem();
         if (!item) return;
         const rt = vrState.roomTransform || { zoom: 1, x: 0, y: 0 };
-        const zoom = Math.max(0.01, rt.zoom || 1);
-        const rtx = rt.x || 0;
-        const rty = rt.y || 0;
         if (!item.locked) {
-            // Locking to room: convert current screen coords & scale into room-space so it never jumps
-            item.roomX = (item.x - rtx) / zoom;
-            item.roomY = (item.y - rty) / zoom;
-            item.roomScale = (item.scale || 0.55) / zoom;
+            item.lockSnap = {
+                rx: rt.x || 0,
+                ry: rt.y || 0,
+                rz: rt.zoom || 1,
+                ix: item.x,
+                iy: item.y,
+                is: item.scale || 0.55
+            };
             item.locked = true;
         } else {
-            // Unlocking from room: reverse the exact formula back to screen space
-            if (typeof item.roomX === 'number' && typeof item.roomY === 'number') {
-                item.x = item.roomX * zoom + rtx;
-                item.y = item.roomY * zoom + rty;
-            }
-            if (typeof item.roomScale === 'number') {
-                item.scale = item.roomScale * zoom;
-            }
+            const state = getLockedItemRenderState(item);
+            item.x = state.x;
+            item.y = state.y;
+            item.scale = state.scale;
+            item.lockSnap = null;
             item.locked = false;
         }
         syncControlsToSelected();
@@ -24366,10 +24379,11 @@
         if (!pSource) return null;
         const pw = pSource.naturalWidth || pSource.width || 300;
         const ph = pSource.naturalHeight || pSource.height || 300;
-        const drawH = ch * 0.52 * (item.scale || 0.55);
+        const rs = getLockedItemRenderState(item);
+        const drawH = ch * 0.52 * (rs.scale || 0.55);
         const drawW = (pw / Math.max(1, ph)) * drawH;
-        const cx = item.x * cw;
-        const cy = item.y * ch;
+        const cx = rs.x * cw;
+        const cy = rs.y * ch;
         return { pSource, drawW, drawH, cx, cy, left: cx - drawW / 2, top: cy - drawH / 2 };
     }
 
@@ -24432,6 +24446,21 @@
                     ctx.textBaseline = 'middle';
                     ctx.fillStyle = '#f5d896';
                     ctx.fillText('🔄', 0, -drawH / 2 - 24);
+                    // Bottom-right Corner Resize Handle (⤢)
+                    const rx = drawW / 2 + 4;
+                    const ry = drawH / 2 + 4;
+                    ctx.beginPath();
+                    ctx.arc(rx, ry, 13, 0, Math.PI * 2);
+                    ctx.fillStyle = '#1b160e';
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#f5d896';
+                    ctx.stroke();
+                    ctx.font = '13px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = '#f5d896';
+                    ctx.fillText('⤢', rx, ry);
                 }
                 ctx.restore();
             }
@@ -24539,6 +24568,21 @@
         };
     }
 
+    function getResizeHandlePos(item, cw, ch) {
+        const box = getItemDrawRect(item, cw, ch);
+        if (!box) return null;
+        const rot = item.rotation || 0;
+        const lx = box.drawW / 2 + 4;
+        const ly = box.drawH / 2 + 4;
+        const cos = Math.cos(rot), sin = Math.sin(rot);
+        return {
+            hx: box.cx + lx * cos - ly * sin,
+            hy: box.cy + lx * sin + ly * cos,
+            cx: box.cx,
+            cy: box.cy
+        };
+    }
+
     function bindVirtualRoomCanvasDrag() {
         const canvas = document.getElementById('virtualRoomCanvas');
         if (!canvas || vrState.canvasBound) return;
@@ -24562,8 +24606,19 @@
                 const hp = getRotateHandlePos(sel, canvas.width, canvas.height);
                 if (hp && Math.hypot(px - hp.hx, py - hp.hy) <= 20) {
                     vrState.rotating = true;
+                    vrState.resizing = false;
                     vrState.dragging = false;
                     canvas.style.cursor = 'grabbing';
+                    return;
+                }
+                const rp = getResizeHandlePos(sel, canvas.width, canvas.height);
+                if (rp && Math.hypot(px - rp.hx, py - rp.hy) <= 22) {
+                    vrState.resizing = true;
+                    vrState.rotating = false;
+                    vrState.dragging = false;
+                    vrState.resizeBaseDist = Math.max(10, Math.hypot(px - rp.cx, py - rp.cy));
+                    vrState.resizeBaseScale = sel.scale || 0.55;
+                    canvas.style.cursor = 'nwse-resize';
                     return;
                 }
             }
@@ -24590,6 +24645,19 @@
             }
         };
         const move = (clientX, clientY) => {
+            if (vrState.resizing) {
+                const item = vrState.placedItems.find(it => it.uid === vrState.selectedUid && !it.locked);
+                if (!item) return;
+                const { x: px, y: py } = getCanvasCoords(clientX, clientY);
+                const cx = item.x * canvas.width;
+                const cy = item.y * canvas.height;
+                const dist = Math.max(10, Math.hypot(px - cx, py - cy));
+                const nextScale = vrState.resizeBaseScale * (dist / Math.max(10, vrState.resizeBaseDist));
+                item.scale = Math.max(0.15, Math.min(2.5, nextScale));
+                syncControlsToSelected();
+                drawVirtualRoomCanvas(false);
+                return;
+            }
             if (vrState.rotating) {
                 const item = vrState.placedItems.find(it => it.uid === vrState.selectedUid);
                 if (!item) return;
@@ -24621,7 +24689,7 @@
             item.y = Math.max(0.05, Math.min(0.95, vrState.baseY + dy));
             drawVirtualRoomCanvas(false);
         };
-        const end = () => { vrState.dragging = false; vrState.rotating = false; canvas.style.cursor = 'grab'; };
+        const end = () => { vrState.dragging = false; vrState.rotating = false; vrState.resizing = false; canvas.style.cursor = 'grab'; };
         canvas.addEventListener('mousedown', e => { e.preventDefault(); start(e.clientX, e.clientY); });
         window.addEventListener('mousemove', e => move(e.clientX, e.clientY));
         window.addEventListener('mouseup', end);
@@ -24690,7 +24758,7 @@
                 drawVirtualRoomCanvas(false);
                 return;
             }
-            if (!vrState.dragging && !vrState.rotating) return;
+            if (!vrState.dragging && !vrState.rotating && !vrState.resizing) return;
             e.preventDefault();
             const t = e.touches && e.touches[0];
             if (t) move(t.clientX, t.clientY);
@@ -24700,6 +24768,23 @@
             if (!e.touches || e.touches.length < 2) pinchActive = false;
             if (!e.touches || e.touches.length === 0) end();
         });
+
+        canvas.addEventListener('wheel', e => {
+            e.preventDefault();
+            const factor = e.deltaY < 0 ? 1.08 : 0.92;
+            if (vrState.editMode === 'item') {
+                const sel = vrState.placedItems.find(it => it.uid === vrState.selectedUid && !it.locked);
+                if (sel) {
+                    sel.scale = Math.max(0.15, Math.min(2.5, (sel.scale || 0.55) * factor));
+                    syncControlsToSelected();
+                    drawVirtualRoomCanvas(false);
+                }
+            } else if (vrState.editMode === 'room') {
+                vrState.roomTransform.zoom = Math.max(1.0, Math.min(2.5, (vrState.roomTransform.zoom || 1) * factor));
+                syncControlsToSelected();
+                drawVirtualRoomCanvas(false);
+            }
+        }, { passive: false });
     }
 
     function renderVirtualRoomBgChips() {
