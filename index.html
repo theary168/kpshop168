@@ -358,6 +358,9 @@
             gap: 8px;
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
             padding-bottom: 12px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-x pan-y;
         }
         #view-admin .admin-nav-tabs > button {
             min-height: 38px;
@@ -1973,25 +1976,6 @@
                                 ✅ ចូលឃ្លាំងរួចរាល់ (Arrived) (<span id="chinaArrivedCount">0</span>)
                             </button>
                         </div>
-                        <!-- 3D Perspective Tilt Controls (visible for selected unlocked item in 🏺 កែទំនិញ mode) -->
-                <div id="virtualRoomTiltWrap" class="hidden flex flex-wrap items-center gap-2.5 px-2.5 py-2 rounded-xl bg-zinc-900/80 border border-gold-500/25">
-                    <label class="flex items-center gap-1.5 text-[11px] font-bold text-zinc-200">
-                        <span>🧊 3D ឆ្វេង/ស្តាំ: <strong id="vrTiltXLabel" class="text-gold-300">0°</strong></span>
-                        <input id="vrTiltXSlider" type="range" min="-35" max="35" step="1" value="0"
-                               oninput="onVirtualRoomTiltChange('x', this.value)"
-                               class="w-20 accent-amber-400 cursor-pointer" />
-                    </label>
-                    <label class="flex items-center gap-1.5 text-[11px] font-bold text-zinc-200">
-                        <span>🧊 3D លើ/ក្រោម: <strong id="vrTiltYLabel" class="text-gold-300">0°</strong></span>
-                        <input id="vrTiltYSlider" type="range" min="-35" max="35" step="1" value="0"
-                               oninput="onVirtualRoomTiltChange('y', this.value)"
-                               class="w-20 accent-amber-400 cursor-pointer" />
-                    </label>
-                    <button type="button" onclick="resetVirtualRoomTilt()"
-                            class="px-2 py-0.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-[10px] font-bold text-zinc-200">
-                        ↺ ត្រង់ដើម
-                    </button>
-                </div>
                 <div class="flex flex-wrap items-center gap-2">
                             <input id="chinaSearchInput" type="text" oninput="setChinaInboundSearch(this.value)"
                                    placeholder="ស្វែងរកតាមលេខ Tracking ឬ SKU..."
@@ -19570,13 +19554,6 @@
           }
         }, true);
 
-        // អាចបង្វិលកង់ Mouse ដើម្បីរំកិលឆ្វេង-ស្តាំបានថែមទៀត
-        el.addEventListener('wheel', function(e) {
-          if (e.deltaY !== 0) {
-            e.preventDefault();
-            el.scrollLeft += e.deltaY;
-          }
-        }, { passive: false });
       }
     });
   }
@@ -23736,6 +23713,25 @@
             </div>
             <!-- Interactive Controls -->
             <div class="p-3 rounded-xl border border-gold-500/25 bg-black/35 space-y-2.5">
+                <!-- 3D Perspective Tilt Controls (visible for selected unlocked item in 🏺 កែទំនិញ mode) -->
+                <div id="virtualRoomTiltWrap" class="hidden flex flex-wrap items-center gap-2.5 px-2.5 py-2 rounded-xl bg-zinc-900/80 border border-gold-500/25">
+                    <label class="flex items-center gap-1.5 text-[11px] font-bold text-zinc-200">
+                        <span>🧊 3D ឆ្វេង/ស្តាំ: <strong id="vrTiltXLabel" class="text-gold-300">0°</strong></span>
+                        <input id="vrTiltXSlider" type="range" min="-35" max="35" step="1" value="0"
+                               oninput="onVirtualRoomTiltChange('x', this.value)"
+                               class="w-20 accent-amber-400 cursor-pointer" />
+                    </label>
+                    <label class="flex items-center gap-1.5 text-[11px] font-bold text-zinc-200">
+                        <span>🧊 3D លើ/ក្រោម: <strong id="vrTiltYLabel" class="text-gold-300">0°</strong></span>
+                        <input id="vrTiltYSlider" type="range" min="-35" max="35" step="1" value="0"
+                               oninput="onVirtualRoomTiltChange('y', this.value)"
+                               class="w-20 accent-amber-400 cursor-pointer" />
+                    </label>
+                    <button type="button" onclick="resetVirtualRoomTilt()"
+                            class="px-2 py-0.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-[10px] font-bold text-zinc-200">
+                        ↺ ត្រង់ដើម
+                    </button>
+                </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" id="virtualRoomBgRemoveBtn" onclick="toggleVirtualRoomBgRemove()"
                             style="background: linear-gradient(145deg, #2d2415 0%, #1a150e 100%); border: 1px solid rgba(235, 198, 118, 0.55); color: #f5d896;"
@@ -23894,9 +23890,10 @@
         const curZ = Math.max(0.01, Number(rt.zoom) || 1);
         const curX = Number(rt.x) || 0;
         const curY = Number(rt.y) || 0;
+        const cw = 900, ch = 600;
         const ratio = curZ / rz;
-        const outX = curX + ((Number(snap.ix) || 0.5) - rx) * ratio;
-        const outY = curY + ((Number(snap.iy) || 0.55) - ry) * ratio;
+        const outX = 0.5 + (curX / cw) + ((Number(snap.ix) || 0.5) - 0.5 - (rx / cw)) * ratio;
+        const outY = 0.5 + (curY / ch) + ((Number(snap.iy) || 0.55) - 0.5 - (ry / ch)) * ratio;
         const outS = (Number(snap.is) || 0.55) * ratio;
         const safeX = Number.isFinite(outX) ? Math.max(-0.5, Math.min(1.5, outX)) : (Number(item.x) || 0.5);
         const safeY = Number.isFinite(outY) ? Math.max(-0.5, Math.min(1.5, outY)) : (Number(item.y) || 0.55);
@@ -25051,14 +25048,24 @@
             if (!pSource) continue;
             const pw = pSource.naturalWidth || pSource.width || 300;
             const ph = pSource.naturalHeight || pSource.height || 300;
-            const drawH = ch * 0.52 * (item.scale || 0.55);
+            const rs = getLockedItemRenderState(item);
+            const drawH = ch * 0.52 * (rs.scale || item.scale || 0.55);
             const drawW = (pw / Math.max(1, ph)) * drawH;
-            const cx = item.x * cw;
-            const cy = item.y * ch;
+            const cx = rs.x * cw;
+            const cy = rs.y * ch;
 
             ctx.save();
             ctx.translate(cx, cy);
             if (item.rotation) ctx.rotate(item.rotation);
+            const tx = Number(item.tiltX) || 0;
+            const ty = Number(item.tiltY) || 0;
+            if (tx !== 0 || ty !== 0) {
+                const radX = tx * Math.PI / 180;
+                const radY = ty * Math.PI / 180;
+                const sx = Math.max(0.45, Math.cos(radX));
+                const sy = Math.max(0.45, Math.cos(radY));
+                ctx.transform(sx, Math.sin(radY) * 0.25, Math.sin(radX) * 0.25, sy, 0, 0);
+            }
             if (item.flipped) ctx.scale(-1, 1);
             if (item.aiCutoutOn) {
                 ctx.shadowColor = 'rgba(0,0,0,0.45)';
@@ -25256,6 +25263,66 @@ window.handleAdminProdCutoutUpload = async function(event) {
         if (event?.target) event.target.value = '';
     }
 };
+</script>
+<script>
+(function(){
+  function enableMouseDragScroll() {
+    var containers = document.querySelectorAll('div, nav, ul');
+    containers.forEach(function(el) {
+      if (el.dataset.dragReady) return;
+      var txt = el.textContent || '';
+      if (txt.indexOf('គ្រប់គ្រងទំនិញ') !== -1 && txt.indexOf('វិក្កយបត្រ') !== -1 && el.scrollWidth > el.clientWidth) {
+        el.dataset.dragReady = '1';
+        el.style.cursor = 'grab';
+        el.style.userSelect = 'none';
+
+        var isDown = false, startX = 0, scrollLeft = 0, moved = false;
+
+        el.addEventListener('mousedown', function(e) {
+          isDown = true;
+          moved = false;
+          el.style.cursor = 'grabbing';
+          startX = e.pageX - el.offsetLeft;
+          scrollLeft = el.scrollLeft;
+        });
+
+        window.addEventListener('mouseup', function() {
+          if (!isDown) return;
+          isDown = false;
+          el.style.cursor = 'grab';
+        });
+
+        el.addEventListener('mousemove', function(e) {
+          if (!isDown) return;
+          var x = e.pageX - el.offsetLeft;
+          var walk = (x - startX) * 1.5;
+          if (Math.abs(walk) > 5) moved = true;
+          el.scrollLeft = scrollLeft - walk;
+        });
+
+        // ការពារកុំឱ្យច្រឡំចុចបើកផ្ទាំងផ្សេងពេលកំពុងទាញអូស
+        el.addEventListener('click', function(e) {
+          if (moved) {
+            e.stopPropagation();
+            e.preventDefault();
+            moved = false;
+          }
+        }, true);
+
+        // អាចបង្វិលកង់ Mouse ដើម្បីរំកិលឆ្វេង-ស្តាំបានថែមទៀត
+        el.addEventListener('wheel', function(e) {
+          if (e.deltaY !== 0) {
+            e.preventDefault();
+            el.scrollLeft += e.deltaY;
+          }
+        }, { passive: false });
+      }
+    });
+  }
+
+  new MutationObserver(enableMouseDragScroll).observe(document.body, { childList: true, subtree: true });
+  setTimeout(enableMouseDragScroll, 500);
+})();
 </script>
 </body>
 </html>
