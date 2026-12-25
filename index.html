@@ -6553,6 +6553,12 @@
             if (tab !== 'me' && typeof dismissVipRingRewardBanner === 'function') {
                 dismissVipRingRewardBanner();
             }
+            const vrPageEl = document.getElementById('virtualRoomPageView');
+            if (vrPageEl) vrPageEl.style.display = 'none';
+            const prodPageEl = document.getElementById('productPageView');
+            if (prodPageEl) prodPageEl.style.display = 'none';
+            const homeViewEl = document.getElementById('view-home');
+            if (homeViewEl && tab === 'home') homeViewEl.style.display = '';
             state.activeTab = tab;
             ['home', 'message', 'cart', 'me', 'wishlist', 'history', 'admin'].forEach((t) => {
                 const section = document.getElementById(`view-${t}`);
@@ -23701,7 +23707,7 @@
                         <input id="virtualRoomUserBgInput" type="file" accept="image/*" class="hidden" onchange="handleVirtualRoomUserBgSelect(event)" />
                     </label>
                 </div>
-                <div id="virtualRoomBgChips" style="display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;-webkit-overflow-scrolling:touch;touch-action:pan-x !important;gap:8px;padding-bottom:6px;" class="items-center"></div>
+                <div id="virtualRoomBgChips" style="display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y !important;gap:8px;padding-bottom:6px;" class="items-center"></div>
             </div>
             <!-- Horizontal Product Strip -->
             <div class="space-y-1.5">
@@ -23713,7 +23719,7 @@
                         <input id="virtualRoomCustomItemInput" type="file" accept="image/*" class="hidden" onchange="handleVirtualRoomCustomItemUpload(event)" />
                     </label>
                 </div>
-                <div id="virtualRoomProductStrip" style="display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;-webkit-overflow-scrolling:touch;touch-action:pan-x !important;gap:8px;padding-bottom:6px;" class="items-center"></div>
+                <div id="virtualRoomProductStrip" style="display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y !important;gap:8px;padding-bottom:6px;" class="items-center"></div>
             </div>
             <!-- Interactive Controls -->
             <div class="p-3 rounded-xl border border-gold-500/25 bg-black/35 space-y-2.5">
@@ -23866,7 +23872,27 @@
     window.toggleVirtualRoomLock = function() {
         const item = vrState.placedItems.find(i => i.uid === vrState.selectedUid) || getSelectedItem();
         if (!item) return;
-        item.locked = !item.locked;
+        const rt = vrState.roomTransform || { zoom: 1, x: 0, y: 0 };
+        const zoom = Math.max(0.01, rt.zoom || 1);
+        const rtx = rt.x || 0;
+        const rty = rt.y || 0;
+        if (!item.locked) {
+            // Locking to room: convert current screen coords & scale into room-space so it never jumps
+            item.roomX = (item.x - rtx) / zoom;
+            item.roomY = (item.y - rty) / zoom;
+            item.roomScale = (item.scale || 0.55) / zoom;
+            item.locked = true;
+        } else {
+            // Unlocking from room: reverse the exact formula back to screen space
+            if (typeof item.roomX === 'number' && typeof item.roomY === 'number') {
+                item.x = item.roomX * zoom + rtx;
+                item.y = item.roomY * zoom + rty;
+            }
+            if (typeof item.roomScale === 'number') {
+                item.scale = item.roomScale * zoom;
+            }
+            item.locked = false;
+        }
         syncControlsToSelected();
         drawVirtualRoomCanvas(false);
     };
@@ -24643,12 +24669,15 @@
                 const angle = Math.atan2(dy, dx);
                 const scaleRatio = dist / pinchStartDist;
                 const deltaAngle = angle - pinchStartAngle;
-                const sel = (vrState.editMode === 'item') ? vrState.placedItems.find(it => it.uid === vrState.selectedUid && !it.locked) : null;
-                if (sel) {
-                    sel.scale = Math.max(0.2, Math.min(1.5, pinchBaseScale * scaleRatio));
-                    sel.rotation = pinchBaseRot + deltaAngle;
-                    syncControlsToSelected();
-                } else {
+                if (vrState.editMode === 'item') {
+                    const sel = vrState.placedItems.find(it => it.uid === vrState.selectedUid && !it.locked);
+                    if (sel) {
+                        sel.scale = Math.max(0.2, Math.min(1.5, pinchBaseScale * scaleRatio));
+                        sel.rotation = pinchBaseRot + deltaAngle;
+                        syncControlsToSelected();
+                    }
+                    // Strictly never zoom or pan the background room in item mode
+                } else if (vrState.editMode === 'room') {
                     const midX = (t0.clientX + t1.clientX) / 2;
                     const midY = (t0.clientY + t1.clientY) / 2;
                     const curMid = getCanvasCoords(midX, midY);
