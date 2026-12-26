@@ -24915,6 +24915,28 @@
         canvas.addEventListener('wheel', e => {
             const vrPage = document.getElementById('virtualRoomPageView');
             if (!vrPage || vrPage.offsetParent === null) return;
+            const rect = canvas.getBoundingClientRect();
+            const cw = canvas.width || 900;
+            const ch = canvas.height || 600;
+            const canvasAspect = cw / Math.max(1, ch);
+            const rectAspect = rect.width / Math.max(1, rect.height);
+            let renderW = rect.width, renderH = rect.height, offsetX = 0, offsetY = 0;
+            if (rectAspect > canvasAspect) {
+                renderH = rect.height;
+                renderW = renderH * canvasAspect;
+                offsetX = (rect.width - renderW) / 2;
+            } else {
+                renderW = rect.width;
+                renderH = renderW / Math.max(0.0001, canvasAspect);
+                offsetY = (rect.height - renderH) / 2;
+            }
+            const inRenderedImage = (
+                e.clientX >= rect.left + offsetX &&
+                e.clientX <= rect.left + offsetX + renderW &&
+                e.clientY >= rect.top + offsetY &&
+                e.clientY <= rect.top + offsetY + renderH
+            );
+            if (!inRenderedImage) return;
             e.preventDefault();
             const factor = e.deltaY < 0 ? 1.08 : 0.92;
             if (vrState.editMode === 'item') {
