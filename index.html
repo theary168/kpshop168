@@ -2794,28 +2794,6 @@
                 </div>
             </div>
 
-            <!-- Floating Telegram & Messenger App Inquiry Buttons (Bottom Corner) -->
-            <div class="fixed bottom-28 right-4 sm:bottom-8 sm:right-6 z-[55] flex flex-col gap-2.5">
-                <a id="detailFloatingTelegramBtn"
-                   href="https://t.me/+855962213223"
-                   target="_blank"
-                   rel="noopener noreferrer"
-                   onclick="handleDetailAppChatClick('telegram')"
-                   title="ឆាតសួរតាម Telegram"
-                   class="w-12 h-12 rounded-full bg-[#229ED9] hover:bg-[#1d8cc2] text-white shadow-xl shadow-sky-950/60 border border-white/20 flex items-center justify-center transition hover:scale-105 active:scale-95">
-                    <i class="fa-brands fa-telegram text-2xl"></i>
-                </a>
-                <a id="detailFloatingMessengerBtn"
-                   href="https://m.me/kponline.tech"
-                   target="_blank"
-                   rel="noopener noreferrer"
-                   onclick="handleDetailAppChatClick('messenger')"
-                   title="ឆាតសួរតាម Messenger"
-                   class="w-12 h-12 rounded-full bg-gradient-to-br from-[#00B2FF] to-[#006AFF] hover:brightness-110 text-white shadow-xl shadow-blue-950/60 border border-white/20 flex items-center justify-center transition hover:scale-105 active:scale-95">
-                    <i class="fa-brands fa-facebook-messenger text-2xl"></i>
-                </a>
-            </div>
-
             <!-- Sticky/Fixed Bottom Price Bar & Action Buttons -->
             <div class="shrink-0 bg-charcoal/95  border-t border-gold-500/25 px-4 sm:px-5 py-3 space-y-2.5">
                 <div class="px-3 py-2 rounded-2xl bg-surface/90 border border-gold-500/25 flex items-center justify-between gap-2">
@@ -2831,21 +2809,7 @@
                     </span>
                 </div>
 
-                <div class="flex items-stretch gap-2">
-                    <button type="button" onclick="openLiveChatFromProductDetail()"
-                            class="shrink-0 w-14 py-1.5 px-2 rounded-xl bg-surface hover:bg-zinc-800 border border-gold-500/40 text-gold-300 flex flex-col items-center justify-center gap-0.5 transition">
-                        <i class="fa-regular fa-comment-dots text-sm"></i>
-                        <span class="text-[10px] font-extrabold leading-none">ឆាត</span>
-                    </button>
-                    <button type="button" onclick="addDetailToCart()"
-                            class="flex-1 py-3 px-3 rounded-xl bg-surface hover:bg-zinc-800 border border-gold-500/40 text-gold-300 text-xs sm:text-sm font-extrabold transition">
-                        <i class="fa-solid fa-cart-plus mr-1"></i> ដាក់ចូលកន្ត្រក
-                    </button>
-                    <button type="button" onclick="buyDetailNow()"
-                            class="flex-1 py-3 px-3 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs sm:text-sm font-extrabold shadow-lg shadow-gold-500/20 transition">
-                        <i class="fa-solid fa-bolt mr-1"></i> ទិញឥឡូវនេះ
-                    </button>
-                </div>
+                <!-- Action buttons moved cleanly to #stickyProductActionBar -->
             </div>
         </div>
     </div>
@@ -26077,6 +26041,102 @@ if (document.readyState === 'loading') {
 } else {
     initMeMiniPromoBanner();
 }
+</script>
+
+<!-- STICKY PRODUCT ACTION BAR (Mobile & Desktop) -->
+<div id="stickyProductActionBar"
+     style="display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 9650; background: rgba(18, 16, 14, 0.96); backdrop-filter: blur(10px); border-top: 1px solid rgba(212, 175, 55, 0.35); padding: 10px 12px calc(10px + env(safe-area-inset-bottom));">
+    <div style="max-width: 1140px; margin: 0 auto; display: flex; align-items: center; gap: 6px; width: 100%;">
+        <button type="button" onclick="stickyProductGoHome()"
+                style="width: 38px; height: 38px; flex-shrink: 0;"
+                title="Home"
+                class="rounded-xl bg-surface hover:bg-zinc-800 border border-gold-500/35 text-gold-200 flex flex-col items-center justify-center gap-0.5 transition active:scale-95">
+            <i class="fa-solid fa-house text-xs"></i>
+            <span class="text-[9px] font-extrabold leading-none">Home</span>
+        </button>
+        <button type="button" onclick="if(typeof openLiveChatFromProductDetail==='function')openLiveChatFromProductDetail();"
+                style="width: 38px; height: 38px; flex-shrink: 0;"
+                title="ឆាត"
+                class="rounded-xl bg-surface hover:bg-zinc-800 border border-gold-500/40 text-gold-300 flex flex-col items-center justify-center gap-0.5 transition active:scale-95">
+            <i class="fa-regular fa-comment-dots text-xs"></i>
+            <span class="text-[9px] font-extrabold leading-none">ឆាត</span>
+        </button>
+        <a id="stickyProductTelegramBtn"
+           href="https://t.me/+855962213223"
+           target="_blank"
+           rel="noopener noreferrer"
+           onclick="if(typeof handleDetailAppChatClick==='function')handleDetailAppChatClick('telegram');"
+           title="ឆាតសួរតាម Telegram"
+           style="width: 38px; height: 38px; flex-shrink: 0; background: #0088cc;"
+           class="rounded-xl hover:brightness-110 text-white border border-white/20 flex items-center justify-center transition active:scale-95">
+            <i class="fa-brands fa-telegram text-lg"></i>
+        </a>
+        <a id="stickyProductMessengerBtn"
+           href="https://m.me/kponline.tech"
+           target="_blank"
+           rel="noopener noreferrer"
+           onclick="if(typeof handleDetailAppChatClick==='function')handleDetailAppChatClick('messenger');"
+           title="ឆាតសួរតាម Messenger"
+           style="width: 38px; height: 38px; flex-shrink: 0; background: #0084ff;"
+           class="rounded-xl hover:brightness-110 text-white border border-white/20 flex items-center justify-center transition active:scale-95">
+            <i class="fa-brands fa-facebook-messenger text-lg"></i>
+        </a>
+        <button type="button" onclick="if(typeof addDetailToCart==='function')addDetailToCart();"
+                style="flex: 1; height: 38px;"
+                class="px-2 rounded-xl bg-surface hover:bg-zinc-800 border border-gold-500/50 text-gold-300 text-[11px] sm:text-xs font-extrabold whitespace-nowrap transition active:scale-95">
+            <i class="fa-solid fa-cart-plus mr-1"></i> ដាក់ចូលកន្ត្រក
+        </button>
+        <button type="button" onclick="if(typeof buyDetailNow==='function')buyDetailNow();"
+                style="flex: 1.15; height: 38px; background: linear-gradient(135deg, #f6dc9b 0%, #d4af37 55%, #b68c25 100%); color: #14120e;"
+                class="px-2 rounded-xl text-[11px] sm:text-xs font-extrabold whitespace-nowrap shadow-lg shadow-gold-500/20 transition active:scale-95">
+            <i class="fa-solid fa-bolt mr-1"></i> ទិញឥឡូវនេះ
+        </button>
+    </div>
+</div>
+
+<script>
+function getBottomNavElForStickyBar() {
+    return document.querySelector('nav.fixed.bottom-0') || document.querySelector('.bottom-nav') || document.querySelector('nav');
+}
+
+function syncStickyProductActionBar() {
+    const page = document.getElementById('productPageView');
+    const bar = document.getElementById('stickyProductActionBar');
+    const nav = getBottomNavElForStickyBar();
+    if (!bar) return;
+    const isVisible = !!(page && page.style.display !== 'none' && !page.classList.contains('hidden'));
+    if (isVisible) {
+        bar.style.display = 'flex';
+        if (nav) nav.style.display = 'none';
+        if (page) page.style.paddingBottom = '84px';
+    } else {
+        bar.style.display = 'none';
+        if (nav) nav.style.display = '';
+    }
+}
+
+function stickyProductGoHome() {
+    const bar = document.getElementById('stickyProductActionBar');
+    const nav = getBottomNavElForStickyBar();
+    if (bar) bar.style.display = 'none';
+    if (nav) nav.style.display = '';
+    if (typeof closeProductDetail === 'function') closeProductDetail();
+    if (typeof switchTab === 'function') switchTab('home');
+}
+
+(function bindStickyProductBarObserver() {
+    const init = () => {
+        const page = document.getElementById('productPageView');
+        if (!page || page.dataset.stickyObserved) return;
+        page.dataset.stickyObserved = '1';
+        const obs = new MutationObserver(syncStickyProductActionBar);
+        obs.observe(page, { attributes: true, attributeFilter: ['style', 'class'] });
+        window.addEventListener('popstate', () => setTimeout(syncStickyProductActionBar, 30));
+        syncStickyProductActionBar();
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+})();
 </script>
 </body>
 </html>
