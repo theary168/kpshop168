@@ -25522,11 +25522,7 @@ function incrementVrAiDailyUsage() {
 }
 
 function getVrAiDefaultBtnHtml() {
-    const base = VR_AI_SPARKLE_SVG + '<span>AI ជួយរើសទំនិញសមនឹងទូរនេះ</span>';
-    if (isVrAiAdminActive()) return base;
-    const usage = getVrAiDailyUsage();
-    const remaining = Math.max(0, VR_AI_DAILY_LIMIT - (Number(usage.count) || 0));
-    return base + '<span class="text-[10px] font-bold text-amber-300/90 ml-0.5">(នៅសល់ ' + remaining + '/' + VR_AI_DAILY_LIMIT + ' ដងថ្ងៃនេះ)</span>';
+    return VR_AI_SPARKLE_SVG + '<span>AI ជួយរើសទំនិញសមនឹងទូរនេះ</span>';
 }
 
 function updateVrAiStylistBtnBadge() {
