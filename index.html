@@ -25475,12 +25475,195 @@ function toggleVirtualRoomAccordion(panelId, chevronId) {
 </script>
 
 <script>
+const VR_AI_USAGE_LS_KEY = 'aura_vr_ai_usage_v1';
+const VR_AI_SAMPLE_CACHE_LS_KEY = 'aura_vr_ai_sample_cache_v1';
+const VR_AI_DAILY_LIMIT = 3;
+const VR_AI_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+const VR_AI_SPARKLE_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/><path d="M19 3v4"/><path d="M17 5h4"/></svg>';
+
+function getVrAiTodayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+}
+
+function getVrAiDeviceKey() {
+    try {
+        const raw = [navigator.userAgent || '', screen.width || 0, screen.height || 0, Intl.DateTimeFormat().resolvedOptions().timeZone || ''].join('|');
+        let h = 0;
+        for (let i = 0; i < raw.length; i++) h = ((h << 5) - h + raw.charCodeAt(i)) | 0;
+        return 'dev_' + Math.abs(h).toString(36);
+    } catch (_) {
+        return 'dev_default';
+    }
+}
+
+function isVrAiAdminActive() {
+    try {
+        if (typeof isAdmin !== 'undefined' && isAdmin) return true;
+        if (window.isAdmin) return true;
+        if (typeof state !== 'undefined' && state && state.isAdmin) return true;
+    } catch (_) {}
+    return false;
+}
+
+function getVrAiDailyUsage() {
+    const today = getVrAiTodayStr();
+    const devKey = getVrAiDeviceKey();
+    try {
+        const raw = localStorage.getItem(VR_AI_USAGE_LS_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.date === today) {
+                return { date: today, count: Number(parsed.count || 0), deviceKey: parsed.deviceKey || devKey };
+            }
+        }
+    } catch (_) {}
+    return { date: today, count: 0, deviceKey: devKey };
+}
+
+function incrementVrAiDailyUsage() {
+    if (isVrAiAdminActive()) return;
+    const usage = getVrAiDailyUsage();
+    usage.count = (Number(usage.count) || 0) + 1;
+    try { localStorage.setItem(VR_AI_USAGE_LS_KEY, JSON.stringify(usage)); } catch (_) {}
+}
+
+function getVrAiDefaultBtnHtml() {
+    const base = VR_AI_SPARKLE_SVG + '<span>AI ជួយរើសទំនិញសមនឹងទូរនេះ</span>';
+    if (isVrAiAdminActive()) return base;
+    const usage = getVrAiDailyUsage();
+    const remaining = Math.max(0, VR_AI_DAILY_LIMIT - (Number(usage.count) || 0));
+    return base + '<span class="text-[10px] font-bold text-amber-300/90 ml-0.5">(នៅសល់ ' + remaining + '/' + VR_AI_DAILY_LIMIT + ' ដងថ្ងៃនេះ)</span>';
+}
+
+function updateVrAiStylistBtnBadge() {
+    const btn = document.getElementById('vrAiStylistBtn');
+    if (btn && !btn.disabled) {
+        btn.innerHTML = getVrAiDefaultBtnHtml();
+    }
+}
+
+function getVrAiSampleCacheKey() {
+    if (typeof vrState === 'undefined' || !vrState) return '';
+    if (vrState.activeBgType === 'sample' || vrState.activeBgType === 'builtin' || (!vrState.activeBgType && vrState.activeBgId)) {
+        const id = vrState.activeBgId || 'builtin-shelf';
+        const url = vrState.activeBgUrl || '';
+        return String(vrState.activeBgType || 'sample') + ':' + String(id) + ':' + String(url).slice(0, 80);
+    }
+    return '';
+}
+
+function readVrAiSampleCache(key) {
+    if (!key) return null;
+    try {
+        const raw = localStorage.getItem(VR_AI_SAMPLE_CACHE_LS_KEY);
+        if (!raw) return null;
+        const map = JSON.parse(raw);
+        const entry = map && map[key];
+        if (entry && entry.ts && (Date.now() - entry.ts < VR_AI_CACHE_TTL_MS) && entry.data) {
+            return entry.data;
+        }
+    } catch (_) {}
+    return null;
+}
+
+function writeVrAiSampleCache(key, data) {
+    if (!key || !data) return;
+    try {
+        const raw = localStorage.getItem(VR_AI_SAMPLE_CACHE_LS_KEY);
+        const map = raw ? JSON.parse(raw) : {};
+        map[key] = { ts: Date.now(), data };
+        localStorage.setItem(VR_AI_SAMPLE_CACHE_LS_KEY, JSON.stringify(map));
+    } catch (_) {}
+}
+
+function renderVrAiStylistResult(data, storeProds, box, summaryEl, recsEl) {
+    const summary = data && (data.styleSummary || data.summary || '');
+    const rawRecs = Array.isArray(data && (data.recommendations || data.items || data.products))
+        ? (data.recommendations || data.items || data.products)
+        : [];
+
+    const usedIds = new Set();
+    const finalRecs = [];
+    for (let i = 0; i < rawRecs.length && finalRecs.length < 3; i++) {
+        const rec = rawRecs[i] || {};
+        let matchedProd = storeProds.find(p => String(p.id) === String(rec.id) && !usedIds.has(String(p.id)));
+        if (!matchedProd) {
+            matchedProd = storeProds.find(p => !usedIds.has(String(p.id)));
+        }
+        if (matchedProd) {
+            usedIds.add(String(matchedProd.id));
+            finalRecs.push({
+                matchedProd,
+                reason: rec.reason || rec.description || ''
+            });
+        }
+    }
+    while (finalRecs.length < 3) {
+        const nextProd = storeProds.find(p => !usedIds.has(String(p.id)));
+        if (!nextProd) break;
+        usedIds.add(String(nextProd.id));
+        finalRecs.push({ matchedProd: nextProd, reason: '' });
+    }
+
+    if (summaryEl) summaryEl.textContent = summary || 'AI បានវិភាគបន្ទប់/ទូររួចរាល់ ហើយបានណែនាំទំនិញខាងក្រោម៖';
+    if (recsEl) {
+        const cartPlusSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fde08d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="10" y1="11" x2="14" y2="11"/></svg>';
+        recsEl.innerHTML = finalRecs.map(({ matchedProd, reason }) => {
+            const thumbUrl = matchedProd.image_url || (Array.isArray(matchedProd.images) && matchedProd.images[0]) || (typeof matchedProd.images === 'string' && matchedProd.images.startsWith('http') ? matchedProd.images : '') || matchedProd.cutout_image_url || matchedProd.image || '';
+            const name = String(matchedProd.name || '');
+            const priceStr = Number(matchedProd.price || 0).toFixed(2);
+            const skuVal = String(matchedProd.sku || matchedProd.code || matchedProd.id || '');
+            const safeId = String(matchedProd.id).replace(/'/g, '');
+            return `
+                <div role="button" tabindex="0"
+                     onclick="if(typeof selectVirtualRoomProduct==='function')selectVirtualRoomProduct('${safeId}');"
+                     class="relative w-full text-left p-2.5 rounded-xl bg-zinc-950/75 hover:bg-zinc-900 border border-gold-500/30 hover:border-gold-400/70 flex items-start gap-2.5 cursor-pointer transition active:scale-[0.98]">
+                    <img src="${thumbUrl}" alt="${name.replace(/"/g, '&quot;')}" style="width: 56px; height: 56px; object-fit: cover; border-radius: 10px; flex-shrink: 0; border: 1px solid rgba(212, 175, 55, 0.35);">
+                    <div class="min-w-0 flex-1 pr-9 space-y-0.5">
+                        <div class="text-[11px] font-extrabold text-gold-200 truncate">${name}</div>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-[10px] font-bold text-amber-400">$${priceStr}</span>
+                            ${skuVal ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-zinc-900 border border-gold-500/20 text-zinc-400">SKU: ${skuVal}</span>` : ''}
+                        </div>
+                        ${reason ? `<div class="text-[10px] text-zinc-300 leading-snug line-clamp-2">${reason}</div>` : ''}
+                    </div>
+                    <button type="button"
+                            title="ដាក់ចូលកន្ត្រក"
+                            aria-label="ដាក់ចូលកន្ត្រក"
+                            onclick="event.stopPropagation(); if(typeof addToCart==='function'){addToCart('${safeId}');} if(typeof showToast==='function'){showToast('បានបញ្ចូលទំនិញទៅកន្ត្រករួចរាល់!');}"
+                            style="width: 34px; height: 34px; background: rgba(212, 175, 55, 0.16); border: 1px solid rgba(245, 216, 150, 0.45); border-radius: 10px;"
+                            class="absolute bottom-2 right-2 flex items-center justify-center shrink-0 hover:brightness-125 transition active:scale-90">
+                        ${cartPlusSvg}
+                    </button>
+                </div>
+            `;
+        }).join('');
+    }
+    if (box) box.classList.remove('hidden');
+}
+
 async function runVirtualRoomAiStylist() {
     const btn = document.getElementById('vrAiStylistBtn');
     const box = document.getElementById('vrAiStylistResultBox');
     const summaryEl = document.getElementById('vrAiStylistSummary');
     const recsEl = document.getElementById('vrAiStylistRecs');
-    const defaultLabel = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/><path d="M19 3v4"/><path d="M17 5h4"/></svg><span>AI ជួយរើសទំនិញសមនឹងទូរនេះ</span>';
+
+    const sampleCacheKey = getVrAiSampleCacheKey();
+    const cachedSampleData = readVrAiSampleCache(sampleCacheKey);
+    const adminActive = isVrAiAdminActive();
+    const usage = getVrAiDailyUsage();
+
+    if (!adminActive && !cachedSampleData && (Number(usage.count) || 0) >= VR_AI_DAILY_LIMIT) {
+        if (summaryEl) summaryEl.textContent = '✨ លោកអ្នកបានប្រើប្រាស់ AI ជួយរើសទំនិញគ្រប់ 3/3 ដងសម្រាប់ថ្ងៃនេះហើយ — សូមជ្រើសរើសទំនិញខាងក្រោមដើម្បីសាកតាំងមើលដោយផ្ទាល់ ឬសាកល្បងម្តងទៀតនៅថ្ងៃស្អែក!';
+        if (recsEl) recsEl.innerHTML = '';
+        if (box) box.classList.remove('hidden');
+        updateVrAiStylistBtnBadge();
+        return;
+    }
 
     if (btn) {
         btn.disabled = true;
@@ -25510,6 +25693,12 @@ async function runVirtualRoomAiStylist() {
             if (typeof showToast === 'function') {
                 showToast('មិនមានទំនិញក្នុងហាងសម្រាប់វិភាគទេ');
             }
+            return;
+        }
+
+        // Serve 12-hour cached sample-room result instantaneously (0ms, no daily quota used)
+        if (cachedSampleData) {
+            renderVrAiStylistResult(cachedSampleData, storeProds, box, summaryEl, recsEl);
             return;
         }
 
@@ -25566,74 +25755,24 @@ async function runVirtualRoomAiStylist() {
         } catch (parseErr) {
             data = null;
         }
+        if (res.status === 429 || (data && data.quotaExceeded)) {
+            if (summaryEl) summaryEl.textContent = '✨ ថ្ងៃនេះ AI ទទួលការប្រឹក្សាច្រើនពេញកំណត់ហើយ — សូមជ្រើសរើសទំនិញខាងក្រោមដើម្បីសាកតាំងមើលដោយផ្ទាល់!';
+            if (recsEl) recsEl.innerHTML = '';
+            if (box) box.classList.remove('hidden');
+            return;
+        }
         if (!res.ok || (data && data.error)) {
             const serverMsg = (data && data.error) ? String(data.error) : ('HTTP ' + res.status);
             throw new Error(serverMsg);
         }
 
-        const summary = data && (data.styleSummary || data.summary || '');
-        const rawRecs = Array.isArray(data && (data.recommendations || data.items || data.products))
-            ? (data.recommendations || data.items || data.products)
-            : [];
-
-        const usedIds = new Set();
-        const finalRecs = [];
-        for (let i = 0; i < rawRecs.length && finalRecs.length < 3; i++) {
-            const rec = rawRecs[i] || {};
-            let matchedProd = storeProds.find(p => String(p.id) === String(rec.id) && !usedIds.has(String(p.id)));
-            if (!matchedProd) {
-                matchedProd = storeProds.find(p => !usedIds.has(String(p.id)));
-            }
-            if (matchedProd) {
-                usedIds.add(String(matchedProd.id));
-                finalRecs.push({
-                    matchedProd,
-                    reason: rec.reason || rec.description || ''
-                });
-            }
+        if (sampleCacheKey) {
+            writeVrAiSampleCache(sampleCacheKey, data);
         }
-        while (finalRecs.length < 3) {
-            const nextProd = storeProds.find(p => !usedIds.has(String(p.id)));
-            if (!nextProd) break;
-            usedIds.add(String(nextProd.id));
-            finalRecs.push({ matchedProd: nextProd, reason: '' });
+        if (!adminActive) {
+            incrementVrAiDailyUsage();
         }
-
-        if (summaryEl) summaryEl.textContent = summary || 'AI បានវិភាគបន្ទប់/ទូររួចរាល់ ហើយបានណែនាំទំនិញខាងក្រោម៖';
-        if (recsEl) {
-            const cartPlusSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fde08d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="10" y1="11" x2="14" y2="11"/></svg>';
-            recsEl.innerHTML = finalRecs.map(({ matchedProd, reason }) => {
-                const thumbUrl = matchedProd.image_url || (Array.isArray(matchedProd.images) && matchedProd.images[0]) || (typeof matchedProd.images === 'string' && matchedProd.images.startsWith('http') ? matchedProd.images : '') || matchedProd.cutout_image_url || matchedProd.image || '';
-                const name = String(matchedProd.name || '');
-                const priceStr = Number(matchedProd.price || 0).toFixed(2);
-                const skuVal = String(matchedProd.sku || matchedProd.code || matchedProd.id || '');
-                const safeId = String(matchedProd.id).replace(/'/g, '');
-                return `
-                    <div role="button" tabindex="0"
-                         onclick="if(typeof selectVirtualRoomProduct==='function')selectVirtualRoomProduct('${safeId}');"
-                         class="relative w-full text-left p-2.5 rounded-xl bg-zinc-950/75 hover:bg-zinc-900 border border-gold-500/30 hover:border-gold-400/70 flex items-start gap-2.5 cursor-pointer transition active:scale-[0.98]">
-                        <img src="${thumbUrl}" alt="${name.replace(/"/g, '&quot;')}" style="width: 56px; height: 56px; object-fit: cover; border-radius: 10px; flex-shrink: 0; border: 1px solid rgba(212, 175, 55, 0.35);">
-                        <div class="min-w-0 flex-1 pr-9 space-y-0.5">
-                            <div class="text-[11px] font-extrabold text-gold-200 truncate">${name}</div>
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="text-[10px] font-bold text-amber-400">$${priceStr}</span>
-                                ${skuVal ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-zinc-900 border border-gold-500/20 text-zinc-400">SKU: ${skuVal}</span>` : ''}
-                            </div>
-                            ${reason ? `<div class="text-[10px] text-zinc-300 leading-snug line-clamp-2">${reason}</div>` : ''}
-                        </div>
-                        <button type="button"
-                                title="ដាក់ចូលកន្ត្រក"
-                                aria-label="ដាក់ចូលកន្ត្រក"
-                                onclick="event.stopPropagation(); if(typeof addToCart==='function'){addToCart('${safeId}');} if(typeof showToast==='function'){showToast('បានបញ្ចូលទំនិញទៅកន្ត្រករួចរាល់!');}"
-                                style="width: 34px; height: 34px; background: rgba(212, 175, 55, 0.16); border: 1px solid rgba(245, 216, 150, 0.45); border-radius: 10px;"
-                                class="absolute bottom-2 right-2 flex items-center justify-center shrink-0 hover:brightness-125 transition active:scale-90">
-                            ${cartPlusSvg}
-                        </button>
-                    </div>
-                `;
-            }).join('');
-        }
-        if (box) box.classList.remove('hidden');
+        renderVrAiStylistResult(data, storeProds, box, summaryEl, recsEl);
     } catch (err) {
         console.warn('AI Room Stylist error:', err);
         const detail = err && err.message ? (' (' + err.message + ')') : '';
@@ -25644,9 +25783,15 @@ async function runVirtualRoomAiStylist() {
         if (btn) {
             btn.disabled = false;
             btn.style.opacity = '';
-            btn.innerHTML = defaultLabel;
+            btn.innerHTML = getVrAiDefaultBtnHtml();
         }
     }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', updateVrAiStylistBtnBadge);
+} else {
+    updateVrAiStylistBtnBadge();
 }
 </script>
 
