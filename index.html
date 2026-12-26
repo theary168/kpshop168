@@ -1742,7 +1742,7 @@
             <!-- Me Mini Promo Banner -->
             <div id="meMiniPromoBanner"
                  onclick="handleMeMiniPromoBannerClick()"
-                 style="display: none; width: 100%; aspect-ratio: 4 / 1; height: auto !important; border-radius: 16px; overflow: hidden; border: none !important; box-shadow: none !important; background: transparent !important; position: relative; cursor: pointer; pointer-events: auto;"
+                 style="display: none; width: 100% !important; height: auto !important; border-radius: 16px; overflow: hidden; border: none !important; box-shadow: none !important; background: transparent !important; position: relative; cursor: pointer; pointer-events: auto;"
                  class="transition active:scale-[0.99]">
                 <div id="meMiniPromoBannerMedia" style="width: 100%; height: 100%; pointer-events: none;">
                     <img id="meMiniPromoBannerImg" src="" alt="Promo Banner" style="object-fit: cover; width: 100%; height: 100%; display: block; pointer-events: none;" />
@@ -2754,6 +2754,19 @@
                                 </div>
                             </div>
 
+                            <div class="px-3 py-2 rounded-2xl bg-surface/90 border border-gold-500/25 flex items-center justify-between gap-2">
+                                <div>
+                                    <p class="text-[11px] text-zinc-400">សរុបបន្ទាប់ពីបញ្ចុះតម្លៃរួច៖</p>
+                                    <div class="flex items-baseline gap-2">
+                                        <span id="detailFinalTotal" class="text-base sm:text-lg font-extrabold text-gold-300">$0.00</span>
+                                        <span id="detailOriginalTotal" class="hidden text-xs text-zinc-500 line-through">$0.00</span>
+                                    </div>
+                                </div>
+                                <span id="detailSaveBadge" class="hidden px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold">
+                                    Save $0.00
+                                </span>
+                            </div>
+
                             <div class="grid grid-cols-3 gap-1.5 pt-1 text-center">
                                 <div class="px-2 py-1.5 rounded-xl bg-surface/70 border border-zinc-800 text-[10px] text-zinc-300 font-semibold">
                                     <i class="fa-solid fa-shield-halved text-gold-400 block mb-0.5 text-xs"></i>
@@ -2794,23 +2807,7 @@
                 </div>
             </div>
 
-            <!-- Sticky/Fixed Bottom Price Bar & Action Buttons -->
-            <div class="shrink-0 bg-charcoal/95  border-t border-gold-500/25 px-4 sm:px-5 py-3 space-y-2.5">
-                <div class="px-3 py-2 rounded-2xl bg-surface/90 border border-gold-500/25 flex items-center justify-between gap-2">
-                    <div>
-                        <p class="text-[11px] text-zinc-400">សរុបបន្ទាប់ពីបញ្ចុះតម្លៃរួច៖</p>
-                        <div class="flex items-baseline gap-2">
-                            <span id="detailFinalTotal" class="text-base sm:text-lg font-extrabold text-gold-300">$0.00</span>
-                            <span id="detailOriginalTotal" class="hidden text-xs text-zinc-500 line-through">$0.00</span>
-                        </div>
-                    </div>
-                    <span id="detailSaveBadge" class="hidden px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold">
-                        Save $0.00
-                    </span>
-                </div>
-
-                <!-- Action buttons moved cleanly to #stickyProductActionBar -->
-            </div>
+            <!-- Discounted total box moved beneath quantity selector -->
         </div>
     </div>
 
@@ -7308,7 +7305,7 @@
                                 <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full border text-[10px] font-bold ${statusBadgeCls}">
                                     ${escapeHtml(statusLabel)}
                                 </span>
-                                ${isHot ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-rose-600/90 text-white text-[9px] font-extrabold shadow">លក់ដាច់</span>` : (isNew ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-gold-500 text-obsidian text-[9px] font-extrabold shadow">ថ្មី</span>` : '')}
+
                                 <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-obsidian/85 border border-gold-500/25 text-gold-300 text-[10px] font-bold">
                                     ដឹកហ្វ្រី
                                 </span>
@@ -24323,8 +24320,15 @@
         const btn = document.getElementById('virtualRoomBgRemoveBtn');
         const url = getProdImgUrl(item.product);
         const cacheKey = url || item.uid;
-        const savedCutoutUrl = String((item.product && item.product.cutout_image_url) || '').trim();
-        if (/^https?:\/\//i.test(savedCutoutUrl)) {
+        const latestProd = (typeof window !== 'undefined' && window.state && Array.isArray(window.state.products)
+            ? window.state.products.find(p => String(p.id) === String(item.product && item.product.id))
+            : null)
+            || (typeof state !== 'undefined' && state && Array.isArray(state.products)
+                ? state.products.find(p => String(p.id) === String(item.product && item.product.id))
+                : null)
+            || item.product;
+        const savedCutoutUrl = String((latestProd && latestProd.cutout_image_url) || item.cutout_image_url || '').trim();
+        if (savedCutoutUrl && savedCutoutUrl.startsWith('http')) {
             if (aiCutoutCache.has(savedCutoutUrl)) {
                 item.activeImg = aiCutoutCache.get(savedCutoutUrl);
                 item.aiCutoutOn = true;
@@ -25779,7 +25783,7 @@ function applyMeMiniPromoBanner(cfg) {
     window._mePromoBannerCfg = clean;
     window._adminMeBannerTransform = { zoom: clean.zoom, posX: clean.posX, posY: clean.posY };
 
-    const transformCss = 'object-fit: cover; width: 100%; height: 100%; display: block; pointer-events: none; object-position: ' + clean.posX + '% ' + clean.posY + '%; transform: scale(' + (clean.zoom / 100) + '); transform-origin: ' + clean.posX + '% ' + clean.posY + '%;';
+    const transformCss = 'width: 100% !important; height: auto !important; display: block !important; object-fit: contain !important; pointer-events: none;';
 
     const bannerEl = document.getElementById('meMiniPromoBanner');
     const mediaEl = document.getElementById('meMiniPromoBannerMedia');
@@ -25974,6 +25978,13 @@ async function saveAdminMePromoBanner() {
     try {
         const client = (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : (window.supabaseClient || null);
         const rowId = (typeof STORE_CONFIG_ROW_ID !== 'undefined') ? STORE_CONFIG_ROW_ID : 'aura-store-config';
+        if (client && typeof client.rpc === 'function') {
+            try {
+                await client.rpc('save_me_promo_banner', { p_banner: cfg });
+            } catch (rpcErr) {
+                console.warn('save_me_promo_banner rpc warning:', rpcErr);
+            }
+        }
         if (client && typeof client.from === 'function') {
             const { error } = await client
                 .from('products')
@@ -26021,12 +26032,12 @@ async function initMeMiniPromoBanner() {
     } catch (_) {}
     try {
         const client = (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : (window.supabaseClient || null);
-        const rowId = (typeof STORE_CONFIG_ROW_ID !== 'undefined') ? STORE_CONFIG_ROW_ID : 'aura-store-config';
         if (client && typeof client.from === 'function') {
             const { data } = await client
                 .from('products')
                 .select('me_promo_banner')
-                .eq('id', rowId)
+                .not('me_promo_banner', 'is', null)
+                .limit(1)
                 .maybeSingle();
             if (data && data.me_promo_banner) {
                 applyMeMiniPromoBanner(data.me_promo_banner);
@@ -26035,6 +26046,25 @@ async function initMeMiniPromoBanner() {
         }
     } catch (_) {}
 }
+
+(function bindMeTabBannerRefresh() {
+    const init = () => {
+        const meView = document.getElementById('view-me');
+        if (!meView || meView.dataset.bannerRefreshBound) return;
+        meView.dataset.bannerRefreshBound = '1';
+        let lastHidden = meView.classList.contains('hidden');
+        const obs = new MutationObserver(() => {
+            const nowHidden = meView.classList.contains('hidden');
+            if (lastHidden && !nowHidden) {
+                initMeMiniPromoBanner();
+            }
+            lastHidden = nowHidden;
+        });
+        obs.observe(meView, { attributes: true, attributeFilter: ['class', 'style'] });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+})();
 
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initMeMiniPromoBanner);
