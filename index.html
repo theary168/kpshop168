@@ -26316,7 +26316,7 @@ function stickyProductGoHome() {
 </script>
 
 <script>
-// --- Surgical Fix: Hide all main tab views when opening Product Detail & restore previous tab on Back ---
+// --- Surgical Fix: Hide all main tab views when opening Product Detail, clear inline display:none in switchTab, & restore previous tab on Back ---
 (function() {
     const MAIN_VIEW_IDS = [
         'view-home',
@@ -26324,9 +26324,22 @@ function stickyProductGoHome() {
         'view-me',
         'view-messages',
         'view-cart',
-        'view-admin',
-        'virtualRoomPageView'
+        'view-admin'
     ];
+
+    function clearInlineDisplayOnMainViews() {
+        for (const id of MAIN_VIEW_IDS) {
+            const el = document.getElementById(id);
+            if (el) el.style.display = '';
+        }
+    }
+
+    function restoreBottomNav() {
+        const nav = (typeof getBottomNavElForStickyBar === 'function')
+            ? getBottomNavElForStickyBar()
+            : (document.querySelector('nav.fixed.bottom-0') || document.querySelector('.bottom-nav') || document.querySelector('nav'));
+        if (nav) nav.style.display = 'flex';
+    }
 
     function detectCurrentActiveTab() {
         const candidates = ['account', 'me', 'messages', 'cart', 'admin', 'home'];
@@ -26336,12 +26349,12 @@ function stickyProductGoHome() {
                 return name;
             }
         }
-        if (typeof currentTab === 'string' && currentTab) return currentTab;
-        if (typeof state === 'object' && state && state.activeTab) return state.activeTab;
+        if (typeof currentTab === 'string' && currentTab && currentTab !== 'product') return currentTab;
+        if (typeof state === 'object' && state && state.activeTab && state.activeTab !== 'product') return state.activeTab;
         return 'home';
     }
 
-    function hideAllMainViews() {
+    function hideAllMainViewsAndRoom() {
         for (const id of MAIN_VIEW_IDS) {
             const el = document.getElementById(id);
             if (el) {
@@ -26349,10 +26362,15 @@ function stickyProductGoHome() {
                 el.classList.add('hidden');
             }
         }
+        const vr = document.getElementById('virtualRoomPageView');
+        if (vr) {
+            vr.style.display = 'none';
+            vr.classList.add('hidden');
+        }
     }
 
     function showProductDetailOverlay() {
-        hideAllMainViews();
+        hideAllMainViewsAndRoom();
         const page = document.getElementById('productPageView');
         if (page) {
             page.classList.remove('hidden');
@@ -26365,6 +26383,48 @@ function stickyProductGoHome() {
         window.scrollTo({ top: 0, behavior: 'auto' });
     }
 
+    function clearProductQueryParam() {
+        try {
+            const url = new URL(window.location.href);
+            if (url.searchParams.has('product')) {
+                url.searchParams.delete('product');
+                window.history.replaceState({}, '', url.pathname + (url.search ? url.search : '') + url.hash);
+            }
+        } catch (e) {}
+    }
+
+    // 1. Wrap switchTab to ALWAYS clear inline display:none and hide product/sticky bar
+    if (typeof window.switchTab === 'function' && !window.switchTab._blankFixWrapped) {
+        const _origSwitchTab = window.switchTab;
+        const _wrappedSwitchTab = function(tabName) {
+            const page = document.getElementById('productPageView');
+            const bar = document.getElementById('stickyProductActionBar');
+            const vr = document.getElementById('virtualRoomPageView');
+            if (page) {
+                page.style.display = 'none';
+                page.classList.add('hidden');
+            }
+            if (bar) bar.style.display = 'none';
+            if (vr && tabName !== 'virtual-room') {
+                vr.style.display = 'none';
+                vr.classList.add('hidden');
+            }
+            clearInlineDisplayOnMainViews();
+            restoreBottomNav();
+            const res = _origSwitchTab.apply(this, arguments);
+            // Safety: ensure target view is not left hidden by inline style
+            const target = document.getElementById('view-' + tabName);
+            if (target) {
+                target.style.display = '';
+                target.classList.remove('hidden');
+            }
+            return res;
+        };
+        _wrappedSwitchTab._blankFixWrapped = true;
+        window.switchTab = _wrappedSwitchTab;
+    }
+
+    // 2. Wrap openProductDetail & openProductModal
     if (typeof window.openProductDetail === 'function' && !window.openProductDetail._tabFixWrapped) {
         const _origOpenProductDetail = window.openProductDetail;
         const _wrappedOpen = function(productId, options) {
@@ -26399,10 +26459,12 @@ function stickyProductGoHome() {
         window.openProductModal = _wrappedModal;
     }
 
+    // 3. Wrap closeProductDetailModal (← ត្រឡប់ក្រោយ) to clear ?product= and cleanly call switchTab
     if (typeof window.closeProductDetailModal === 'function' && !window.closeProductDetailModal._tabFixWrapped) {
         const _origCloseProductDetailModal = window.closeProductDetailModal;
         const _wrappedClose = function(fromPopstate) {
-            const targetTab = window.previousActiveTab || 'home';
+            const prev = window.previousActiveTab;
+            const targetTab = (prev && prev !== 'product') ? prev : 'home';
             const page = document.getElementById('productPageView');
             const bar = document.getElementById('stickyProductActionBar');
             if (page) {
@@ -26410,14 +26472,17 @@ function stickyProductGoHome() {
                 page.classList.add('hidden');
             }
             if (bar) bar.style.display = 'none';
+            clearProductQueryParam();
+            clearInlineDisplayOnMainViews();
+            restoreBottomNav();
             const res = _origCloseProductDetailModal.apply(this, arguments);
             if (typeof window.switchTab === 'function') {
                 window.switchTab(targetTab);
             } else {
                 const targetEl = document.getElementById('view-' + targetTab);
                 if (targetEl) {
+                    targetEl.style.display = '';
                     targetEl.classList.remove('hidden');
-                    targetEl.style.display = 'block';
                 }
             }
             return res;
@@ -26435,6 +26500,9 @@ function stickyProductGoHome() {
             page.classList.add('hidden');
         }
         if (bar) bar.style.display = 'none';
+        clearProductQueryParam();
+        clearInlineDisplayOnMainViews();
+        restoreBottomNav();
         window.previousActiveTab = 'home';
         if (typeof _origStickyHome === 'function') {
             return _origStickyHome.apply(this, arguments);
