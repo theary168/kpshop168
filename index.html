@@ -27020,5 +27020,164 @@ function stickyProductGoHome() {
     enhanceCategoryPills();
 })();
 </script>
+
+<script>
+// --- Surgical Fix: Sync vip_members.points into VIP Ring & Ensure Immediate Referral RPCs ---
+(function() {
+    window._vipMembersBonusPoints = window._vipMembersBonusPoints || 0;
+    window._vipMembersBonusPhone = window._vipMembersBonusPhone || '';
+
+    function _cleanPh(raw) {
+        return String(raw || '').replace(/[^0-9]/g, '');
+    }
+
+    function _getSb() {
+        if (typeof supabaseClient !== 'undefined' && supabaseClient && typeof supabaseClient.rpc === 'function') return supabaseClient;
+        if (window.supabase && typeof window.supabase.rpc === 'function') return window.supabase;
+        return null;
+    }
+
+    function _getFp() {
+        try {
+            let fp = localStorage.getItem('aura_device_fp_v1');
+            if (!fp) {
+                fp = 'aura_' + ((window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Math.random().toString(36).slice(2) + '_' + Date.now().toString(36)));
+                localStorage.setItem('aura_device_fp_v1', fp);
+            }
+            return fp;
+        } catch (e) {
+            return 'aura_fallback_' + Date.now().toString(36);
+        }
+    }
+
+    function _getActivePh() {
+        try {
+            if (typeof state === 'object' && state) {
+                const p = _cleanPh(state.customerPhone || (state.customerProfile && state.customerProfile.phone) || (state.user && state.user.phone) || '');
+                if (p.length >= 8) return p;
+            }
+            const keys = ['kp_customer_phone', 'customerPhone', 'aura_user_phone', 'verifiedPhone', 'vip_phone', 'phone'];
+            for (const k of keys) {
+                const v = _cleanPh(localStorage.getItem(k));
+                if (v.length >= 8) return v;
+            }
+        } catch (e) {}
+        return '';
+    }
+
+    function _toastTop(msg) {
+        const el = document.createElement('div');
+        el.textContent = msg;
+        el.style.cssText = 'position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:10300;background:#1a150e;color:#f5d896;border:1px solid rgba(212,175,55,0.75);padding:11px 18px;border-radius:999px;font-size:12.5px;font-weight:800;box-shadow:0 12px 32px rgba(0,0,0,0.72);pointer-events:none;max-width:92vw;text-align:center;';
+        document.body.appendChild(el);
+        setTimeout(() => { if (el.parentNode) el.remove(); }, 3400);
+    }
+
+    // 1. Trigger claim_referral_click as soon as Supabase client is ready
+    async function runImmediateRefClick() {
+        try {
+            const ref = _cleanPh(new URLSearchParams(window.location.search).get('ref'));
+            if (!ref || ref.length < 8) return;
+            localStorage.setItem('saved_ref_code', ref);
+            const myPhone = _getActivePh();
+            if (myPhone && myPhone === ref) return;
+            const sb = _getSb();
+            if (!sb) return;
+            const { data, error } = await sb.rpc('claim_referral_click', {
+                p_referrer_code: ref,
+                p_device_id: _getFp(),
+                p_visitor_phone: myPhone || null
+            });
+            if (!error && data && data.awarded === true) {
+                _toastTop('✨ អ្នកបានចូលតាមការណែនាំរបស់មិត្តភក្តិ (+0.5 ពិន្ទុជូនអ្នកណែនាំ)!');
+            }
+        } catch (e) {
+            console.warn('[Referral] immediate click sync:', e);
+        }
+    }
+
+    // 2. Fetch vip_members.points and add to VIP circular ring
+    async function fetchVipMemberPoints(forceRefresh) {
+        const sb = _getSb();
+        const phone = _getActivePh();
+        if (!sb || !phone) return 0;
+        if (!forceRefresh && window._vipMembersBonusPhone === phone && window._vipMembersBonusFetched) {
+            return window._vipMembersBonusPoints;
+        }
+        try {
+            const { data: vipRow, error } = await sb
+                .from('vip_members')
+                .select('points')
+                .eq('phone', phone)
+                .maybeSingle();
+            if (!error && vipRow) {
+                window._vipMembersBonusPoints = Number(vipRow.points || 0);
+                window._vipMembersBonusPhone = phone;
+                window._vipMembersBonusFetched = true;
+                // Trigger existing UI refresh if present
+                if (typeof window.renderVipRewardRing === 'function') window.renderVipRewardRing();
+                else if (typeof window.updateVipRewardRing === 'function') window.updateVipRewardRing();
+                const lbl = document.getElementById('vipRingPointsLabel');
+                if (lbl && typeof window.getVipRewardProgress === 'function') {
+                    const prog = window.getVipRewardProgress();
+                    lbl.textContent = Number(prog.earned || 0).toFixed(1) + ' / ' + (typeof VIP_TARGET_ITEMS !== 'undefined' ? Number(VIP_TARGET_ITEMS).toFixed(1) : '5.0');
+                }
+            }
+        } catch (e) {
+            console.warn('[VIP] vip_members.points fetch:', e);
+        }
+        return window._vipMembersBonusPoints;
+    }
+
+    window.refreshVipMemberPoints = () => fetchVipMemberPoints(true);
+
+    // Wrap getVipRewardProgress to include vip_members.points
+    if (typeof window.getVipRewardProgress === 'function' && !window.getVipRewardProgress._vipDbWrapped) {
+        const _origProgress = window.getVipRewardProgress;
+        const _wrappedProgress = function() {
+            const res = _origProgress.apply(this, arguments) || { earned: 0, isFull: false };
+            const bonus = Number(window._vipMembersBonusPoints || 0);
+            if (bonus > 0) {
+                const target = (typeof VIP_TARGET_ITEMS !== 'undefined' && VIP_TARGET_ITEMS) ? Number(VIP_TARGET_ITEMS) : 5;
+                const totalEarned = Number((Number(res.earned || 0) + bonus).toFixed(2));
+                return Object.assign({}, res, {
+                    earned: totalEarned,
+                    isFull: totalEarned >= target
+                });
+            }
+            return res;
+        };
+        _wrappedProgress._vipDbWrapped = true;
+        window.getVipRewardProgress = _wrappedProgress;
+    }
+
+    // Re-sync when switching to Me tab
+    if (typeof window.switchTab === 'function' && !window.switchTab._vipDbTabWrapped) {
+        const _origSwitch = window.switchTab;
+        const _wrappedSwitch = function(tabName) {
+            const r = _origSwitch.apply(this, arguments);
+            if (tabName === 'me' || tabName === 'account') {
+                setTimeout(() => fetchVipMemberPoints(true), 80);
+            }
+            return r;
+        };
+        _wrappedSwitch._vipDbTabWrapped = true;
+        window.switchTab = _wrappedSwitch;
+    }
+
+    // Wait briefly until supabaseClient is initialized, then trigger click claim & points fetch
+    let _tries = 0;
+    const _poll = setInterval(() => {
+        _tries++;
+        if (_getSb() || _tries > 25) {
+            clearInterval(_poll);
+            if (_getSb()) {
+                runImmediateRefClick();
+                fetchVipMemberPoints(true);
+            }
+        }
+    }, 200);
+})();
+</script>
 </body>
 </html>
