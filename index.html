@@ -27337,41 +27337,39 @@ function stickyProductGoHome() {
                         }
                     })();
 
-                    // Resize image to max 1280px JPEG Base64 and call AI OCR API
+                    // Call AI OCR API and surface raw diagnostics on empty result or error
                     try {
-                        const imageBase64 = await resizeTrackingImageToJpegBase64(dataUrl, 1280, 0.85);
-                        const resp = await fetch('https://kpauradecor.com/api/scan-tracking', {
+                        const res = await fetch('https://kpauradecor.com/api/scan-tracking', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ imageBase64, mimeType: 'image/jpeg' })
+                            body: JSON.stringify({
+                                imageBase64: dataUrl.split(',')[1] || '',
+                                mimeType: file.type || 'image/jpeg'
+                            })
                         });
-                        const data = await resp.json().catch(() => null);
-                        const codes = [];
-                        if (data) {
-                            if (Array.isArray(data.codes)) codes.push(...data.codes);
-                            else if (Array.isArray(data.trackingCodes)) codes.push(...data.trackingCodes);
-                            else if (Array.isArray(data.tracking_codes)) codes.push(...data.tracking_codes);
-                            else if (data.trackingCode) codes.push(String(data.trackingCode));
-                            else if (data.tracking_code) codes.push(String(data.tracking_code));
-                            else if (data.code) codes.push(String(data.code));
+                        const raw = await res.text();
+                        let data = null;
+                        try {
+                            data = JSON.parse(raw);
+                        } catch (_) {
+                            data = null;
                         }
-                        const cleanCodes = codes.map(c => String(c || '').trim()).filter(Boolean);
-                        if (cleanCodes.length > 0) {
+                        if (data && Array.isArray(data.trackingNumbers) && data.trackingNumbers.length > 0) {
                             const pickBtn = document.getElementById('vrBtnPickTrackingPhoto');
                             const trackingInput = pickBtn && pickBtn.parentElement
                                 ? pickBtn.parentElement.querySelector('input[type="text"]')
                                 : null;
                             if (trackingInput) {
-                                trackingInput.value = cleanCodes.join(', ');
+                                trackingInput.value = data.trackingNumbers.join(', ');
                                 trackingInput.dispatchEvent(new Event('input', { bubbles: true }));
                             }
-                            if (label) label.textContent = '✓ AI ចាប់បាន: ' + cleanCodes.join(', ');
+                            if (label) label.textContent = '✓ AI ចាប់បាន: ' + data.trackingNumbers.join(', ');
                         } else {
-                            if (label) label.textContent = '⚠️ រកមិនឃើញលេខ Tracking ក្នុងរូបនេះទេ — សូមវាយបញ្ចូលដោយដៃ';
+                            if (label) label.textContent = '⚠️ ' + (data?.error || data?.debug || raw.slice(0, 120));
                         }
                     } catch (err) {
                         console.warn('China tracking OCR error:', err);
-                        if (label) label.textContent = '⚠️ មិនអាចអានលេខ Tracking បានទេ — សូមពិនិត្យអ៊ីនធឺណិត ឬវាយដោយដៃ';
+                        if (label) label.textContent = '⚠️ ' + (err?.message || String(err));
                     }
 
                     await r2Promise;
