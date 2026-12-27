@@ -3487,6 +3487,15 @@
                     <span class="text-zinc-200">3. ចុះឈ្មោះ Check-in ប្រចាំថ្ងៃ</span>
                     <span class="font-extrabold text-[#f5d896] whitespace-nowrap">+0.5 ពិន្ទុ</span>
                 </div>
+                <div class="pt-1.5 mt-1 border-t border-zinc-700/60 space-y-1.5">
+                    <div class="text-zinc-200 leading-snug">
+                        4. <span class="font-bold text-[#f5d896]">ណែនាំមិត្តភក្តិ (Referral):</span> Share Link មិត្តចុចចូលទទួលបាន <span class="font-extrabold text-[#f5d896]">+0.5 ពិន្ទុភ្លាមៗ</span> និងពេលមិត្តទិញទំនិញទទួលបាន <span class="font-extrabold text-[#f5d896]">+1 ពិន្ទុ/មុខ</span> ទាំងអ្នកណែនាំ និងអ្នកទិញ!
+                    </div>
+                    <button type="button" onclick="closeVipClubInfoModal(); if (typeof openVipReferralModal === 'function') openVipReferralModal();"
+                            class="text-[11px] font-extrabold text-[#f5d896] hover:underline flex items-center gap-1 cursor-pointer bg-transparent border-0 p-0">
+                        ចុចយក Link ណែនាំមិត្តភក្តិ →
+                    </button>
+                </div>
             </div>
             <div id="vipClubInfoCtaWrap" class="space-y-1.5">
                 <p id="vipClubInfoCheckinCta" class="hidden text-[11.5px] font-bold text-amber-300 leading-snug">
@@ -26509,6 +26518,332 @@ function stickyProductGoHome() {
         }
         if (typeof window.switchTab === 'function') window.switchTab('home');
     };
+})();
+</script>
+
+<script>
+// --- Surgical Feature: Device-Protected VIP Referral Program ---
+(function() {
+    const FP_KEY = 'aura_device_fp_v1';
+    const SAVED_REF_KEY = 'saved_ref_code';
+    const AWARDED_ORDERS_KEY = 'aura_ref_awarded_orders_v1';
+
+    function cleanPhone(raw) {
+        return String(raw || '').replace(/[^0-9]/g, '');
+    }
+
+    function getDeviceFingerprint() {
+        try {
+            let fp = localStorage.getItem(FP_KEY);
+            if (!fp) {
+                const rand = (window.crypto && crypto.randomUUID)
+                    ? crypto.randomUUID()
+                    : ('fp_' + Math.random().toString(36).slice(2) + '_' + Date.now().toString(36));
+                fp = 'aura_' + rand;
+                localStorage.setItem(FP_KEY, fp);
+            }
+            return fp;
+        } catch (e) {
+            return 'aura_fallback_' + Date.now().toString(36);
+        }
+    }
+
+    function getCurrentMemberPhone() {
+        try {
+            const fromState = (typeof state === 'object' && state) ? (state.customerPhone || (state.user && state.user.phone) || '') : '';
+            if (cleanPhone(fromState)) return cleanPhone(fromState);
+            const lsKeys = ['kp_customer_phone', 'customerPhone', 'aura_user_phone', 'verifiedPhone', 'vip_phone', 'phone'];
+            for (const k of lsKeys) {
+                const v = cleanPhone(localStorage.getItem(k));
+                if (v && v.length >= 8) return v;
+            }
+            const subtitle = document.getElementById('customerHistorySubtitle');
+            if (subtitle) {
+                const m = (subtitle.textContent || '').match(/0[0-9]{7,9}/);
+                if (m) return m[0];
+            }
+        } catch (e) {}
+        return '';
+    }
+
+    function getSupabaseClient() {
+        if (typeof supabaseClient !== 'undefined' && supabaseClient && typeof supabaseClient.rpc === 'function') {
+            return supabaseClient;
+        }
+        if (window.supabase && typeof window.supabase.rpc === 'function') {
+            return window.supabase;
+        }
+        return null;
+    }
+
+    function notifyUser(msg) {
+        if (typeof window.showToast === 'function') {
+            window.showToast(msg);
+            return;
+        }
+        const t = document.createElement('div');
+        t.textContent = msg;
+        t.style.cssText = 'position:fixed;bottom:92px;left:50%;transform:translateX(-50%);z-index:99999;background:#1a150e;color:#f5d896;border:1px solid rgba(212,175,55,0.6);padding:10px 18px;border-radius:999px;font-size:12px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,0.6);pointer-events:none;';
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), 2600);
+    }
+
+    // 1. Track ?ref= Parameter & Claim Click via RPC
+    async function trackReferralClickOnLoad() {
+        try {
+            const url = new URL(window.location.href);
+            const rawRef = url.searchParams.get('ref');
+            const refCode = cleanPhone(rawRef);
+            if (!refCode || refCode.length < 8) return;
+            const myPhone = getCurrentMemberPhone();
+            if (myPhone && myPhone === refCode) return;
+            localStorage.setItem(SAVED_REF_KEY, refCode);
+            const deviceId = getDeviceFingerprint();
+            const sb = getSupabaseClient();
+            if (sb) {
+                const { error } = await sb.rpc('claim_referral_click', {
+                    p_referrer_code: refCode,
+                    p_device_id: deviceId,
+                    p_visitor_phone: myPhone || null
+                });
+                if (error) console.warn('[Referral] claim_referral_click:', error.message || error);
+            }
+        } catch (e) {
+            console.warn('[Referral] track error:', e);
+        }
+    }
+
+    // 2. Add compact Referral quick-action button in .aba-tile-grid & show details in #vipReferralModal
+    const GIFT_SVG_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 4.8 0 0 1 12 8a4.8 4.8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>';
+
+    function ensureReferralModalAndButton() {
+        // Remove any old inline card if present
+        const oldInline = document.getElementById('vipReferralCard');
+        if (oldInline) oldInline.remove();
+
+        // Add compact 5th tile button in #view-me .aba-tile-grid
+        const tileGrid = document.querySelector('#view-me .aba-tile-grid');
+        if (tileGrid) {
+            tileGrid.style.gridTemplateColumns = 'repeat(5, minmax(0, 1fr))';
+            if (!document.getElementById('meReferralBtn')) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.id = 'meReferralBtn';
+                btn.className = 'aba-app-tile';
+                btn.style.cssText = 'border-color:rgba(212,175,55,0.45);background:linear-gradient(145deg,#1d170d 0%,#120f09 100%);';
+                btn.innerHTML =
+                    '<span class="aba-tile-icon" style="display:inline-flex;align-items:center;justify-content:center;">' + GIFT_SVG_ICON + '</span>' +
+                    '<span class="aba-tile-label" style="color:#f5d896;font-size:10px;line-height:1.2;">ណែនាំមិត្តភក្តិ</span>';
+                btn.addEventListener('click', openVipReferralModal);
+                tileGrid.appendChild(btn);
+            }
+        }
+
+        // Ensure #vipReferralModal exists in document.body
+        let modal = document.getElementById('vipReferralModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'vipReferralModal';
+            modal.style.cssText = 'display:none;position:fixed;inset:0;z-index:10150;background:rgba(0,0,0,0.78);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;';
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) closeVipReferralModal();
+            });
+            document.body.appendChild(modal);
+        }
+        return modal;
+    }
+
+    function populateVipReferralModal() {
+        const modal = ensureReferralModalAndButton();
+        const memberPhone = getCurrentMemberPhone();
+        const isUnlinked = !memberPhone;
+        const codeDisplay = memberPhone || '0XXXXXXXX';
+        const refLink = memberPhone ? ('https://kpauradecor.com/?ref=' + memberPhone) : 'https://kpauradecor.com/?ref=0XXXXXXXX';
+        const unlinkedMsg = 'សូមបញ្ចូលលេខទូរស័ព្ទក្នុងគណនីជាមុន ប្រសិនចង់ទទួលបាន Link ផ្ទាល់ខ្លួន';
+        const shareText = encodeURIComponent('ប្រើលេខកូដណែនាំរបស់ខ្ញុំ (' + codeDisplay + ') ដើម្បីទទួលបានពិន្ទុ VIP +1 ពិន្ទុ/មុខនៅ KP Aura Decor!');
+        const tgUrl = 'https://t.me/share/url?url=' + encodeURIComponent(refLink) + '&text=' + shareText;
+
+        const noticeHtml = isUnlinked
+            ? '<div id="vipReferralUnlinkedNotice" style="font-size:11.5px;color:#f5d896;background:rgba(212,175,55,0.1);border:1px solid rgba(212,175,55,0.35);border-radius:10px;padding:8px 10px;margin-bottom:10px;line-height:1.45;">' + unlinkedMsg + '</div>'
+            : '';
+
+        modal.innerHTML =
+            '<div style="width:100%;max-width:420px;background:linear-gradient(145deg,#19150d 0%,#0f0d09 100%);border:1px solid rgba(212,175,55,0.5);border-radius:20px;padding:18px;box-shadow:0 18px 48px rgba(0,0,0,0.65);position:relative;">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">' +
+                    '<div style="display:flex;align-items:center;gap:8px;min-width:0;">' +
+                        GIFT_SVG_ICON +
+                        '<div style="font-size:14px;font-weight:800;color:#f5d896;line-height:1.3;">ណែនាំមិត្តភក្តិទទួលបានពិន្ទុ VIP (Referral)</div>' +
+                    '</div>' +
+                    '<button type="button" id="vipReferralModalCloseBtn" aria-label="Close" style="width:30px;height:30px;border-radius:999px;background:#262118;border:1px solid rgba(212,175,55,0.35);color:#f5d896;font-size:15px;font-weight:700;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;">✕</button>' +
+                '</div>' +
+                '<div style="display:inline-block;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(212,175,55,0.14);border:1px solid rgba(212,175,55,0.4);color:#f5d896;margin-bottom:10px;">Code: ' + codeDisplay + '</div>' +
+                '<div style="font-size:12px;color:#e5e7eb;line-height:1.6;margin-bottom:12px;">' +
+                    '<div>• មិត្តភក្តិចុចចូលតាម Link៖ ទទួលបាន <strong style="color:#f5d896;">+0.5 ពិន្ទុភ្លាមៗ</strong> (1 Device = 1 ដង)</div>' +
+                    '<div>• មិត្តភក្តិបញ្ជាទិញតាម Link៖ ទទួលបាន <strong style="color:#f5d896;">+1 ពិន្ទុ/មុខ</strong> ទាំងអ្នកណែនាំ និងអ្នកទិញ!</div>' +
+                '</div>' +
+                noticeHtml +
+                '<div style="display:flex;align-items:center;gap:8px;background:#0a0907;border:1px solid rgba(212,175,55,0.28);border-radius:12px;padding:9px 11px;margin-bottom:12px;">' +
+                    '<input id="vipReferralLinkInput" type="text" readonly value="' + refLink + '" style="flex:1;min-width:0;background:transparent;border:none;color:#f5d896;font-size:12px;font-weight:600;outline:none;" />' +
+                '</div>' +
+                '<div style="display:flex;gap:8px;">' +
+                    '<button type="button" id="vipCopyReferralBtn" style="flex:1;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,#f6dc9b 0%,#d4af37 55%,#b68c25 100%);color:#14120e;font-size:12px;font-weight:800;border:none;cursor:pointer;">📋 Copy Link</button>' +
+                    '<a id="vipShareTelegramBtn" href="' + tgUrl + '" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none;padding:10px 12px;border-radius:12px;background:#1f2937;border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;">✈️ Share ទៅ Telegram</a>' +
+                '</div>' +
+            '</div>';
+
+        const closeBtn = document.getElementById('vipReferralModalCloseBtn');
+        if (closeBtn) closeBtn.onclick = closeVipReferralModal;
+
+        const copyBtn = document.getElementById('vipCopyReferralBtn');
+        if (copyBtn) {
+            copyBtn.onclick = function() {
+                if (isUnlinked) {
+                    notifyUser(unlinkedMsg);
+                    return;
+                }
+                const inp = document.getElementById('vipReferralLinkInput');
+                const val = inp ? inp.value : refLink;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(val).then(() => notifyUser('📋 បានចម្លង Referral Link!')).catch(() => {
+                        if (inp) { inp.select(); document.execCommand('copy'); }
+                        notifyUser('📋 បានចម្លង Referral Link!');
+                    });
+                } else {
+                    if (inp) { inp.select(); document.execCommand('copy'); }
+                    notifyUser('📋 បានចម្លង Referral Link!');
+                }
+            };
+        }
+
+        const tgBtn = document.getElementById('vipShareTelegramBtn');
+        if (tgBtn) {
+            tgBtn.onclick = function(e) {
+                if (isUnlinked) {
+                    e.preventDefault();
+                    notifyUser(unlinkedMsg);
+                }
+            };
+        }
+    }
+
+    function openVipReferralModal() {
+        populateVipReferralModal();
+        const modal = document.getElementById('vipReferralModal');
+        if (modal) modal.style.display = 'flex';
+    }
+
+    function closeVipReferralModal() {
+        const modal = document.getElementById('vipReferralModal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    window.openVipReferralModal = openVipReferralModal;
+    window.closeVipReferralModal = closeVipReferralModal;
+
+    function renderReferralCardInMe() {
+        ensureReferralModalAndButton();
+    }
+
+    // 3. Inject subtle Referral Code input into Checkout modal/form
+    function injectCheckoutReferralInput() {
+        if (document.getElementById('checkoutReferralCodeInput')) {
+            const existing = document.getElementById('checkoutReferralCodeInput');
+            const saved = localStorage.getItem(SAVED_REF_KEY) || '';
+            if (saved && !existing.value) existing.value = saved;
+            return;
+        }
+        const phoneEl = document.getElementById('checkoutPhone') || document.querySelector('#view-cart input[type="tel"]') || document.querySelector('form[onsubmit*="submitOrder"] input[type="tel"]');
+        if (!phoneEl) return;
+        const container = phoneEl.closest('div') || phoneEl.parentElement;
+        if (!container) return;
+
+        const wrap = document.createElement('div');
+        wrap.id = 'checkoutReferralCodeWrap';
+        wrap.className = 'mt-2.5';
+        const savedRef = localStorage.getItem(SAVED_REF_KEY) || '';
+        wrap.innerHTML =
+            '<label for="checkoutReferralCodeInput" style="display:block;font-size:11px;font-weight:700;color:#d4af37;margin-bottom:4px;">លេខកូដអ្នកណែនាំ (Referral Code)</label>' +
+            '<input id="checkoutReferralCodeInput" type="text" value="' + savedRef.replace(/"/g, '') + '" placeholder="ឧ. 012345678 (ស្រេចចិត្ត)" ' +
+            'style="width:100%;padding:9px 12px;border-radius:12px;background:#14120e;border:1px solid rgba(212,175,55,0.3);color:#f5d896;font-size:12px;outline:none;" />';
+        container.insertAdjacentElement('afterend', wrap);
+    }
+
+    // 4. Wrap submitOrder to award +1 pt/item for BOTH referrer & buyer (double-award guarded)
+    function awardOrderReferralIfEligible(buyerPhone, totalQty, orderKey) {
+        const refInput = document.getElementById('checkoutReferralCodeInput');
+        const refCode = cleanPhone((refInput && refInput.value) || localStorage.getItem(SAVED_REF_KEY) || '');
+        const cleanBuyer = cleanPhone(buyerPhone || getCurrentMemberPhone());
+        if (!refCode || refCode.length < 8 || !cleanBuyer || cleanBuyer === refCode || totalQty <= 0) return;
+
+        try {
+            const awarded = JSON.parse(localStorage.getItem(AWARDED_ORDERS_KEY) || '[]');
+            if (orderKey && awarded.includes(orderKey)) return;
+            const sb = getSupabaseClient();
+            if (!sb) return;
+            sb.rpc('award_referral_order_points', {
+                p_referrer_code: refCode,
+                p_buyer_phone: cleanBuyer,
+                p_item_count: totalQty
+            }).then(({ error }) => {
+                if (error) {
+                    console.warn('[Referral] award_referral_order_points:', error.message || error);
+                    return;
+                }
+                if (orderKey) {
+                    awarded.push(orderKey);
+                    localStorage.setItem(AWARDED_ORDERS_KEY, JSON.stringify(awarded.slice(-100)));
+                }
+                notifyUser('🎁 ទទួលបានពិន្ទុ VIP +' + totalQty + ' ពិន្ទុ (Referral)!');
+                if (typeof window.renderVipPoints === 'function') window.renderVipPoints();
+                if (typeof window.updateVipRing === 'function') window.updateVipRing();
+                if (typeof window.renderCustomerLoyalty === 'function') window.renderCustomerLoyalty();
+            }).catch(err => console.warn('[Referral] rpc error:', err));
+        } catch (e) {}
+    }
+
+    if (typeof window.submitOrder === 'function' && !window.submitOrder._refWrapped) {
+        const _origSubmitOrder = window.submitOrder;
+        const _wrappedSubmitOrder = async function(e) {
+            const cartSnapshot = (typeof state === 'object' && state && Array.isArray(state.cart))
+                ? state.cart.reduce((sum, it) => sum + (Number(it.qty || it.quantity || 1)), 0)
+                : 0;
+            const phoneEl = document.getElementById('checkoutPhone');
+            const buyerPhone = phoneEl ? phoneEl.value : getCurrentMemberPhone();
+            const res = await _origSubmitOrder.apply(this, arguments);
+            if (cartSnapshot > 0) {
+                const orderKey = cleanPhone(buyerPhone) + '_' + cartSnapshot + '_' + new Date().toISOString().slice(0, 16);
+                awardOrderReferralIfEligible(buyerPhone, cartSnapshot, orderKey);
+            }
+            return res;
+        };
+        _wrappedSubmitOrder._refWrapped = true;
+        window.submitOrder = _wrappedSubmitOrder;
+    }
+
+    function initReferralProgram() {
+        getDeviceFingerprint();
+        renderReferralCardInMe();
+        injectCheckoutReferralInput();
+        trackReferralClickOnLoad();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initReferralProgram);
+    } else {
+        initReferralProgram();
+    }
+    // Re-sync referral card when switching to Me/Cart
+    if (typeof window.switchTab === 'function' && !window.switchTab._refUiWrapped) {
+        const _origTab = window.switchTab;
+        const _wrappedTab = function(tabName) {
+            const r = _origTab.apply(this, arguments);
+            if (tabName === 'me' || tabName === 'account') setTimeout(renderReferralCardInMe, 30);
+            if (tabName === 'cart') setTimeout(injectCheckoutReferralInput, 30);
+            return r;
+        };
+        _wrappedTab._refUiWrapped = true;
+        window.switchTab = _wrappedTab;
+    }
 })();
 </script>
 </body>
