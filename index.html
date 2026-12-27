@@ -983,6 +983,107 @@
     animation: mePromoChevronNudge 2.2s ease-in-out infinite;
 }
 </style>
+
+    <style id="adminLightModeStyles">
+        #view-admin.admin-light-mode {
+            background: #f4f5f7 !important;
+            color: #111827 !important;
+            padding: 16px;
+            border-radius: 24px;
+        }
+        #view-admin.admin-light-mode .bg-charcoal,
+        #view-admin.admin-light-mode .bg-charcoal\/95,
+        #view-admin.admin-light-mode .bg-surface,
+        #view-admin.admin-light-mode .bg-zinc-900,
+        #view-admin.admin-light-mode .bg-zinc-900\/80,
+        #view-admin.admin-light-mode .bg-zinc-900\/90,
+        #view-admin.admin-light-mode .bg-zinc-950,
+        #view-admin.admin-light-mode .bg-obsidian,
+        #view-admin.admin-light-mode .bg-obsidian\/90,
+        #view-admin.admin-light-mode #vrBatchTrackingQueueBox,
+        #view-admin.admin-light-mode #vrTrackingPhotoStatusBox,
+        #view-admin.admin-light-mode table tr {
+            background: #ffffff !important;
+            border-color: #e2e8f0 !important;
+            color: #111827 !important;
+        }
+        #view-admin.admin-light-mode input,
+        #view-admin.admin-light-mode select,
+        #view-admin.admin-light-mode textarea {
+            background: #f8fafc !important;
+            border-color: #cbd5e1 !important;
+            color: #0f172a !important;
+        }
+        #view-admin.admin-light-mode input::placeholder,
+        #view-admin.admin-light-mode textarea::placeholder {
+            color: #64748b !important;
+        }
+        #view-admin.admin-light-mode .text-white,
+        #view-admin.admin-light-mode .text-zinc-100,
+        #view-admin.admin-light-mode .text-zinc-200 {
+            color: #111827 !important;
+        }
+        #view-admin.admin-light-mode .text-zinc-300,
+        #view-admin.admin-light-mode .text-zinc-400,
+        #view-admin.admin-light-mode .text-zinc-500,
+        #view-admin.admin-light-mode label {
+            color: #475569 !important;
+        }
+        #view-admin.admin-light-mode .border-zinc-700,
+        #view-admin.admin-light-mode .border-zinc-800,
+        #view-admin.admin-light-mode .border-gold-500\/25,
+        #view-admin.admin-light-mode .border-gold-500\/30,
+        #view-admin.admin-light-mode .border-gold-500\/35 {
+            border-color: #e2e8f0 !important;
+        }
+        #view-admin.admin-light-mode .text-gold-300,
+        #view-admin.admin-light-mode .text-gold-400 {
+            color: #92400e !important;
+        }
+        #view-admin.admin-light-mode .bg-gold-500,
+        #view-admin.admin-light-mode #adminAddProductBtn,
+        #view-admin.admin-light-mode #vrBtnBatchSaveAll {
+            background: #d4af37 !important;
+            color: #0f172a !important;
+            border-color: #b45309 !important;
+        }
+        #view-admin.admin-light-mode #adminThemeToggleBtn {
+            background: #1e293b !important;
+            color: #f8fafc !important;
+            border-color: #334155 !important;
+        }
+    </style>
+
+    <style id="adminLuxuryGoldStyles">
+        #view-admin .admin-nav-tabs button {
+            border: 1px solid rgba(212, 175, 55, 0.22);
+            border-radius: 9999px !important;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        #view-admin .admin-nav-tabs button.bg-gold-500 {
+            background: linear-gradient(135deg, #f5d896 0%, #d4af37 100%) !important;
+            color: #14120e !important;
+            font-weight: 700 !important;
+            border-color: rgba(245, 216, 150, 0.7) !important;
+            box-shadow: 0 4px 12px rgba(212, 175, 55, 0.25) !important;
+        }
+        #view-admin .bg-surface,
+        #view-admin .bg-charcoal {
+            border-radius: 14px;
+            border: 1px solid rgba(212, 175, 55, 0.2);
+        }
+        #view-admin.admin-light-mode .admin-nav-tabs button.bg-gold-500 {
+            background: linear-gradient(135deg, #f5d896 0%, #d4af37 100%) !important;
+            color: #14120e !important;
+            border-color: #b45309 !important;
+        }
+        #view-admin.admin-light-mode .bg-surface,
+        #view-admin.admin-light-mode .bg-charcoal {
+            border-color: #e2e8f0 !important;
+        }
+    </style>
 </head>
 <body class="min-h-screen bg-obsidian text-zinc-100 pb-24">
     <!-- Top Header -->
@@ -1833,6 +1934,16 @@
                     </button>
                     <span id="adminRoleBadge"
                           class="hidden px-3 py-2 rounded-xl border text-xs font-extrabold items-center gap-1.5"></span>
+                    <button type="button" id="adminGlobalSearchToggleBtn" onclick="toggleAdminGlobalSearch()"
+                            title="ស្វែងរកសកល (Global Search)"
+                            style="width: 36px; height: 36px; border-radius: 9999px; background: rgba(212, 175, 55, 0.12); border: 1px solid rgba(212, 175, 55, 0.35); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer;"
+                            class="transition hover:opacity-90">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    </button>
+                    <button type="button" id="adminThemeToggleBtn" onclick="toggleAdminTheme()"
+                            class="px-3.5 py-2.5 rounded-full bg-surface hover:bg-zinc-800 border border-gold-500/40 text-gold-300 text-xs font-bold flex items-center gap-1.5 transition">
+                        ☀️ ផ្ទៃស
+                    </button>
                     <button type="button" onclick="exitAdminMode()"
                             class="px-3.5 py-2.5 rounded-xl bg-surface hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-bold transition">
                         ចាកចេញ
@@ -1840,22 +1951,23 @@
                 </div>
             </div>
 
-            <!-- GLOBAL ADMIN SEARCH BAR -->
-            <div id="globalAdminSearchContainer" class="relative">
+            <!-- GLOBAL ADMIN SEARCH BAR (Collapsible) -->
+            <div id="globalAdminSearchContainer" class="relative" style="display: none;">
                 <div class="relative flex items-center">
                     <input type="text"
                            id="globalAdminSearchInput"
                            oninput="handleGlobalAdminSearch(this.value)"
                            onfocus="handleGlobalAdminSearch(this.value)"
-                           placeholder="🔍 Search"
-                           style="font-size: 16px;"
+                           placeholder="ស្វែងរកសកល..."
+                           style="font-size: 15px;"
                            autocomplete="off"
-                           class="w-full pl-4 pr-11 py-2.5 rounded-2xl bg-charcoal border border-gold-500/40 text-white placeholder-zinc-400 focus:outline-none focus:border-gold-400 focus:ring-2 focus:ring-gold-500/20 shadow-md transition" />
+                           class="w-full pl-4 pr-11 py-2 rounded-2xl bg-charcoal border border-gold-500/40 text-white placeholder-zinc-400 focus:outline-none focus:border-gold-400 focus:ring-2 focus:ring-gold-500/20 shadow-md transition" />
                     <button type="button"
                             id="globalAdminSearchClearBtn"
-                            onclick="clearGlobalAdminSearch()"
-                            aria-label="Clear search"
-                            class="hidden absolute right-2.5 w-7 h-7 rounded-xl bg-zinc-800/90 hover:bg-gold-500/20 border border-zinc-700 hover:border-gold-400/50 text-zinc-300 hover:text-gold-300 text-xs font-extrabold items-center justify-center transition">
+                            onclick="closeAdminGlobalSearch()"
+                            aria-label="Close global search"
+                            style="display: inline-flex;"
+                            class="absolute right-2.5 w-7 h-7 rounded-full bg-zinc-800/90 hover:bg-gold-500/20 border border-zinc-700 hover:border-gold-400/50 text-zinc-300 hover:text-gold-300 text-xs font-extrabold items-center justify-center transition cursor-pointer">
                         ✕
                     </button>
                 </div>
@@ -1867,61 +1979,61 @@
             <div class="admin-nav-tabs flex items-center gap-2 border-b border-zinc-800 pb-3 overflow-x-auto no-scrollbar">
                 <button type="button" id="adminTabProducts" onclick="switchAdminTab('products')"
                         class="px-4 py-2 rounded-xl bg-gold-500 text-obsidian text-xs font-extrabold whitespace-nowrap transition">
-                    <i class="fa-solid fa-boxes-stacked mr-1"></i>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
                     <span class="hidden md:inline">គ្រប់គ្រងទំនិញ &amp; ស្តុក</span>
                     <span class="md:hidden">ទំនិញ &amp; ស្តុក</span>
                 </button>
                 <button type="button" id="adminTabOrders" onclick="switchAdminTab('orders')"
                         class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap transition">
-                    <i class="fa-solid fa-receipt mr-1"></i>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>
                     <span class="hidden md:inline">វិក្កយបត្រ &amp; ភ្ញៀវ</span>
                     <span class="md:hidden">វិក្កយបត្រ</span>
                 </button>
                 <button type="button" id="adminTabCreateInvoice" onclick="switchAdminTab('orders'); openAdminCreateInvoiceModal();"
                         class="px-4 py-2 rounded-xl bg-gold-500/15 hover:bg-gold-500/25 border border-gold-400/40 text-gold-300 text-xs font-extrabold whitespace-nowrap transition">
-                    <i class="fa-solid fa-file-circle-plus mr-1"></i>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="M9 15h6"/></svg>
                     <span class="hidden md:inline">Create Invoice</span>
                     <span class="md:hidden">បង្កើតវិក្កយបត្រ</span>
                 </button>
                 <button type="button" id="adminTabPromos" onclick="switchAdminTab('promos')"
                         class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap transition">
-                    <span>🎟️ កូដប្រូម៉ូសិន / រង្វាន់</span>
+                    <span class="inline-flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg><span>កូដប្រូម៉ូសិន / រង្វាន់</span></span>
                 </button>
                 <button type="button" id="adminTabMessages" onclick="switchAdminTab('messages')"
                         class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition">
-                    <i class="fa-solid fa-comment-dots"></i>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                     <span>តបសារភ្ញៀវ</span>
                     <span id="adminTabMsgBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">0</span>
                 </button>
                 <button type="button" id="adminTabBanner" onclick="switchAdminTab('banner')"
                         class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap transition">
-                    <i class="fa-solid fa-image mr-1"></i>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
                     <span class="hidden md:inline">កែក្របមុខ &amp; Banner</span>
                     <span class="md:hidden">Banner</span>
                 </button>
                 <button type="button" id="adminTabReviews" onclick="switchAdminTab('reviews')"
                         class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition">
-                    <i class="fa-solid fa-star-half-stroke"></i>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                     <span class="hidden md:inline">គ្រប់គ្រង Review</span>
                     <span class="md:hidden">Review</span>
                     <span id="adminTabReviewBadge" class="hidden px-1.5 py-0.5 rounded-full bg-amber-500 text-obsidian text-[10px] font-extrabold">0</span>
                 </button>
                 <button type="button" id="adminTabStockLogs" onclick="switchAdminTab('stocklogs')"
                         class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition">
-                    <i class="fa-solid fa-clipboard-list"></i>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
                     <span class="hidden md:inline">ប្រវត្តិស្តុក (Stock Logs)</span>
                     <span class="md:hidden">ប្រវត្តិស្តុក</span>
                 </button>
                 <button type="button" id="adminTabChinaInbound" onclick="switchAdminTab('chinainbound')"
                         class="px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition">
-                    <span>📦</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
                     <span class="hidden md:inline">ទំនិញពីចិន &amp; Scan Barcode</span>
                     <span class="md:hidden">ទំនិញពីចិន</span>
                     <span id="adminTabChinaBadge" class="hidden px-1.5 py-0.5 rounded-full bg-gold-500 text-obsidian text-[10px] font-extrabold">0</span>
                 </button>
                 <button type="button" id="adminTabProfitLoss" onclick="switchAdminTab('profitloss')"
                         class="hidden px-4 py-2 rounded-xl bg-surface hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition">
-                    <i class="fa-solid fa-chart-line text-gold-400"></i>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
                     <span class="hidden md:inline">របាយការណ៍ចំណេញ-ខាត</span>
                     <span class="md:hidden">ចំណេញ-ខាត</span>
                 </button>
@@ -1933,7 +2045,7 @@
                 <!-- Quick Add China Inbound Tracking Card -->
                 <div class="bg-surface border border-gold-500/25 rounded-2xl p-4 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h3 class="text-sm font-extrabold text-gold-400">➕ បញ្ចូលលេខ Tracking ទំនិញពីចិន</h3>
+                        <h3 class="text-sm font-extrabold text-gold-400 flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span>បញ្ចូលលេខ Tracking ទំនិញពីចិន</span></h3>
                         <span class="text-[11px] text-zinc-400">គាំទ្រ Tracking ច្រើនលើ SKU តែមួយ &amp; ទំនិញច្រើនមុខក្នុង Tracking តែមួយ</span>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
@@ -1943,12 +2055,12 @@
                                 <input id="chinaTrackingInput" type="text" placeholder="លេខ Tracking ឬ Barcode..."
                                        oninput="checkChinaTrackingDuplicate()" onchange="checkChinaTrackingDuplicate()"
                                        class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-gold-500 text-xs text-white outline-none transition" />
-                                <button type="button" id="vrBtnPickTrackingPhoto" onclick="document.getElementById('vrInputTrackingPhoto').click()" style="cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(212, 175, 55, 0.5); background: rgba(212, 175, 55, 0.14); color: #f5d896; font-size: 12px; font-weight: 600; flex-shrink: 0;">📸 Upload រូប Tracking</button>
+                                <button type="button" id="vrBtnPickTrackingPhoto" onclick="document.getElementById('vrInputTrackingPhoto').click()" style="cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(212, 175, 55, 0.5); background: rgba(212, 175, 55, 0.14); color: #f5d896; font-size: 12px; font-weight: 600; flex-shrink: 0;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg><span>Upload រូប Tracking</span></button>
                                 <input type="file" id="vrInputTrackingPhoto" accept="image/*" multiple style="display: none;">
                                 <button type="button" onclick="openChinaBarcodeScanner('fill_input')"
                                         title="Scan ដើម្បីបំពេញលេខ Tracking"
-                                        class="shrink-0 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-gold-500/40 text-gold-400 text-sm transition">
-                                    📷
+                                        class="shrink-0 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-gold-500/40 text-gold-400 text-sm transition flex items-center justify-center">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
                                 </button>
                             </div>
                             <div id="vrTrackingPhotoStatusBox" style="display: none; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(24, 22, 19, 0.9); border: 1px solid rgba(212, 175, 55, 0.3); align-items: center; gap: 10px;"><img id="vrTrackingPhotoPreviewImg" style="width: 46px; height: 46px; object-fit: cover; border-radius: 8px; border: 1px solid #d4af37;"><span id="vrTrackingPhotoStatusLabel" style="font-size: 12px; color: #f5d896; flex: 1;"></span><button type="button" id="vrBtnClearTrackingPhoto" style="color: #fca5a5; font-size: 13px; padding: 4px 8px;">✕</button></div>
@@ -1979,7 +2091,7 @@
                     <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
                         <button type="button" onclick="saveChinaInboundShipment()"
                                 class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian text-xs font-extrabold transition flex items-center gap-1.5">
-                            <span>💾</span><span>រក្សាទុក</span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg><span>រក្សាទុក</span>
                         </button>
                     </div>
                 </div>
@@ -1988,12 +2100,12 @@
                 <div class="bg-gradient-to-r from-zinc-900 via-zinc-900/95 to-amber-950/30 border border-gold-500/35 rounded-2xl p-4 flex flex-col md:flex-row items-stretch md:items-center gap-3">
                     <button type="button" onclick="openChinaBarcodeScanner('receive')"
                             class="shrink-0 px-5 py-3 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian text-sm font-extrabold shadow-lg transition flex items-center justify-center gap-2">
-                        <span>📷</span><span>Scan Barcode ចូលឃ្លាំង</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg><span>Scan Barcode ចូលឃ្លាំង</span>
                     </button>
                     <div class="flex-1 flex items-center gap-2">
                         <input id="chinaHardwareScanInput" type="text"
                                onkeydown="if(event.key==='Enter'){event.preventDefault();handleChinaHardwareScanSubmit();}"
-                               placeholder="🔫 ឬបាញ់ Scanner USB/Bluetooth រួចចុច Enter..."
+                               placeholder="ឬបាញ់ Scanner USB/Bluetooth រួចចុច Enter..."
                                class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian/90 border border-gold-500/30 focus:border-gold-400 text-xs text-white outline-none" />
                         <button type="button" onclick="handleChinaHardwareScanSubmit()"
                                 class="shrink-0 px-3.5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-bold text-gold-300 transition">
@@ -2008,11 +2120,11 @@
                         <div class="flex items-center gap-2 overflow-x-auto">
                             <button type="button" id="chinaSubTabInTransit" onclick="setChinaInboundSubTab('in_transit')"
                                     class="px-3.5 py-2 rounded-xl bg-gold-500 text-obsidian text-xs font-extrabold whitespace-nowrap transition">
-                                🚚 កំពុងដឹកពីចិន (In-Transit) (<span id="chinaInTransitCount">0</span>)
+                                <span class="inline-flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg><span>កំពុងដឹកពីចិន (In-Transit) (<span id="chinaInTransitCount">0</span>)</span></span>
                             </button>
                             <button type="button" id="chinaSubTabArrived" onclick="setChinaInboundSubTab('arrived')"
                                     class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-bold whitespace-nowrap transition">
-                                ✅ ចូលឃ្លាំងរួចរាល់ (Arrived) (<span id="chinaArrivedCount">0</span>)
+                                <span class="inline-flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span>ចូលឃ្លាំងរួចរាល់ (Arrived) (<span id="chinaArrivedCount">0</span>)</span></span>
                             </button>
                         </div>
                 <div class="flex flex-wrap items-center gap-2">
@@ -2021,21 +2133,22 @@
                                    class="w-full md:w-56 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-gold-500 text-xs text-white outline-none" />
                             <button type="button" onclick="downloadChinaTrackingCsvTemplate()"
                                     class="shrink-0 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-xs font-bold whitespace-nowrap transition flex items-center gap-1">
-                                <span>📄</span><span>គំរូ CSV</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span>គំរូ CSV</span>
                             </button>
                             <input id="chinaCsvUploadInput" type="file" accept=".csv" class="hidden" onchange="handleChinaTrackingCsvUpload(event)" />
                             <button type="button" onclick="document.getElementById('chinaCsvUploadInput')?.click()"
                                     class="shrink-0 px-3 py-2 rounded-xl bg-gold-500/20 hover:bg-gold-500/35 border border-gold-500/40 text-gold-300 text-xs font-extrabold whitespace-nowrap transition flex items-center gap-1">
-                                <span>📥</span><span>Upload CSV</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg><span>Upload CSV</span>
                             </button>
                             <button type="button" onclick="exportChinaInboundShipmentsCsv()"
                                     class="shrink-0 px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold whitespace-nowrap transition flex items-center gap-1">
-                                <span>📊</span><span>ទាញយក Excel</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg><span>ទាញយក Excel</span>
                             </button>
                             <button type="button" onclick="renderAdminChinaInboundSection(true)"
                                     title="Refresh"
-                                    class="shrink-0 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 transition">
-                                🔄
+                                    style="background: rgba(212, 175, 55, 0.14); border: 1px solid rgba(212, 175, 55, 0.35);"
+                                    class="shrink-0 w-9 h-9 rounded-xl inline-flex items-center justify-center transition hover:opacity-90 cursor-pointer">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
                             </button>
                         </div>
                     </div>
@@ -15852,7 +15965,7 @@
                 <div class="rounded-3xl bg-charcoal border border-gold-500/25 p-4 flex flex-wrap items-center justify-between gap-2.5">
                     <div>
                         <p class="text-xs font-extrabold text-gold-300">
-                            <i class="fa-solid fa-file-import mr-1"></i> Import / Export ទិន្នន័យទំនិញ &amp; ស្តុក
+                            <span class="inline-flex items-center gap-1.5"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-3px;flex-shrink:0;"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span>Import / Export ទិន្នន័យទំនិញ &amp; ស្តុក</span></span>
                         </p>
                         <p class="text-[11px] text-zinc-400">គាំទ្រ CSV (Excel) និង JSON backup/restore ទំនិញ</p>
                     </div>
@@ -15905,12 +16018,12 @@
                         <input id="adminProdSearchInput" type="text"
                                value="${escapeAttr(state.adminProdSearch || '')}"
                                oninput="setAdminProdSearch(this.value)"
-                               placeholder="ស្វែងរកទំនិញតាម ឈ្មោះ, SKU, ប្រភេទ ឬ ទីតាំងធ្នើរ (📍 ទូរ/ធ្នើរ)..."
+                               placeholder="ស្វែងរកទំនិញតាម ឈ្មោះ, SKU, ប្រភេទ ឬ ទីតាំងធ្នើរ (ទូរ/ធ្នើរ)..."
                                class="w-full pl-9 pr-4 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-gold-400">
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800/80">
                         <div class="flex flex-wrap items-center gap-1.5">
-                            <span class="text-[11px] font-bold text-zinc-400 mr-1">📅 ច្រោះតាមថ្ងៃខែសម្រាប់រាប់ស្តុក៖</span>
+                            <span class="text-[11px] font-bold text-zinc-400 mr-1 inline-flex items-center gap-1.5"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-3px;flex-shrink:0;"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg><span>ច្រោះតាមថ្ងៃខែសម្រាប់រាប់ស្តុក៖</span></span>
                             ${[
                                 { key: 'all', label: 'ទាំងអស់ (All)' },
                                 { key: 'today', label: 'ថ្ងៃនេះ (Today)' },
@@ -15920,9 +16033,10 @@
                                 const active = (state.adminProdDateMode || 'all') === opt.key;
                                 return `
                                     <button type="button" onclick="setAdminProdDateMode('${opt.key}')"
+                                            style="${active ? 'background: linear-gradient(135deg, #f5d896 0%, #d4af37 100%); color: #14120e; font-weight: 700; border: 1px solid #fde08d;' : ''}"
                                             class="px-2.5 py-1 rounded-full text-[11px] font-extrabold transition ${
                                                 active
-                                                    ? 'bg-sky-500 text-obsidian'
+                                                    ? ''
                                                     : 'bg-surface hover:bg-zinc-800 text-zinc-300 border border-zinc-700'
                                             }">
                                         ${opt.label}
@@ -16038,12 +16152,12 @@
                 <div class="rounded-2xl bg-charcoal border border-sky-500/25 p-3 space-y-2">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex flex-wrap items-center gap-1.5">
-                            <span class="text-[11px] font-extrabold text-sky-300 mr-1">🏢 សាខា (Branches):</span>
+                            <span class="text-[11px] font-extrabold text-sky-300 mr-1 inline-flex items-center gap-1.5"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-3px;flex-shrink:0;"><rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg><span>សាខា (Branches):</span></span>
                             ${branchesList.map((bName, bIdx) => `
                                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-zinc-700 text-[11px] font-bold text-zinc-200">
                                     <span>${escapeHtml(bName)}</span>
-                                    <button type="button" onclick="renameAdminBranch('${escapeAttr(bName)}')" title="ប្តូរឈ្មោះសាខា" class="text-gold-300 hover:text-gold-200 ml-0.5">✏️</button>
-                                    ${branchesList.length > 1 && bIdx > 0 && bName !== 'ឃ្លាំងរួម' ? `<button type="button" onclick="removeAdminBranch('${escapeAttr(bName)}')" title="លុបសាខា" class="text-rose-400 hover:text-rose-300 font-extrabold ml-0.5">✕</button>` : ''}
+                                    <button type="button" onclick="renameAdminBranch('${escapeAttr(bName)}')" title="ប្តូរឈ្មោះសាខា" style="width: 22px !important; height: 22px !important; min-width: 22px; padding: 0 !important; border-radius: 9999px !important; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: rgba(212, 175, 55, 0.14); border: 1px solid rgba(212, 175, 55, 0.3);" class="ml-0.5 cursor-pointer hover:opacity-90"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0;"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+                                    ${branchesList.length > 1 && bIdx > 0 && bName !== 'ឃ្លាំងរួម' ? `<button type="button" onclick="removeAdminBranch('${escapeAttr(bName)}')" title="លុបសាខា" style="width: 22px !important; height: 22px !important; min-width: 22px; padding: 0 !important; border-radius: 9999px !important; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.35);" class="ml-0.5 cursor-pointer hover:opacity-90"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>` : ''}
                                 </span>
                             `).join('')}
                         </div>
@@ -22500,7 +22614,7 @@
                                     const matchedProd = (Array.isArray(state.products) ? state.products : []).find(p => String(p.id) === String(row.product_id || '') || (skuLabel && String(p.sku || '') === skuLabel));
                                     const prodImg = matchedProd ? (matchedProd.image || matchedProd.image_url || (Array.isArray(matchedProd.images) ? matchedProd.images[0] : '') || '') : '';
                                     const hasPhoto = Boolean((row.tracking_image_url && String(row.tracking_image_url).trim()) || (prodImg && String(prodImg).trim()));
-                                    return `<button type="button" onclick="openChinaTrackingPhotoModal('${escapeHtml(String(row.id || ''))}')" title="មើលរូប Tracking &amp; រូបទំនិញ" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 border border-gold-500/40 hover:border-gold-400 text-gold-300 font-mono text-[11px] font-bold cursor-pointer transition"><span>${escapeHtml(row.tracking_code || '')}</span>${hasPhoto ? '<span class="text-[11px] leading-none" style="color:#d4af37;">🖼️</span>' : ''}</button>`;
+                                    return `<button type="button" onclick="openChinaTrackingPhotoModal('${escapeHtml(String(row.id || ''))}')" title="មើលរូប Tracking &amp; រូបទំនិញ" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 border border-gold-500/40 hover:border-gold-400 text-gold-300 font-mono text-[11px] font-bold cursor-pointer transition"><span>${escapeHtml(row.tracking_code || '')}</span>${hasPhoto ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>' : ''}</button>`;
                                 })()}
                                 ${skuLabel ? `<span class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 text-[10px] font-bold">${escapeHtml(skuLabel)}</span>` : ''}
                                 <span class="text-xs font-bold text-white truncate">${escapeHtml(row.product_name || 'Unknown')}</span>
@@ -22509,27 +22623,29 @@
                                 ${(!isTransit && isTransferred && dmgQtyVal > 0) ? `<span class="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[10px] font-extrabold">ខូច: ${dmgQtyVal}</span>` : ''}
                             </div>
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-zinc-400">
-                                <span>📅 បញ្ចូល: ${escapeHtml(createdStr)}</span>
-                                ${!isTransit ? `<span class="text-emerald-400">✅ ចូលឃ្លាំង: ${escapeHtml(arrivedStr)}</span>` : ''}
+                                <span class="inline-flex items-center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;margin-right:3px;"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>បញ្ចូល: ${escapeHtml(createdStr)}</span>
+                                ${!isTransit ? `<span class="text-emerald-400"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:-2px;margin-right:4px;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>ចូលឃ្លាំង: ${escapeHtml(arrivedStr)}</span>` : ''}
                                 ${row.note ? `<span>📝 ${escapeHtml(row.note)}</span>` : ''}
                             </div>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             ${isTransit ? `
                                 <button type="button" onclick="markChinaShipmentArrived('${escapeHtml(String(row.id))}')"
-                                        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold transition">
-                                    ✅ ចូលឃ្លាំង
+                                        style="background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.45); color: #6ee7b7; border-radius: 10px; font-weight: 600;"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] cursor-pointer transition hover:opacity-90">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span>ចូលឃ្លាំង</span>
                                 </button>
                             ` : (!isTransferred ? `
                                 <button type="button" onclick="openChinaInspectTransferModal('${escapeHtml(String(row.id))}')"
-                                        class="px-3 py-1.5 rounded-lg bg-gold-500 hover:bg-gold-400 text-obsidian text-[11px] font-extrabold transition">
-                                    📥 ផ្ទេរចូលស្តុក
+                                        style="background: linear-gradient(135deg, #f5d896 0%, #d4af37 100%); color: #14120e; font-weight: 700; border: 1px solid #fde08d; border-radius: 10px; box-shadow: 0 3px 10px rgba(212, 175, 55, 0.22);"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] cursor-pointer transition hover:opacity-90">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#14120e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>ផ្ទេរចូលស្តុក</span>
                                 </button>
                             ` : '')}
                             <button type="button" onclick="deleteChinaShipment('${escapeHtml(String(row.id))}')"
                                     title="លុប"
-                                    class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-red-900/60 text-zinc-300 hover:text-red-300 text-xs transition">
-                                🗑️
+                                    class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-red-900/60 text-zinc-300 hover:text-red-300 text-xs transition inline-flex items-center justify-center">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                             </button>
                         </div>
                     </div>
@@ -27839,6 +27955,69 @@ function stickyProductGoHome() {
             if (typeof setChinaInboundSubTab === 'function') setChinaInboundSubTab('in_transit');
             if (typeof renderAdminChinaInboundSection === 'function') await renderAdminChinaInboundSection(true);
         }
+    </script>
+
+    <script>
+        function applyAdminTheme(theme) {
+            const viewAdmin = document.getElementById('view-admin');
+            const btn = document.getElementById('adminThemeToggleBtn');
+            const isLight = theme === 'light';
+            if (viewAdmin) {
+                viewAdmin.classList.toggle('admin-light-mode', isLight);
+            }
+            if (btn) {
+                btn.textContent = isLight ? '🌙 ផ្ទៃខ្មៅ' : '☀️ ផ្ទៃស';
+            }
+        }
+
+        function toggleAdminTheme() {
+            const current = localStorage.getItem('aura_admin_theme') === 'light' ? 'light' : 'dark';
+            const next = current === 'light' ? 'dark' : 'light';
+            localStorage.setItem('aura_admin_theme', next);
+            applyAdminTheme(next);
+        }
+
+        (function initAdminTheme() {
+            const saved = localStorage.getItem('aura_admin_theme') === 'light' ? 'light' : 'dark';
+            applyAdminTheme(saved);
+        })();
+    </script>
+
+    <script>
+        function toggleAdminGlobalSearch() {
+            const box = document.getElementById('globalAdminSearchContainer');
+            const inp = document.getElementById('globalAdminSearchInput');
+            if (!box) return;
+            const isHidden = box.style.display === 'none' || getComputedStyle(box).display === 'none';
+            if (isHidden) {
+                box.style.display = 'block';
+                setTimeout(() => inp && inp.focus(), 40);
+            } else {
+                closeAdminGlobalSearch();
+            }
+        }
+
+        function closeAdminGlobalSearch() {
+            const box = document.getElementById('globalAdminSearchContainer');
+            if (typeof clearGlobalAdminSearch === 'function') {
+                clearGlobalAdminSearch();
+            } else {
+                const inp = document.getElementById('globalAdminSearchInput');
+                if (inp) inp.value = '';
+            }
+            if (box) box.style.display = 'none';
+        }
+
+        document.addEventListener('pointerdown', (e) => {
+            const searchWrapper = document.getElementById('globalAdminSearchContainer');
+            const toggleBtn = document.getElementById('adminGlobalSearchToggleBtn');
+            if (!searchWrapper) return;
+            const isOpen = searchWrapper.style.display !== 'none' && getComputedStyle(searchWrapper).display !== 'none';
+            if (!isOpen) return;
+            if (!searchWrapper.contains(e.target) && (!toggleBtn || !toggleBtn.contains(e.target))) {
+                searchWrapper.style.display = 'none';
+            }
+        });
     </script>
 </body>
 </html>
