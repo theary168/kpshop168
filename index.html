@@ -1944,7 +1944,7 @@
                                        oninput="checkChinaTrackingDuplicate()" onchange="checkChinaTrackingDuplicate()"
                                        class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-gold-500 text-xs text-white outline-none transition" />
                                 <button type="button" id="vrBtnPickTrackingPhoto" onclick="document.getElementById('vrInputTrackingPhoto').click()" style="cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(212, 175, 55, 0.5); background: rgba(212, 175, 55, 0.14); color: #f5d896; font-size: 12px; font-weight: 600; flex-shrink: 0;">📸 Upload រូប Tracking</button>
-                                <input type="file" id="vrInputTrackingPhoto" accept="image/*" style="display: none;">
+                                <input type="file" id="vrInputTrackingPhoto" accept="image/*" multiple style="display: none;">
                                 <button type="button" onclick="openChinaBarcodeScanner('fill_input')"
                                         title="Scan ដើម្បីបំពេញលេខ Tracking"
                                         class="shrink-0 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-gold-500/40 text-gold-400 text-sm transition">
@@ -1975,6 +1975,7 @@
                                    class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-gold-500 text-xs text-white outline-none" />
                         </div>
                     </div>
+                    <div id="vrBatchTrackingQueueBox" style="display: none; margin-top: 10px; padding: 12px; border-radius: 14px; background: rgba(20, 18, 16, 0.96); border: 1px solid rgba(212, 175, 55, 0.4);"></div>
                     <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
                         <button type="button" onclick="saveChinaInboundShipment()"
                                 class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian text-xs font-extrabold transition flex items-center gap-1.5">
@@ -27462,8 +27463,16 @@ function stickyProductGoHome() {
             if (!input) return;
 
             input.onchange = function () {
-                const file = input.files && input.files[0];
-                if (!file) return;
+                const files = Array.from(input.files || []);
+                if (!files.length) return;
+                if (files.length > 1) {
+                    if (typeof startChinaTrackingBatchMode === 'function') {
+                        startChinaTrackingBatchMode(files);
+                    }
+                    input.value = '';
+                    return;
+                }
+                const file = files[0];
 
                 const box = document.getElementById('vrTrackingPhotoStatusBox');
                 const img = document.getElementById('vrTrackingPhotoPreviewImg');
@@ -27535,6 +27544,301 @@ function stickyProductGoHome() {
                 reader.readAsDataURL(file);
             };
         })();
+    </script>
+
+    <script>
+        window.__vrBatchTrackingRows = [];
+
+        function getChinaBatchProductOptionsHtml(selectedId) {
+            const products = (typeof state !== 'undefined' && Array.isArray(state.products)) ? state.products : [];
+            const opts = ['<option value="">-- ជ្រើសរើស SKU --</option>'];
+            for (const p of products) {
+                const pid = String(p.id || '');
+                const sku = String(p.sku || '');
+                const name = String(p.name || 'Unnamed');
+                const sel = pid === String(selectedId || '') ? ' selected' : '';
+                opts.push(`<option value="${escapeHtml(pid)}"${sel}>${sku ? '[' + escapeHtml(sku) + '] ' : ''}${escapeHtml(name)}</option>`);
+            }
+            return opts.join('');
+        }
+
+        function renderChinaBatchTrackingQueue() {
+            const box = document.getElementById('vrBatchTrackingQueueBox');
+            if (!box) return;
+            const rows = window.__vrBatchTrackingRows || [];
+            if (rows.length === 0) {
+                box.style.display = 'none';
+                box.innerHTML = '';
+                return;
+            }
+            box.style.display = 'block';
+            const rowsHtml = rows.map((row, idx) => `
+                <div id="vrBatchRow_${row.id}" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: rgba(32, 29, 25, 0.9); border: 1.5px solid rgba(212, 175, 55, 0.22); margin-bottom: 8px; transition: border-color 0.15s ease;">
+                    <div style="position: relative; width: 46px; height: 46px; flex-shrink: 0;">
+                        <img src="${escapeHtml(row.dataUrl || '')}" alt="Tracking ${idx + 1}" style="width: 46px; height: 46px; object-fit: cover; border-radius: 8px; border: 1px solid #d4af37; display: block;">
+                    </div>
+                    <span id="vrBatchStatus_${row.id}" style="min-width: 78px; font-size: 11px; font-weight: 700; color: ${row.status === 'done' ? '#86efac' : (row.status === 'error' ? '#fca5a5' : '#f5d896')};">${escapeHtml(row.statusText || '⏳ AI...')}</span>
+                    <div style="flex: 1 1 150px; min-width: 140px; display: flex; flex-direction: column; gap: 3px;">
+                        <input type="text" id="vrBatchTrack_${row.id}" value="${escapeHtml(row.trackingCode || '')}" placeholder="លេខ Tracking..."
+                               oninput="updateChinaBatchRowField('${row.id}', 'trackingCode', this.value)"
+                               style="width: 100%; padding: 7px 10px; border-radius: 8px; background: #0f0e0d; border: 1px solid #3f3f46; color: #ffffff; font-size: 12px; font-family: monospace; outline: none;">
+                        <div id="vrBatchDup_${row.id}" style="display: none; font-size: 10px; font-weight: 700; color: #fca5a5;"></div>
+                    </div>
+                    <select id="vrBatchProd_${row.id}" onchange="updateChinaBatchRowField('${row.id}', 'productId', this.value)"
+                            style="flex: 1 1 170px; min-width: 150px; padding: 7px 8px; border-radius: 8px; background: #0f0e0d; border: 1px solid #3f3f46; color: #ffffff; font-size: 11px; outline: none;">
+                        ${getChinaBatchProductOptionsHtml(row.productId)}
+                    </select>
+                    <input type="number" min="1" value="${Number(row.qty || 1)}"
+                           oninput="updateChinaBatchRowField('${row.id}', 'qty', Math.max(1, parseInt(this.value || '1', 10) || 1))"
+                           title="ចំនួន (Qty)"
+                           style="width: 62px; padding: 7px 6px; border-radius: 8px; background: #0f0e0d; border: 1px solid #3f3f46; color: #ffffff; font-size: 12px; text-align: center; outline: none;">
+                    <button type="button" onclick="removeChinaBatchRow('${row.id}')" title="លុបជួរនេះ"
+                            style="cursor: pointer; width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(252,165,165,0.3); background: rgba(127,29,29,0.25); color: #fca5a5; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">✕</button>
+                </div>
+            `).join('');
+
+            box.innerHTML = `
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+                    <div style="font-size: 12px; font-weight: 800; color: #f5d896;">📦 Batch Tracking Queue (${rows.length} កញ្ចប់)</div>
+                </div>
+                <div>${rowsHtml}</div>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(212, 175, 55, 0.2);">
+                    <button type="button" onclick="cancelChinaBatchMode()"
+                            style="cursor: pointer; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(252,165,165,0.4); background: rgba(127,29,29,0.25); color: #fca5a5; font-size: 12px; font-weight: 700;">✕ បោះបង់</button>
+                    <button type="button" id="vrBtnBatchSaveAll" onclick="saveAllChinaBatchRows()"
+                            style="cursor: pointer; padding: 8px 16px; border-radius: 10px; border: none; background: #d4af37; color: #0c0a09; font-size: 12px; font-weight: 800;">💾 រក្សាទុកទាំងអស់ (${rows.length} កញ្ចប់)</button>
+                </div>
+            `;
+            refreshChinaBatchDuplicateHighlights();
+        }
+
+        function checkDuplicateTrackingCode(code, currentRowIndex = -1) {
+            const norm = String(code || '').trim().toUpperCase();
+            if (!norm) return { duplicate: false, reason: '' };
+
+            const existing = (typeof chinaInboundShipments !== 'undefined' && Array.isArray(chinaInboundShipments))
+                ? chinaInboundShipments
+                : [];
+            const dbMatch = existing.find(r => String(r && r.tracking_code || '').trim().toUpperCase() === norm);
+            if (dbMatch) {
+                return { duplicate: true, reason: '⚠️ មានស្រាប់ក្នុងបញ្ជីរួចហើយ' };
+            }
+
+            const batchRows = Array.isArray(window.__vrBatchTrackingRows) ? window.__vrBatchTrackingRows : [];
+            const batchMatch = batchRows.some((r, idx) => idx !== currentRowIndex && String(r && r.trackingCode || '').trim().toUpperCase() === norm);
+            if (batchMatch) {
+                return { duplicate: true, reason: '⚠️ លេខកូដស្ទួនគ្នាក្នុងបញ្ជី Upload' };
+            }
+
+            return { duplicate: false, reason: '' };
+        }
+
+        function refreshChinaBatchDuplicateHighlights() {
+            const rows = Array.isArray(window.__vrBatchTrackingRows) ? window.__vrBatchTrackingRows : [];
+            let hasAnyDuplicate = false;
+            rows.forEach((row, idx) => {
+                const res = checkDuplicateTrackingCode(row.trackingCode, idx);
+                const rowEl = document.getElementById('vrBatchRow_' + row.id);
+                const badgeEl = document.getElementById('vrBatchDup_' + row.id);
+                const inpEl = document.getElementById('vrBatchTrack_' + row.id);
+                if (res.duplicate) {
+                    hasAnyDuplicate = true;
+                    if (rowEl) rowEl.style.borderColor = '#ef4444';
+                    if (inpEl) inpEl.style.borderColor = '#ef4444';
+                    if (badgeEl) {
+                        badgeEl.style.display = 'block';
+                        badgeEl.textContent = '⚠️ មានស្រាប់ហើយ / ស្ទួនគ្នា (សូមលុបជួរនេះចេញ) — ' + res.reason.replace('⚠️ ', '');
+                    }
+                } else {
+                    if (rowEl) rowEl.style.borderColor = 'rgba(212, 175, 55, 0.22)';
+                    if (inpEl) inpEl.style.borderColor = '#3f3f46';
+                    if (badgeEl) {
+                        badgeEl.style.display = 'none';
+                        badgeEl.textContent = '';
+                    }
+                }
+            });
+            return hasAnyDuplicate;
+        }
+
+        function updateChinaBatchRowField(rowId, field, value) {
+            const row = (window.__vrBatchTrackingRows || []).find(r => r.id === rowId);
+            if (!row) return;
+            row[field] = value;
+            if (field === 'trackingCode') {
+                refreshChinaBatchDuplicateHighlights();
+            }
+        }
+
+        function removeChinaBatchRow(rowId) {
+            window.__vrBatchTrackingRows = (window.__vrBatchTrackingRows || []).filter(r => r.id !== rowId);
+            renderChinaBatchTrackingQueue();
+        }
+
+        function cancelChinaBatchMode() {
+            window.__vrBatchTrackingRows = [];
+            renderChinaBatchTrackingQueue();
+        }
+
+        function readFileAsDataUrlPromise(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => resolve(String((ev && ev.target && ev.target.result) || ''));
+                reader.onerror = () => reject(new Error('File read error'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function startChinaTrackingBatchMode(files) {
+            const singleBox = document.getElementById('vrTrackingPhotoStatusBox');
+            if (singleBox) singleBox.style.display = 'none';
+
+            const batchIdPrefix = 'b' + Date.now() + '_';
+            const rows = [];
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                let dataUrl = '';
+                try {
+                    dataUrl = await readFileAsDataUrlPromise(file);
+                } catch (_) {
+                    dataUrl = '';
+                }
+                rows.push({
+                    id: batchIdPrefix + i,
+                    file,
+                    dataUrl,
+                    r2Url: '',
+                    trackingCode: '',
+                    productId: '',
+                    qty: 1,
+                    status: 'pending',
+                    statusText: '⏳ AI...'
+                });
+            }
+            window.__vrBatchTrackingRows = rows;
+            renderChinaBatchTrackingQueue();
+
+            // Background Cloudflare R2 upload for each row
+            rows.forEach(async (row) => {
+                try {
+                    if (typeof uploadImageToSupabase === 'function' && row.file) {
+                        const r2Url = await uploadImageToSupabase(row.file, 'products');
+                        if (r2Url && /^https:\/\//i.test(String(r2Url))) {
+                            row.r2Url = String(r2Url);
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Batch R2 upload error:', err);
+                }
+            });
+
+            // Sequential AI OCR with 300ms delay between requests
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                if (!window.__vrBatchTrackingRows.some(r => r.id === row.id)) continue;
+                try {
+                    const res = await fetch('https://kpauradecor.com/api/scan-tracking', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            imageBase64: (row.dataUrl || '').split(',')[1] || '',
+                            mimeType: (row.file && row.file.type) || 'image/jpeg'
+                        })
+                    });
+                    const raw = await res.text();
+                    let data = null;
+                    try { data = JSON.parse(raw); } catch (_) { data = null; }
+                    if (data && Array.isArray(data.trackingNumbers) && data.trackingNumbers.length > 0) {
+                        row.trackingCode = data.trackingNumbers.join(', ');
+                        row.status = 'done';
+                        row.statusText = '✓ រួចរាល់';
+                        const inp = document.getElementById('vrBatchTrack_' + row.id);
+                        if (inp) inp.value = row.trackingCode;
+                        refreshChinaBatchDuplicateHighlights();
+                    } else {
+                        row.status = 'error';
+                        row.statusText = '⚠️ ' + (data?.error || data?.debug || 'គ្មានលេខ');
+                    }
+                } catch (err) {
+                    row.status = 'error';
+                    row.statusText = '⚠️ ' + (err?.message || 'Error');
+                }
+                const st = document.getElementById('vrBatchStatus_' + row.id);
+                if (st) {
+                    st.textContent = row.statusText;
+                    st.style.color = row.status === 'done' ? '#86efac' : '#fca5a5';
+                }
+                if (i < rows.length - 1) {
+                    await new Promise(resolve => setTimeout(resolve, 300));
+                }
+            }
+        }
+
+        async function saveAllChinaBatchRows() {
+            if (!supabaseClient) return;
+            const rows = window.__vrBatchTrackingRows || [];
+            if (rows.length === 0) return;
+
+            if (refreshChinaBatchDuplicateHighlights()) {
+                showToast('⚠️ មានលេខកូដ Tracking ជាន់គ្នា — សូមចុច ✕ លុបជួរដែលស្ទួនចេញជាមុនសិន!', 6000);
+                return;
+            }
+            const products = (typeof state !== 'undefined' && Array.isArray(state.products)) ? state.products : [];
+            const payloads = [];
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                const trackingCode = String(row.trackingCode || '').trim();
+                const productId = String(row.productId || '').trim();
+                if (!trackingCode) {
+                    showToast(`⚠️ ជួរទី ${i + 1}: សូមបញ្ចូលលេខ Tracking`);
+                    document.getElementById('vrBatchTrack_' + row.id)?.focus();
+                    return;
+                }
+                if (!productId) {
+                    showToast(`⚠️ ជួរទី ${i + 1}: សូមជ្រើសរើសទំនិញ (SKU)`);
+                    document.getElementById('vrBatchProd_' + row.id)?.focus();
+                    return;
+                }
+                const selectedProduct = products.find(p => String(p.id) === productId);
+                payloads.push({
+                    tracking_code: trackingCode,
+                    product_id: String(selectedProduct ? selectedProduct.id : productId),
+                    product_name: String(selectedProduct ? (selectedProduct.name || '') : ''),
+                    sku: String(selectedProduct ? (selectedProduct.sku || '') : ''),
+                    qty: Math.max(1, Number(row.qty || 1)),
+                    note: '',
+                    status: 'in_transit',
+                    transferred_to_stock: false,
+                    tracking_image_url: row.r2Url || row.dataUrl || ''
+                });
+            }
+
+            const saveBtn = document.getElementById('vrBtnBatchSaveAll');
+            if (saveBtn) {
+                saveBtn.disabled = true;
+                saveBtn.textContent = '⏳ កំពុងរក្សាទុក...';
+            }
+
+            const { error } = await supabaseClient
+                .from('china_inbound_shipments')
+                .insert(payloads)
+                .select();
+
+            if (error) {
+                if (saveBtn) {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = `💾 រក្សាទុកទាំងអស់ (${rows.length} កញ្ចប់)`;
+                }
+                showToast('❌ រក្សាទុក Batch មិនបានទេ: ' + (error.message || 'Unknown error'), 8000);
+                return;
+            }
+
+            window.__vrBatchTrackingRows = [];
+            renderChinaBatchTrackingQueue();
+            showToast('✓ បានរក្សាទុកកញ្ចប់បញ្ញើទាំងអស់រួចរាល់!');
+            if (typeof setChinaInboundSubTab === 'function') setChinaInboundSubTab('in_transit');
+            if (typeof renderAdminChinaInboundSection === 'function') await renderAdminChinaInboundSection(true);
+        }
     </script>
 </body>
 </html>
