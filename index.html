@@ -27210,7 +27210,25 @@ function stickyProductGoHome() {
                     <div id="vrTrackingModalSkuImgWrap" style="min-height: 220px; border-radius: 8px; background: #0c0a09; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 6px;"></div>
                 </div>
             </div>
+            <!-- Extra Full Product Photos Section -->
+            <div style="padding: 0 16px 16px 16px;">
+                <div style="border-radius: 12px; border: 1px solid rgba(212, 175, 55, 0.25); background: rgba(24, 22, 19, 0.9); padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;">
+                        <div style="font-size: 12px; font-weight: 700; color: #f5d896;">🖼️ រូបទំនិញពេញបន្ថែម (<span id="vrTrackingExtraPhotosCount">0</span>)</div>
+                        <button type="button" id="vrBtnUploadExtraProductPhotos" onclick="document.getElementById('vrInputExtraProductPhotos').click()" style="cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 9px; border: 1px solid rgba(212, 175, 55, 0.5); background: rgba(212, 175, 55, 0.16); color: #f5d896; font-size: 11px; font-weight: 700;">📸 Upload រូបទំនិញពេញបន្ថែម</button>
+                        <input type="file" id="vrInputExtraProductPhotos" accept="image/*" multiple style="display:none;">
+                    </div>
+                    <div id="vrTrackingExtraPhotosStatus" style="display: none; font-size: 11px; color: #f5d896;"></div>
+                    <div id="vrTrackingExtraPhotosGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px;"></div>
+                </div>
+            </div>
         </div>
+    </div>
+
+    <!-- Full-size Image Lightbox for Tracking Modal -->
+    <div id="vrTrackingPhotoLightbox" style="display: none; position: fixed; inset: 0; z-index: 10260; background: rgba(0, 0, 0, 0.9); align-items: center; justify-content: center; padding: 16px;" onclick="closeChinaTrackingLightbox()">
+        <button type="button" onclick="closeChinaTrackingLightbox()" style="position: fixed; top: 16px; right: 16px; cursor: pointer; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(212, 175, 55, 0.5); background: rgba(24, 22, 19, 0.9); color: #f5d896; font-size: 18px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">✕</button>
+        <img id="vrTrackingPhotoLightboxImg" src="" alt="Full size preview" style="max-width: 94vw; max-height: 90vh; object-fit: contain; border-radius: 10px; border: 1px solid rgba(212, 175, 55, 0.4);" onclick="event.stopPropagation()">
     </div>
 
     <script>
@@ -27277,22 +27295,158 @@ function stickyProductGoHome() {
                 sub.textContent = `${row.tracking_code || ''}${skuLabel ? ' • ' + skuLabel : ''}${row.product_name ? ' • ' + row.product_name : ''}`;
             }
 
+            window.__activeTrackingModalShipmentId = String(row.id);
+
             const trackWrap = document.getElementById('vrTrackingModalTrackImgWrap');
             if (trackWrap) {
                 trackWrap.innerHTML = trackingPhotoUrl
-                    ? `<img src="${escapeHtml(trackingPhotoUrl)}" alt="Tracking Photo" style="max-width: 100%; max-height: 360px; object-fit: contain; border-radius: 6px;">`
+                    ? `<img src="${escapeHtml(trackingPhotoUrl)}" alt="Tracking Photo" onclick="openChinaTrackingLightbox(this.src)" style="max-width: 100%; max-height: 360px; object-fit: contain; border-radius: 6px; cursor: zoom-in;">`
                     : `<span style="font-size: 12px; color: #71717a;">មិនទាន់មានរូប Tracking ទេ</span>`;
             }
 
             const skuWrap = document.getElementById('vrTrackingModalSkuImgWrap');
             if (skuWrap) {
                 skuWrap.innerHTML = skuPhotoUrl
-                    ? `<img src="${escapeHtml(skuPhotoUrl)}" alt="SKU Product Photo" style="max-width: 100%; max-height: 360px; object-fit: contain; border-radius: 6px;">`
+                    ? `<img src="${escapeHtml(skuPhotoUrl)}" alt="SKU Product Photo" onclick="openChinaTrackingLightbox(this.src)" style="max-width: 100%; max-height: 360px; object-fit: contain; border-radius: 6px; cursor: zoom-in;">`
                     : `<span style="font-size: 12px; color: #71717a;">មិនមានរូបទំនិញ SKU ទេ</span>`;
             }
 
+            renderChinaTrackingExtraPhotos(row);
+            const statusEl = document.getElementById('vrTrackingExtraPhotosStatus');
+            if (statusEl) { statusEl.style.display = 'none'; statusEl.textContent = ''; }
+
             modal.style.display = 'flex';
         }
+
+        function openChinaTrackingLightbox(src) {
+            const lb = document.getElementById('vrTrackingPhotoLightbox');
+            const img = document.getElementById('vrTrackingPhotoLightboxImg');
+            if (!lb || !img || !src) return;
+            img.src = src;
+            lb.style.display = 'flex';
+        }
+
+        function closeChinaTrackingLightbox() {
+            const lb = document.getElementById('vrTrackingPhotoLightbox');
+            if (lb) lb.style.display = 'none';
+        }
+
+        function getNormalizedExtraPhotos(row) {
+            if (!row) return [];
+            const val = row.tracking_extra_photos;
+            if (Array.isArray(val)) return val.map(u => String(u || '').trim()).filter(Boolean);
+            if (typeof val === 'string' && val.trim()) {
+                try {
+                    const parsed = JSON.parse(val);
+                    if (Array.isArray(parsed)) return parsed.map(u => String(u || '').trim()).filter(Boolean);
+                } catch (_) {}
+            }
+            return [];
+        }
+
+        function renderChinaTrackingExtraPhotos(row) {
+            const grid = document.getElementById('vrTrackingExtraPhotosGrid');
+            const countEl = document.getElementById('vrTrackingExtraPhotosCount');
+            const photos = getNormalizedExtraPhotos(row);
+            if (countEl) countEl.textContent = String(photos.length);
+            if (!grid) return;
+            if (photos.length === 0) {
+                grid.innerHTML = `<div style="grid-column: 1 / -1; font-size: 11px; color: #71717a; text-align: center; padding: 14px 0;">មិនទាន់មានរូបទំនិញពេញបន្ថែមទេ</div>`;
+                return;
+            }
+            grid.innerHTML = photos.map((url, idx) => `
+                <div style="position: relative; aspect-ratio: 1 / 1; border-radius: 8px; overflow: hidden; border: 1px solid rgba(212, 175, 55, 0.35); background: #0c0a09;">
+                    <img src="${escapeHtml(url)}" alt="Extra photo ${idx + 1}" onclick="openChinaTrackingLightbox(this.src)" style="width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; display: block;">
+                    <button type="button" onclick="deleteChinaTrackingExtraPhoto(${idx})" title="លុបរូបនេះ" style="position: absolute; top: 4px; right: 4px; cursor: pointer; width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.25); background: rgba(0, 0, 0, 0.72); color: #fca5a5; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">✕</button>
+                </div>
+            `).join('');
+        }
+
+        async function deleteChinaTrackingExtraPhoto(index) {
+            const shipmentId = window.__activeTrackingModalShipmentId;
+            if (!shipmentId || !supabaseClient) return;
+            const list = (typeof chinaInboundShipments !== 'undefined' && Array.isArray(chinaInboundShipments)) ? chinaInboundShipments : [];
+            const row = list.find(r => String(r.id) === String(shipmentId));
+            if (!row) return;
+            if (!confirm('តើអ្នកពិតជាចង់លុបរូបទំនិញនេះមែនទេ?')) return;
+
+            const current = getNormalizedExtraPhotos(row);
+            const updated = current.filter((_, i) => i !== index);
+            const statusEl = document.getElementById('vrTrackingExtraPhotosStatus');
+            if (statusEl) { statusEl.style.display = 'block'; statusEl.textContent = '⏳ កំពុងលុបរូបទំនិញ...'; }
+
+            const { error } = await supabaseClient
+                .from('china_inbound_shipments')
+                .update({ tracking_extra_photos: updated })
+                .eq('id', row.id);
+
+            if (error) {
+                if (statusEl) { statusEl.textContent = '⚠️ មិនអាចលុបបានទេ: ' + (error.message || 'Error'); }
+                return;
+            }
+            row.tracking_extra_photos = updated;
+            renderChinaTrackingExtraPhotos(row);
+            if (statusEl) { statusEl.textContent = '✓ បានលុបរូបទំនិញរួចរាល់'; }
+            if (typeof renderChinaShipmentsListOnly === 'function') renderChinaShipmentsListOnly();
+        }
+
+        (function initChinaTrackingExtraPhotosUpload() {
+            const input = document.getElementById('vrInputExtraProductPhotos');
+            if (!input) return;
+            input.onchange = async function () {
+                const files = Array.from(input.files || []);
+                if (!files.length) return;
+                const shipmentId = window.__activeTrackingModalShipmentId;
+                if (!shipmentId || !supabaseClient) return;
+                const list = (typeof chinaInboundShipments !== 'undefined' && Array.isArray(chinaInboundShipments)) ? chinaInboundShipments : [];
+                const row = list.find(r => String(r.id) === String(shipmentId));
+                if (!row) return;
+
+                const statusEl = document.getElementById('vrTrackingExtraPhotosStatus');
+                if (statusEl) {
+                    statusEl.style.display = 'block';
+                    statusEl.textContent = '⏳ កំពុង Upload រូបទំនិញ...';
+                }
+
+                const newUrls = [];
+                for (const file of files) {
+                    try {
+                        if (typeof uploadImageToSupabase === 'function') {
+                            const r2Url = await uploadImageToSupabase(file, 'products');
+                            if (r2Url && /^https:\/\//i.test(String(r2Url))) {
+                                newUrls.push(String(r2Url));
+                            }
+                        }
+                    } catch (err) {
+                        console.warn('Extra product photo R2 upload error:', err);
+                    }
+                }
+
+                if (newUrls.length === 0) {
+                    if (statusEl) statusEl.textContent = '⚠️ មិនអាច Upload រូបទំនិញទៅ R2 បានទេ';
+                    input.value = '';
+                    return;
+                }
+
+                const updatedArray = [...getNormalizedExtraPhotos(row), ...newUrls];
+                const { error } = await supabaseClient
+                    .from('china_inbound_shipments')
+                    .update({ tracking_extra_photos: updatedArray })
+                    .eq('id', row.id);
+
+                if (error) {
+                    if (statusEl) statusEl.textContent = '⚠️ Upload បានតែមិនអាចរក្សាទុកក្នុង Database បានទេ: ' + (error.message || 'Error');
+                    input.value = '';
+                    return;
+                }
+
+                row.tracking_extra_photos = updatedArray;
+                renderChinaTrackingExtraPhotos(row);
+                if (statusEl) statusEl.textContent = `✓ បាន Upload & រក្សាទុក ${newUrls.length} រូប`;
+                input.value = '';
+                if (typeof renderChinaShipmentsListOnly === 'function') renderChinaShipmentsListOnly();
+            };
+        })();
 
         function closeChinaTrackingPhotoModal() {
             const modal = document.getElementById('vrTrackingPhotoPreviewModal');
