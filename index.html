@@ -26314,5 +26314,134 @@ function stickyProductGoHome() {
     else init();
 })();
 </script>
+
+<script>
+// --- Surgical Fix: Hide all main tab views when opening Product Detail & restore previous tab on Back ---
+(function() {
+    const MAIN_VIEW_IDS = [
+        'view-home',
+        'view-account',
+        'view-me',
+        'view-messages',
+        'view-cart',
+        'view-admin',
+        'virtualRoomPageView'
+    ];
+
+    function detectCurrentActiveTab() {
+        const candidates = ['account', 'me', 'messages', 'cart', 'admin', 'home'];
+        for (const name of candidates) {
+            const el = document.getElementById('view-' + name);
+            if (el && el.style.display !== 'none' && !el.classList.contains('hidden')) {
+                return name;
+            }
+        }
+        if (typeof currentTab === 'string' && currentTab) return currentTab;
+        if (typeof state === 'object' && state && state.activeTab) return state.activeTab;
+        return 'home';
+    }
+
+    function hideAllMainViews() {
+        for (const id of MAIN_VIEW_IDS) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.style.display = 'none';
+                el.classList.add('hidden');
+            }
+        }
+    }
+
+    function showProductDetailOverlay() {
+        hideAllMainViews();
+        const page = document.getElementById('productPageView');
+        if (page) {
+            page.classList.remove('hidden');
+            page.style.display = 'block';
+            page.style.position = page.style.position || 'relative';
+            page.style.zIndex = '9500';
+        }
+        const bar = document.getElementById('stickyProductActionBar');
+        if (bar) bar.style.display = 'flex';
+        window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    if (typeof window.openProductDetail === 'function' && !window.openProductDetail._tabFixWrapped) {
+        const _origOpenProductDetail = window.openProductDetail;
+        const _wrappedOpen = function(productId, options) {
+            const prodPage = document.getElementById('productPageView');
+            const alreadyInProduct = prodPage && prodPage.style.display !== 'none' && !prodPage.classList.contains('hidden');
+            if (!alreadyInProduct) {
+                window.previousActiveTab = detectCurrentActiveTab();
+            }
+            const res = _origOpenProductDetail.apply(this, arguments);
+            showProductDetailOverlay();
+            return res;
+        };
+        _wrappedOpen._tabFixWrapped = true;
+        window.openProductDetail = _wrappedOpen;
+    }
+
+    if (typeof window.openProductModal === 'function' && !window.openProductModal._tabFixWrapped) {
+        const _origOpenProductModal = window.openProductModal;
+        const _wrappedModal = function(productId, options) {
+            const prodPage = document.getElementById('productPageView');
+            const alreadyInProduct = prodPage && prodPage.style.display !== 'none' && !prodPage.classList.contains('hidden');
+            if (!alreadyInProduct) {
+                window.previousActiveTab = detectCurrentActiveTab();
+            }
+            const res = _origOpenProductModal.apply(this, arguments);
+            if (prodPage && prodPage.style.display !== 'none') {
+                showProductDetailOverlay();
+            }
+            return res;
+        };
+        _wrappedModal._tabFixWrapped = true;
+        window.openProductModal = _wrappedModal;
+    }
+
+    if (typeof window.closeProductDetailModal === 'function' && !window.closeProductDetailModal._tabFixWrapped) {
+        const _origCloseProductDetailModal = window.closeProductDetailModal;
+        const _wrappedClose = function(fromPopstate) {
+            const targetTab = window.previousActiveTab || 'home';
+            const page = document.getElementById('productPageView');
+            const bar = document.getElementById('stickyProductActionBar');
+            if (page) {
+                page.style.display = 'none';
+                page.classList.add('hidden');
+            }
+            if (bar) bar.style.display = 'none';
+            const res = _origCloseProductDetailModal.apply(this, arguments);
+            if (typeof window.switchTab === 'function') {
+                window.switchTab(targetTab);
+            } else {
+                const targetEl = document.getElementById('view-' + targetTab);
+                if (targetEl) {
+                    targetEl.classList.remove('hidden');
+                    targetEl.style.display = 'block';
+                }
+            }
+            return res;
+        };
+        _wrappedClose._tabFixWrapped = true;
+        window.closeProductDetailModal = _wrappedClose;
+    }
+
+    const _origStickyHome = window.stickyProductGoHome;
+    window.stickyProductGoHome = function() {
+        const page = document.getElementById('productPageView');
+        const bar = document.getElementById('stickyProductActionBar');
+        if (page) {
+            page.style.display = 'none';
+            page.classList.add('hidden');
+        }
+        if (bar) bar.style.display = 'none';
+        window.previousActiveTab = 'home';
+        if (typeof _origStickyHome === 'function') {
+            return _origStickyHome.apply(this, arguments);
+        }
+        if (typeof window.switchTab === 'function') window.switchTab('home');
+    };
+})();
+</script>
 </body>
 </html>
