@@ -23186,39 +23186,104 @@
             }
         }
 
+        let chinaNativeStream = null;
+        let chinaNativeScanTimer = null;
+
+        async function handleFastBarcodeMatch(decodedText) {
+            if (chinaScanProcessing) return;
+            chinaScanProcessing = true;
+            const cleanCode = String(decodedText || '').trim();
+            if (!cleanCode) {
+                chinaScanProcessing = false;
+                return;
+            }
+            if (typeof playChinaBarcodeBeep === 'function') playChinaBarcodeBeep();
+            await closeChinaBarcodeScanner();
+            if (chinaScannerMode === 'fill_input') {
+                const inp = document.getElementById('chinaTrackingInput');
+                if (inp) { inp.value = cleanCode; checkChinaTrackingDuplicate(); }
+                const prodSel = document.getElementById('chinaProductSelect');
+                const nextEl = (prodSel && prodSel.value) ? document.getElementById('chinaQtyInput') : document.getElementById('chinaProductSearchInput');
+                if (nextEl) setTimeout(() => nextEl.focus(), 80);
+                showToast(`✅ បានស្កេនលេខ: ${cleanCode}`);
+            } else {
+                await processScannedBarcodeForInbound(cleanCode);
+            }
+        }
+
         async function openChinaBarcodeScanner(mode = 'receive') {
             chinaScannerMode = (mode === 'fill_input' || mode === 'fill') ? 'fill_input' : 'receive';
             chinaScanProcessing = false;
             const modal = document.getElementById('chinaBarcodeScannerModal');
             const titleEl = document.getElementById('chinaScannerModalTitle');
             const statusEl = document.getElementById('chinaScannerStatusText');
+            const readerEl = document.getElementById('chinaBarcodeReader');
             if (titleEl) {
                 titleEl.textContent = chinaScannerMode === 'fill_input'
                     ? '📷 Scan ដើម្បីបំពេញលេខ Tracking'
                     : '📷 Scan Barcode ចូលឃ្លាំង';
             }
-            if (statusEl) statusEl.textContent = 'កំពុងផ្ទុកម៉ាស៊ីនស្កេន...';
+            if (statusEl) statusEl.textContent = 'កំពុងបើកកាមេរ៉ា...';
             if (modal) modal.classList.remove('hidden');
 
+            await stopAllChinaScannerStreams();
+
+            // 1. Hardware-accelerated native BarcodeDetector first (<0.1s, 25 FPS)
+            if ('BarcodeDetector' in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && readerEl) {
+                try {
+                    const detector = new window.BarcodeDetector({
+                        formats: ['code_128', 'ean_13', 'ean_8', 'code_39', 'qr_code', 'upc_a', 'upc_e', 'itf']
+                    });
+                    chinaNativeStream = await navigator.mediaDevices.getUserMedia({
+                        video: {
+                            facingMode: 'environment',
+                            width: { ideal: 640 },
+                            height: { ideal: 480 }
+                        },
+                        audio: false
+                    });
+                    readerEl.innerHTML = '<video id="chinaNativeBarcodeVideo" autoplay playsinline muted style="width:100%;height:auto;max-height:360px;object-fit:cover;border-radius:12px;display:block;"></video>';
+                    const videoEl = document.getElementById('chinaNativeBarcodeVideo');
+                    videoEl.srcObject = chinaNativeStream;
+                    await videoEl.play();
+                    if (statusEl) statusEl.textContent = 'ដាក់ Barcode ឬ QR Code នៅក្នុងប្រអប់កាមេរ៉ា';
+
+                    let lastDetectTs = 0;
+                    const scanLoop = async (ts) => {
+                        if (chinaScanProcessing || !chinaNativeStream) return;
+                        if (ts - lastDetectTs >= 40 && videoEl.readyState >= 2) {
+                            lastDetectTs = ts;
+                            try {
+                                const barcodes = await detector.detect(videoEl);
+                                if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+                                    await handleFastBarcodeMatch(barcodes[0].rawValue);
+                                    return;
+                                }
+                            } catch (_) {}
+                        }
+                        chinaNativeScanTimer = requestAnimationFrame(scanLoop);
+                    };
+                    chinaNativeScanTimer = requestAnimationFrame(scanLoop);
+                    return;
+                } catch (nativeErr) {
+                    console.warn('Native BarcodeDetector fallback to Html5Qrcode:', nativeErr);
+                    await stopAllChinaScannerStreams();
+                }
+            }
+
+            // 2. Fast Html5Qrcode fallback (25 FPS, lightweight 640x480)
             try {
                 await ensureHtml5QrcodeLoaded();
-                if (chinaScannerInstance) {
-                    try { await chinaScannerInstance.stop(); } catch (e) {}
-                    try { chinaScannerInstance.clear(); } catch (e) {}
-                }
                 const supportedFormats = window.Html5QrcodeSupportedFormats ? [
                     window.Html5QrcodeSupportedFormats.CODE_128,
-                    window.Html5QrcodeSupportedFormats.CODE_39,
                     window.Html5QrcodeSupportedFormats.EAN_13,
-                    window.Html5QrcodeSupportedFormats.EAN_8,
-                    window.Html5QrcodeSupportedFormats.UPC_A,
+                    window.Html5QrcodeSupportedFormats.CODE_39,
                     window.Html5QrcodeSupportedFormats.QR_CODE
                 ] : undefined;
                 chinaScannerInstance = new window.Html5Qrcode(
                     'chinaBarcodeReader',
                     {
                         ...(supportedFormats ? { formatsToSupport: supportedFormats } : {}),
-                        experimentalFeatures: { useBarCodeDetectorIfSupported: true },
                         verbose: false
                     }
                 );
@@ -23226,35 +23291,16 @@
                 await chinaScannerInstance.start(
                     { facingMode: 'environment' },
                     {
-                        fps: 20,
-                        qrbox: (w, h) => ({
-                            width: Math.floor(w * 0.9),
-                            height: Math.floor(h * 0.35)
-                        }),
+                        fps: 25,
+                        qrbox: { width: 260, height: 140 },
                         videoConstraints: {
                             facingMode: 'environment',
-                            width: { min: 1280, ideal: 1920 },
-                            height: { min: 720, ideal: 1080 },
-                            focusMode: 'continuous'
+                            width: { ideal: 640 },
+                            height: { ideal: 480 }
                         }
                     },
                     async (decodedText) => {
-                        if (chinaScanProcessing) return;
-                        chinaScanProcessing = true;
-                        const cleanCode = String(decodedText || '').trim();
-                        if (chinaScannerMode === 'fill_input') {
-                            playChinaBarcodeBeep();
-                            await closeChinaBarcodeScanner();
-                            const inp = document.getElementById('chinaTrackingInput');
-                            if (inp) { inp.value = cleanCode; checkChinaTrackingDuplicate(); }
-                            const prodSel = document.getElementById('chinaProductSelect');
-                            const nextEl = (prodSel && prodSel.value) ? document.getElementById('chinaQtyInput') : document.getElementById('chinaProductSearchInput');
-                            if (nextEl) setTimeout(() => nextEl.focus(), 120);
-                            showToast(`✅ បានស្កេនលេខ: ${cleanCode}`);
-                        } else {
-                            await closeChinaBarcodeScanner();
-                            await processScannedBarcodeForInbound(cleanCode);
-                        }
+                        await handleFastBarcodeMatch(decodedText);
                     },
                     () => {}
                 );
@@ -23263,13 +23309,27 @@
             }
         }
 
-        async function closeChinaBarcodeScanner() {
-            const modal = document.getElementById('chinaBarcodeScannerModal');
+        async function stopAllChinaScannerStreams() {
+            if (chinaNativeScanTimer) {
+                cancelAnimationFrame(chinaNativeScanTimer);
+                chinaNativeScanTimer = null;
+            }
+            if (chinaNativeStream) {
+                try {
+                    chinaNativeStream.getTracks().forEach(t => t.stop());
+                } catch (_) {}
+                chinaNativeStream = null;
+            }
             if (chinaScannerInstance) {
                 try { await chinaScannerInstance.stop(); } catch (e) {}
                 try { chinaScannerInstance.clear(); } catch (e) {}
                 chinaScannerInstance = null;
             }
+        }
+
+        async function closeChinaBarcodeScanner() {
+            const modal = document.getElementById('chinaBarcodeScannerModal');
+            await stopAllChinaScannerStreams();
             if (modal) modal.classList.add('hidden');
         }
 
