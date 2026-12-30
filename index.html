@@ -2135,12 +2135,12 @@
                                     class="shrink-0 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-xs font-bold whitespace-nowrap transition flex items-center gap-1">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span>គំរូ CSV</span>
                             </button>
-                            <input id="chinaCsvUploadInput" type="file" accept=".csv" class="hidden" onchange="handleChinaTrackingCsvUpload(event)" />
+                            <input id="chinaCsvUploadInput" type="file" accept=".csv,.xlsx,.xls" class="hidden" onchange="handleChinaTrackingCsvUpload(event)" />
                             <button type="button" onclick="document.getElementById('chinaCsvUploadInput')?.click()"
                                     class="shrink-0 px-3 py-2 rounded-xl bg-gold-500/20 hover:bg-gold-500/35 border border-gold-500/40 text-gold-300 text-xs font-extrabold whitespace-nowrap transition flex items-center gap-1">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg><span>Upload CSV</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg><span>Upload CSV / Excel</span>
                             </button>
-                            <button type="button" onclick="exportChinaInboundShipmentsCsv()"
+                            <button type="button" onclick="exportChinaInboundShipmentsXlsx()"
                                     class="shrink-0 px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold whitespace-nowrap transition flex items-center gap-1">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg><span>ទាញយក Excel</span>
                             </button>
@@ -3003,7 +3003,7 @@
                         <p id="prodSkuError" class="hidden text-[11px] text-rose-400 font-bold mt-1">លេខកូដ SKU នេះមានរួចហើយ សូមប្រើលេខកូដផ្សេង!</p>
                     </div>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div style="align-items: end;" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-zinc-300 mb-1">តម្លៃបញ្ចុះរួច ($ USD) *</label>
                         <input id="prodPriceInput" type="number" step="0.01" min="0.01" required
@@ -3253,7 +3253,7 @@
             <div class="flex items-center justify-between px-5 py-3.5 border-b border-zinc-800 shrink-0">
                 <div>
                     <h3 class="text-base font-extrabold text-gold-300 flex items-center gap-2">
-                        <i class="fa-solid fa-file-circle-plus"></i>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>
                         <span>បង្កើតវិក្កយបត្រថ្មី (Create Invoice)</span>
                     </h3>
                     <p class="text-[11px] text-zinc-400">ទំនិញនឹងត្រូវកាត់ចេញពីស្តុកដោយស្វ័យប្រវត្តិ និងរក្សាទុកក្នុងទម្រង់វិក្កយបត្រដូចភ្ញៀវទិញ</p>
@@ -3263,24 +3263,26 @@
                 </button>
             </div>
 
-            <form id="adminCreateInvoiceForm" onsubmit="submitAdminCreateInvoice(event)" class="modal-scroll-area flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+            <form id="adminCreateInvoiceForm" onsubmit="submitAdminCreateInvoice(event)" style="scrollbar-width: thin; scrollbar-color: rgba(212, 175, 55, 0.35) #14120e;" class="modal-scroll-area flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
                 <!-- Dual-Mode Smart Auto-Fill Bar (Text Paste + Ctrl+V / Gemini Image Scan) -->
                 <div class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-gold-500/10 to-amber-500/10 border border-gold-400/40 space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="text-xs font-extrabold text-gold-300">⚡ Smart Auto-Fill (Paste អក្សរ ឬ Scan រូបភាពខ្មែរ/អង់គ្លេស)</span>
+                        <span class="text-xs font-extrabold text-gold-300 inline-flex items-center gap-1.5"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>Smart Auto-Fill (Paste អក្សរ ឬ Scan រូបភាពខ្មែរ/អង់គ្លេស)</span></span>
                         <div class="flex items-center gap-2">
                             <button type="button" onclick="applyAdminSmartAutoFillFromText()"
                                     class="px-2.5 py-1 rounded-lg bg-gold-500/20 hover:bg-gold-500/30 border border-gold-400/45 text-gold-300 text-[11px] font-extrabold transition">
-                                ⚡ បំពេញអូតូ
+                                <span class="inline-flex items-center gap-1"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>បំពេញអូតូ</span></span>
                             </button>
                             <label id="adminInvOcrScanBtn"
-                                   class="cursor-pointer px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-300 text-[11px] font-extrabold transition inline-flex items-center gap-1">
-                                <span>📷 Scan រូបភាព (ខ្មែរ/EN)</span>
+                                   style="background: rgba(212, 175, 55, 0.14); border: 1px solid rgba(212, 175, 55, 0.38); color: #f5d896;"
+                                   class="cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition inline-flex items-center gap-1.5 hover:opacity-90">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg><span>Scan រូបភាព (ខ្មែរ/EN)</span>
                                 <input id="adminInvOcrFileInput" type="file" accept="image/*" class="hidden" onchange="handleAdminInvoiceOcrScan(event)">
                             </label>
                             <button type="button" id="adminInvVoiceAiBtn" onclick="toggleAdminInvoiceVoiceAi()"
-                                    class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-[11px] font-extrabold transition inline-flex items-center gap-1">
-                                <span>🎙️ និយាយបំពេញ (Voice AI)</span>
+                                    style="background: rgba(212, 175, 55, 0.14); border: 1px solid rgba(212, 175, 55, 0.38); color: #f5d896;"
+                                    class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg><span>និយាយបំពេញ (Voice AI)</span>
                             </button>
                         </div>
                     </div>
@@ -3295,11 +3297,11 @@
                 <!-- Searchable Product Picker -->
                 <div class="p-3.5 rounded-2xl bg-surface/70 border border-gold-500/25 space-y-2.5">
                     <label class="block text-xs font-extrabold text-gold-300">
-                        <i class="fa-solid fa-magnifying-glass mr-1"></i> ជ្រើសរើសទំនិញ (ស្វែងរកតាម SKU ឬ ឈ្មោះទំនិញ) *
+                        <span class="inline-flex items-center gap-1.5"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>ជ្រើសរើសទំនិញ (ស្វែងរកតាម SKU ឬ ឈ្មោះទំនិញ) *</span></span>
                     </label>
                     <div class="relative" id="adminInvDropdownWrapper">
                         <div class="relative">
-                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-xs"></i>
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
                             <input id="adminInvProductSearchInput" type="text" autocomplete="off"
                                    onfocus="openAdminInvProductDropdown()"
                                    oninput="filterAdminInvProductDropdown(this.value)"
@@ -3366,7 +3368,7 @@
                                class="w-full px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-zinc-300 mb-1">🚚 ថ្លៃដឹកជញ្ជូន (Delivery Fee $)</label>
+                        <label class="block text-xs font-bold text-zinc-300 mb-1 inline-flex items-center gap-1"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg><span>ថ្លៃដឹកជញ្ជូន ($)</span></label>
                         <input id="adminInvDeliveryFee" type="number" step="0.5" min="0" value="0"
                                oninput="renderAdminInvTotals()"
                                class="w-full px-3 py-2 rounded-xl bg-surface border border-zinc-700 text-xs text-white focus:outline-none focus:border-gold-400">
@@ -18589,15 +18591,16 @@
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="text-sm font-extrabold text-gold-300">${escapeHtml(ord.id)}</span>
                                 <span class="text-[11px] text-zinc-400 ml-1">${escapeHtml(ord.createdAt)}</span>
-                                <span class="px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-400/35 text-indigo-300 text-[10px] font-bold">
+                                <span style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(212, 175, 55, 0.25); color: #e5e7eb;" class="px-2 py-0.5 rounded-full text-[10px] font-bold">
                                     អ្នកលក់ (Staff): ${escapeHtml(ord.created_by || 'Online')}
                                 </span>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
                                 ${state.adminRole === 'owner' ? `
                                     <button type="button" onclick="openOwnerEditInvoiceModal('${escapeAttr(ord.id)}')"
-                                            class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-obsidian text-xs font-extrabold flex items-center gap-1 shadow-sm transition">
-                                        <span>✏️ កែវិក្កយបត្រ</span>
+                                            style="background: linear-gradient(135deg, #f5d896 0%, #d4af37 100%); color: #14120e !important; font-weight: 700 !important; border: 1px solid #fde08d;"
+                                            class="px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 shadow-sm transition hover:opacity-90 cursor-pointer">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#14120e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg><span>កែវិក្កយបត្រ</span>
                                     </button>
                                 ` : ''}
                                 <button type="button" onclick="openAdminOrderInvoice('${escapeAttr(ord.id)}')"
@@ -18607,8 +18610,9 @@
                                 </button>
                                 <button type="button" onclick="copyAdminOrderForDelivery('${escapeAttr(ord.id)}')"
                                         title="Copy ព័ត៌មានដាក់ដឹកជញ្ជូន (J&amp;T, VET, Grab...)"
-                                        class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-300 text-xs font-extrabold flex items-center gap-1 transition">
-                                    <span>🚚 Copy ដឹក</span>
+                                        style="background: rgba(212, 175, 55, 0.12); border: 1px solid rgba(212, 175, 55, 0.35); color: #f5d896; border-radius: 10px;"
+                                        class="px-3 py-1.5 text-xs font-extrabold flex items-center gap-1.5 transition hover:opacity-90 cursor-pointer">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg><span>Copy ដឹក</span>
                                 </button>
                                 <select onchange="updateOrderStatus('${escapeAttr(ord.id)}', this.value)"
                                         class="px-3 py-1.5 rounded-xl bg-surface border border-gold-500/30 text-xs font-bold text-gold-300">
@@ -18627,7 +18631,8 @@
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <p><strong>អតិថិជន៖</strong> ${escapeHtml(ord.customerName)}</p>
                                     <button type="button" onclick="openCustomerHistoryModal('${escapeAttr(ord.customerPhone || '')}', '${escapeAttr(ord.customerName || '')}')"
-                                            class="px-2 py-0.5 rounded-full bg-gold-500/15 hover:bg-gold-500/25 border border-gold-400/40 text-gold-300 text-[10px] font-extrabold transition">
+                                            style="background: rgba(212, 175, 55, 0.14); border: 1px solid rgba(212, 175, 55, 0.35); color: #fde08d;"
+                                            class="px-2 py-0.5 rounded-full text-[10px] font-extrabold transition hover:opacity-90 cursor-pointer">
                                         ប្រវត្តិទិញ (${custCount})
                                     </button>
 
@@ -18649,7 +18654,7 @@
 
                         <div class="pt-2 border-t border-zinc-800/80 space-y-1.5">
                             <label class="block text-[11px] font-bold text-zinc-400">
-                                <i class="fa-solid fa-note-sticky text-gold-400 mr-1"></i> កំណត់ចំណាំ / សារបញ្ជាក់ទៅកាន់ភ្ញៀវ (បង្ហាញក្នុង Me):
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;margin-right:4px;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>កំណត់ចំណាំ / សារបញ្ជាក់ទៅកាន់ភ្ញៀវ (បង្ហាញក្នុង Me):
                             </label>
                             <div class="flex flex-col sm:flex-row gap-2">
                                 <input id="adminOrderNoteInput-${escapeAttr(ord.id)}" type="text"
@@ -28144,6 +28149,154 @@ function stickyProductGoHome() {
                 searchWrapper.style.display = 'none';
             }
         });
+    </script>
+
+    <script>
+        function ensureSheetJsLoaded() {
+            if (typeof window.XLSX !== 'undefined' && window.XLSX && window.XLSX.utils) {
+                return Promise.resolve(window.XLSX);
+            }
+            return new Promise((resolve, reject) => {
+                const existing = document.querySelector('script[data-sheetjs-cdn="1"]');
+                if (existing) {
+                    existing.addEventListener('load', () => resolve(window.XLSX));
+                    existing.addEventListener('error', () => reject(new Error('Failed to load SheetJS')));
+                    return;
+                }
+                const s = document.createElement('script');
+                s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+                s.async = true;
+                s.setAttribute('data-sheetjs-cdn', '1');
+                s.onload = () => resolve(window.XLSX);
+                s.onerror = () => reject(new Error('Failed to load SheetJS CDN'));
+                document.head.appendChild(s);
+            });
+        }
+
+        async function exportChinaInboundShipmentsXlsx() {
+            const rows = (typeof chinaInboundShipments !== 'undefined' && Array.isArray(chinaInboundShipments))
+                ? chinaInboundShipments
+                : [];
+            if (rows.length === 0) {
+                if (typeof showToast === 'function') showToast('⚠️ មិនទាន់មានទិន្នន័យសម្រាប់ទាញយកទេ');
+                return;
+            }
+            try {
+                if (typeof showToast === 'function') showToast('⏳ កំពុងបង្កើតឯកសារ Excel (.xlsx)...');
+                const XLSX = await ensureSheetJsLoaded();
+                const headers = [
+                    'Tracking Code',
+                    'SKU',
+                    'Product Name',
+                    'Ordered Qty',
+                    'Good Qty',
+                    'Damaged Qty',
+                    'Status',
+                    'Stock Transferred',
+                    'Created Date',
+                    'Arrived Date'
+                ];
+                const aoa = [headers];
+                rows.forEach((r) => {
+                    const skuVal = String(r.sku || r.product_sku || '');
+                    const statusLabel = r.status === 'arrived' ? 'Arrived' : 'In-Transit';
+                    const transferredLabel = r.transferred_to_stock === true ? 'Yes' : 'No';
+                    const createdStr = r.created_at ? new Date(r.created_at).toLocaleString('en-GB', { hour12: false }) : '';
+                    const arrivedStr = r.arrived_at ? new Date(r.arrived_at).toLocaleString('en-GB', { hour12: false }) : '';
+                    aoa.push([
+                        String(r.tracking_code || ''),
+                        skuVal,
+                        String(r.product_name || ''),
+                        String(r.qty ?? ''),
+                        String(r.good_qty ?? ''),
+                        String(r.damaged_qty ?? ''),
+                        statusLabel,
+                        transferredLabel,
+                        createdStr,
+                        arrivedStr
+                    ]);
+                });
+
+                const ws = XLSX.utils.aoa_to_sheet(aoa);
+                // Force every cell to explicit text string (t: 's', z: '@') so Excel never uses E+14
+                for (let R = 0; R < aoa.length; R++) {
+                    for (let C = 0; C < headers.length; C++) {
+                        const addr = XLSX.utils.encode_cell({ r: R, c: C });
+                        ws[addr] = { v: String(aoa[R][C] ?? ''), t: 's', z: '@' };
+                    }
+                }
+                ws['!cols'] = headers.map((h, idx) => ({ wch: idx === 2 ? 28 : 22 }));
+
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'China Tracking');
+                XLSX.writeFile(wb, 'china_tracking_export.xlsx');
+                if (typeof showToast === 'function') showToast('✓ បានទាញយក china_tracking_export.xlsx រួចរាល់!');
+            } catch (err) {
+                console.warn('XLSX export error:', err);
+                if (typeof showToast === 'function') showToast('⚠️ មិនអាចទាញយក .xlsx បានទេ — កំពុងទាញយក CSV ជំនួស');
+                if (typeof exportChinaInboundShipmentsCsv === 'function') exportChinaInboundShipmentsCsv();
+            }
+        }
+    </script>
+
+    <script>
+        (function upgradeChinaCsvUploadToSupportExcel() {
+            const origCsvHandler = window.handleChinaTrackingCsvUpload;
+            window.handleChinaTrackingCsvUpload = async function (event) {
+                const input = event && event.target;
+                const file = input && input.files && input.files[0];
+                if (!file) return;
+                const fileName = String(file.name || '').toLowerCase();
+                if (!fileName.endsWith('.xlsx') && !fileName.endsWith('.xls')) {
+                    if (typeof origCsvHandler === 'function') return origCsvHandler.call(this, event);
+                    return;
+                }
+                try {
+                    if (typeof showToast === 'function') showToast('⏳ កំពុងអានឯកសារ Excel (.xlsx)...');
+                    const XLSX = await ensureSheetJsLoaded();
+                    const buf = await file.arrayBuffer();
+                    const wb = XLSX.read(buf, { type: 'array', raw: false });
+                    const firstSheetName = wb.SheetNames && wb.SheetNames[0];
+                    if (!firstSheetName) {
+                        if (typeof showToast === 'function') showToast('⚠️ រកមិនឃើញ Sheet ក្នុងឯកសារ Excel ទេ');
+                        return;
+                    }
+                    const sheet = wb.Sheets[firstSheetName];
+                    const jsonRows = XLSX.utils.sheet_to_json(sheet, { raw: false, defval: '' });
+                    if (!jsonRows || jsonRows.length === 0) {
+                        if (typeof showToast === 'function') showToast('⚠️ ឯកសារ Excel ទទេ');
+                        return;
+                    }
+                    const esc = (v) => `"${String(v ?? '').replace(/^="|"$ /g, '').trim().replace(/"/g, '""')}"`;
+                    const csvLines = ['tracking_code,sku,qty,note'];
+                    jsonRows.forEach((r) => {
+                        const keys = Object.keys(r || {});
+                        const findVal = (patterns) => {
+                            for (const p of patterns) {
+                                const k = keys.find(key => key.trim().toLowerCase() === p || key.trim().toLowerCase().includes(p));
+                                if (k !== undefined && String(r[k]).trim() !== '') return String(r[k]).trim();
+                            }
+                            return '';
+                        };
+                        const tracking = findVal(['tracking_code', 'tracking code', 'tracking', 'barcode']);
+                        const sku = findVal(['sku', 'product_sku', 'code']);
+                        const qty = findVal(['qty', 'ordered qty', 'quantity']) || '1';
+                        const note = findVal(['note', 'remark', 'comment']);
+                        csvLines.push([tracking, sku, qty, note].map(esc).join(','));
+                    });
+                    const csvBlob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+                    const virtualCsvFile = new File([csvBlob], file.name.replace(/\.(xlsx|xls)$/i, '.csv'), { type: 'text/csv' });
+                    if (typeof origCsvHandler === 'function') {
+                        return await origCsvHandler.call(this, { target: { files: [virtualCsvFile], value: '' } });
+                    }
+                } catch (err) {
+                    console.warn('Excel upload parse error:', err);
+                    if (typeof showToast === 'function') showToast('❌ មិនអាចអានឯកសារ Excel បានទេ: ' + (err?.message || 'Error'));
+                } finally {
+                    if (input) input.value = '';
+                }
+            };
+        })();
     </script>
 </body>
 </html>
