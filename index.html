@@ -27041,6 +27041,7 @@ function stickyProductGoHome() {
                     localStorage.setItem(AWARDED_ORDERS_KEY, JSON.stringify(awarded.slice(-100)));
                 }
                 notifyUser('🎁 ទទួលបានពិន្ទុ VIP +' + totalQty + ' ពិន្ទុ (Referral)!');
+                if (typeof window.refreshVipMemberPoints === 'function') window.refreshVipMemberPoints();
                 if (typeof window.renderVipPoints === 'function') window.renderVipPoints();
                 if (typeof window.updateVipRing === 'function') window.updateVipRing();
                 if (typeof window.renderCustomerLoyalty === 'function') window.renderCustomerLoyalty();
@@ -27276,22 +27277,31 @@ function stickyProductGoHome() {
         setTimeout(() => { if (el.parentNode) el.remove(); }, 3400);
     }
 
-    // 1. Trigger claim_referral_click as soon as Supabase client is ready
+    function getOrCreateDeviceId() {
+        return typeof _getFp === 'function' ? _getFp() : (localStorage.getItem('kp_device_id') || ('dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36)));
+    }
+    function getActiveMemberPhone() {
+        return typeof _getActivePh === 'function' ? (_getActivePh() || null) : null;
+    }
+
+    // 1. Trigger claim_referral_click with exact parameter names as soon as Supabase client is ready
     async function runImmediateRefClick() {
         try {
             const ref = _cleanPh(new URLSearchParams(window.location.search).get('ref'));
             if (!ref || ref.length < 8) return;
             localStorage.setItem('saved_ref_code', ref);
-            const myPhone = _getActivePh();
+            const myPhone = getActiveMemberPhone();
             if (myPhone && myPhone === ref) return;
             const sb = _getSb();
             if (!sb) return;
             const { data, error } = await sb.rpc('claim_referral_click', {
                 p_referrer_code: ref,
-                p_device_id: _getFp(),
+                p_device_id: getOrCreateDeviceId(),
                 p_visitor_phone: myPhone || null
             });
-            if (!error && data && data.awarded === true) {
+            if (error) {
+                console.warn('[Referral] claim_referral_click error:', error.message || error);
+            } else if (data && data.awarded === true) {
                 _toastTop('✨ អ្នកបានចូលតាមការណែនាំរបស់មិត្តភក្តិ (+0.5 ពិន្ទុជូនអ្នកណែនាំ)!');
             }
         } catch (e) {
@@ -27333,6 +27343,31 @@ function stickyProductGoHome() {
     }
 
     window.refreshVipMemberPoints = () => fetchVipMemberPoints(true);
+
+    // Always refresh vip_members.points live whenever opening "គណនី" (Me) tab
+    if (typeof window.switchTab === 'function' && !window.switchTab._vipLiveWrapped) {
+        const _origSwitchTab = window.switchTab;
+        const _wrappedSwitchTab = function(tabName) {
+            const out = _origSwitchTab.apply(this, arguments);
+            if (tabName === 'me') {
+                fetchVipMemberPoints(true);
+            }
+            return out;
+        };
+        _wrappedSwitchTab._vipLiveWrapped = true;
+        window.switchTab = _wrappedSwitchTab;
+    }
+
+    // Always refresh vip_members.points live whenever opening #vipReferralModal
+    if (typeof window.openVipReferralModal === 'function' && !window.openVipReferralModal._vipLiveWrapped) {
+        const _origOpenRefModal = window.openVipReferralModal;
+        const _wrappedOpenRefModal = function() {
+            fetchVipMemberPoints(true);
+            return _origOpenRefModal.apply(this, arguments);
+        };
+        _wrappedOpenRefModal._vipLiveWrapped = true;
+        window.openVipReferralModal = _wrappedOpenRefModal;
+    }
 
     // Wrap getVipRewardProgress to include vip_members.points
     if (typeof window.getVipRewardProgress === 'function' && !window.getVipRewardProgress._vipDbWrapped) {
