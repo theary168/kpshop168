@@ -16177,6 +16177,9 @@
 
         function csvEscapeCell(val) {
             const s = String(val ?? '');
+            if (/^\d{10,}$/.test(s.trim())) {
+                return `="${s.trim().replace(/"/g, '""')}"`;
+            }
             return `"${s.replace(/"/g, '""')}"`;
         }
 
@@ -22994,7 +22997,7 @@
                 const skippedSkus = [];
                 let skippedDuplicateCount = 0;
                 for (let i = startIdx; i < rawLines.length; i++) {
-                    const cols = parseChinaCsvLine(rawLines[i]);
+                    const cols = parseChinaCsvLine(rawLines[i]).map(c => String(c || '').trim().replace(/^="|"$/g, '').trim());
                     const trackingCode = String(cols[0] || '').trim();
                     const skuRaw = String(cols[1] || '').trim();
                     const qtyVal = Math.max(1, parseInt(cols[2] || '1', 10) || 1);
@@ -23002,6 +23005,11 @@
                     if (!trackingCode && !skuRaw) continue;
                     if (!trackingCode) {
                         skippedSkus.push(`Row ${i + 1}: គ្មាន Tracking`);
+                        continue;
+                    }
+                    if (/\d+\.\d+E\+\d+/i.test(trackingCode)) {
+                        alert('⚠️ ឯកសារ CSV នេះមានលេខកូដខូចខ្ទង់ (E+14) ដោយសារ Excel — សូម Download ឯកសារថ្មីពីវេបសាយដោយមិនចាំបាច់ Save ជាន់ក្នុង Excel!');
+                        skippedSkus.push(`Row ${i + 1}: ខូចខ្ទង់ (E+)`);
                         continue;
                     }
                     const trackingUpper = trackingCode.toUpperCase();
