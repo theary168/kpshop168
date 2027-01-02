@@ -2348,6 +2348,66 @@
                         </div>
                     </div>
                 </div>
+                <!-- Welcome Event & Holiday Popup Controls -->
+                <div class="admin-acc-card">
+                    <button type="button" onclick="toggleAdminAccordion(this)" class="admin-acc-header">
+                        <span class="inline-flex items-center gap-2"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/><path d="M19 3v4"/><path d="M17 5h4"/></svg><span>ផ្ទាំង Popup ពិធីបុណ្យ &amp; ប្រូម៉ូសិន (Welcome Event Popup)</span></span>
+                        <i class="fa-solid fa-chevron-down admin-acc-chevron"></i>
+                    </button>
+                    <div class="admin-acc-body space-y-3">
+                        <label class="inline-flex items-center gap-2.5 text-xs font-bold text-gold-200 cursor-pointer select-none">
+                            <input id="adminEventPopupEnabled" type="checkbox" class="w-4 h-4 accent-amber-400 cursor-pointer" />
+                            <span>បើកបង្ហាញ Popup ពេលភ្ញៀវចូលវេបសាយ</span>
+                        </label>
+                        <div class="space-y-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="document.getElementById('adminEventPopupFileInput').click()"
+                                        style="background: rgba(212, 175, 55, 0.14); border: 1px solid rgba(212, 175, 55, 0.4); color: #f5d896;"
+                                        class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 transition hover:opacity-90">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0;"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/><path d="M19 3v4"/><path d="M17 5h4"/></svg><span>Upload រូបភាព / វីដេអូ (R2)</span>
+                                </button>
+                                <input id="adminEventPopupFileInput" type="file" accept="image/*,video/mp4,video/webm" class="hidden" onchange="uploadAdminEventPopupToR2(event)" />
+                                <span id="adminEventPopupUploadStatus" class="text-[11px] text-zinc-400"></span>
+                            </div>
+                            <input id="adminEventPopupUrlInput" type="text" placeholder="ឬ Paste Link រូបភាព/វីដេអូ (https://...)"
+                                   oninput="updateAdminEventPopupPreview(this.value)"
+                                   class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-gold-400 text-xs text-zinc-100 outline-none" />
+                            <div id="adminEventPopupPreviewWrap" class="w-full max-w-[260px] rounded-xl overflow-hidden border border-gold-500/30 bg-zinc-950 flex items-center justify-center min-h-[90px] p-2">
+                                <span id="adminEventPopupPreviewEmpty" class="text-[11px] text-zinc-500">មិនទាន់មានរូបភាព Popup</span>
+                                <img id="adminEventPopupPreviewImg" src="" alt="Popup Preview" style="display:none; max-width:100%; max-height:180px; object-fit:contain; border-radius:8px;" />
+                                <video id="adminEventPopupPreviewVideo" autoplay loop muted playsinline style="display:none; max-width:100%; max-height:180px; object-fit:contain; border-radius:8px;"></video>
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="block text-[11px] font-bold text-zinc-300">ពេលភ្ញៀវចុចលើ Popup:</label>
+                            <select id="adminEventPopupActionSelect" onchange="onAdminEventPopupActionChange()"
+                                    class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-gold-400 text-xs text-zinc-100 outline-none">
+                                <option value="scroll_products">ទៅមើលទំនិញទាំងអស់</option>
+                                <option value="open_product">បើកទំនិញជាក់លាក់</option>
+                                <option value="open_virtual_room">បើកសាកតាំងមើល (Virtual Room)</option>
+                                <option value="open_lucky_spin">បើកកង់បង្វិល VIP</option>
+                                <option value="open_referral">បើកផ្ទាំងណែនាំមិត្តភក្តិ (Referral)</option>
+                            </select>
+                            <select id="adminEventPopupProductSelect"
+                                    class="hidden w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-gold-400 text-xs text-zinc-100 outline-none">
+                                <option value="">-- ជ្រើសរើសទំនិញ --</option>
+                            </select>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 pt-1">
+                            <button type="button" id="adminEventPopupSaveBtn" onclick="saveAdminEventPopupBanner()"
+                                    style="background: linear-gradient(135deg, #f5d896 0%, #d4af37 100%); color: #14120e; font-weight: 700; border: 1px solid #fde08d;"
+                                    class="px-4 py-2 rounded-xl text-xs cursor-pointer transition hover:opacity-90">
+                                រក្សាទុក Popup
+                            </button>
+                            <button type="button" onclick="previewWelcomeEventPopupFromAdmin()"
+                                    style="background: rgba(212, 175, 55, 0.12); border: 1px solid rgba(212, 175, 55, 0.35); color: #f5d896;"
+                                    class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition hover:opacity-90">
+                                តេស្តមើល Popup
+                            </button>
+                            <span id="adminEventPopupSaveStatus" class="text-[11px] text-zinc-400"></span>
+                        </div>
+                    </div>
+                </div>
                 <!-- Virtual Room Sample Backgrounds Manager -->
                 <div class="admin-acc-card">
                     <button type="button" onclick="toggleAdminAccordion(this)" class="admin-acc-header"><span>🏠 រូបគំរូសម្រាប់ Virtual Room (Sample Rooms)</span><i class="fa-solid fa-chevron-down admin-acc-chevron"></i></button>
@@ -28297,6 +28357,256 @@ function stickyProductGoHome() {
                 }
             };
         })();
+    </script>
+
+    <!-- Welcome Event & Holiday Popup Modal -->
+    <div id="welcomeEventPopupModal"
+         onclick="if(event.target===this) closeWelcomeEventPopup(true);"
+         style="display: none; position: fixed; inset: 0; z-index: 10180; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(6px); align-items: center; justify-content: center; padding: 16px;">
+        <div style="position: relative; max-width: min(92vw, 440px); max-height: 78vh; border-radius: 20px; overflow: hidden; border: 1px solid rgba(212, 175, 55, 0.45); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7); background: #14120e;">
+            <button type="button" onclick="closeWelcomeEventPopup(true)" aria-label="Close popup"
+                    style="position: absolute; top: 10px; right: 10px; z-index: 10; width: 32px; height: 32px; border-radius: 9999px; border: 1px solid rgba(212, 175, 55, 0.55); background: rgba(20, 18, 14, 0.85); color: #f5d896; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                ✕
+            </button>
+            <img id="welcomeEventPopupImg" src="" alt="Event Poster" onclick="handleWelcomeEventPopupClick()"
+                 style="display: none; width: 100%; height: auto; max-height: 75vh; object-fit: contain; cursor: pointer;" />
+            <video id="welcomeEventPopupVideo" autoplay loop muted playsinline onclick="handleWelcomeEventPopupClick()"
+                   style="display: none; width: 100%; height: auto; max-height: 75vh; object-fit: contain; cursor: pointer;"></video>
+        </div>
+    </div>
+
+    <script>
+        const EVENT_POPUP_STORAGE_KEY = 'kp_event_popup_banner_v1';
+        window.__eventPopupConfig = null;
+
+        function isVideoUrl(url) {
+            return /\.(mp4|webm|mov)(\?|$)/i.test(String(url || '').trim());
+        }
+
+        function populateAdminEventPopupProducts(selectedId) {
+            const sel = document.getElementById('adminEventPopupProductSelect');
+            if (!sel) return;
+            const products = (typeof state !== 'undefined' && Array.isArray(state.products)) ? state.products : [];
+            const opts = ['<option value="">-- ជ្រើសរើសទំនិញ --</option>'];
+            products.forEach((p) => {
+                const pid = String(p.id || '');
+                const label = `${p.sku ? '[' + p.sku + '] ' : ''}${p.name || 'Unnamed'}`;
+                const s = pid === String(selectedId || '') ? ' selected' : '';
+                opts.push(`<option value="${escapeHtml(pid)}"${s}>${escapeHtml(label)}</option>`);
+            });
+            sel.innerHTML = opts.join('');
+        }
+
+        function onAdminEventPopupActionChange() {
+            const actionSel = document.getElementById('adminEventPopupActionSelect');
+            const prodSel = document.getElementById('adminEventPopupProductSelect');
+            if (!actionSel || !prodSel) return;
+            const showProd = actionSel.value === 'open_product';
+            prodSel.classList.toggle('hidden', !showProd);
+            if (showProd) populateAdminEventPopupProducts(prodSel.value);
+        }
+
+        function updateAdminEventPopupPreview(url) {
+            const clean = String(url || '').trim();
+            const img = document.getElementById('adminEventPopupPreviewImg');
+            const vid = document.getElementById('adminEventPopupPreviewVideo');
+            const empty = document.getElementById('adminEventPopupPreviewEmpty');
+            if (!clean) {
+                if (img) { img.style.display = 'none'; img.removeAttribute('src'); }
+                if (vid) { vid.style.display = 'none'; vid.removeAttribute('src'); }
+                if (empty) empty.style.display = 'block';
+                return;
+            }
+            if (empty) empty.style.display = 'none';
+            if (isVideoUrl(clean)) {
+                if (img) img.style.display = 'none';
+                if (vid) { vid.src = clean; vid.style.display = 'block'; }
+            } else {
+                if (vid) { vid.style.display = 'none'; vid.pause(); }
+                if (img) { img.src = clean; img.style.display = 'block'; }
+            }
+        }
+
+        function syncAdminEventPopupForm(cfg) {
+            if (!cfg) return;
+            const en = document.getElementById('adminEventPopupEnabled');
+            const urlInp = document.getElementById('adminEventPopupUrlInput');
+            const actSel = document.getElementById('adminEventPopupActionSelect');
+            const prodSel = document.getElementById('adminEventPopupProductSelect');
+            if (en) en.checked = Boolean(cfg.enabled);
+            if (urlInp) urlInp.value = String(cfg.imageUrl || '');
+            if (actSel) actSel.value = String(cfg.actionType || 'scroll_products');
+            populateAdminEventPopupProducts(cfg.productId || '');
+            if (prodSel) prodSel.value = String(cfg.productId || '');
+            onAdminEventPopupActionChange();
+            updateAdminEventPopupPreview(cfg.imageUrl || '');
+        }
+
+        async function uploadAdminEventPopupToR2(event) {
+            const file = event && event.target && event.target.files && event.target.files[0];
+            if (!file) return;
+            const statusEl = document.getElementById('adminEventPopupUploadStatus');
+            const urlInp = document.getElementById('adminEventPopupUrlInput');
+            if (statusEl) statusEl.textContent = '⏳ កំពុង Upload ទៅ Cloudflare R2...';
+            try {
+                let uploadedUrl = '';
+                if (String(file.type || '').startsWith('video/')) {
+                    const formData = new FormData();
+                    formData.append('file', file, `banners_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.mp4`);
+                    formData.append('folder', 'banners');
+                    const workerUrl = (typeof R2_UPLOAD_WORKER_URL !== 'undefined') ? R2_UPLOAD_WORKER_URL : 'https://aura-upload.khytheary11.workers.dev';
+                    const res = await fetch(workerUrl, { method: 'POST', body: formData });
+                    const data = await res.json().catch(() => null);
+                    if (res.ok && data && data.url) uploadedUrl = String(data.url);
+                } else if (typeof uploadImageToSupabase === 'function') {
+                    uploadedUrl = await uploadImageToSupabase(file, 'banners');
+                }
+                if (uploadedUrl && /^https?:\/\//i.test(uploadedUrl)) {
+                    if (urlInp) urlInp.value = uploadedUrl;
+                    updateAdminEventPopupPreview(uploadedUrl);
+                    if (statusEl) statusEl.textContent = '✓ Upload រួចរាល់!';
+                } else {
+                    if (statusEl) statusEl.textContent = '⚠️ Upload ទៅ R2 មិនបានជោគជ័យ';
+                }
+            } catch (err) {
+                console.warn('Event popup R2 upload error:', err);
+                if (statusEl) statusEl.textContent = '⚠️ Upload error: ' + (err?.message || 'Error');
+            } finally {
+                if (event.target) event.target.value = '';
+            }
+        }
+
+        async function saveAdminEventPopupBanner() {
+            const en = document.getElementById('adminEventPopupEnabled');
+            const urlInp = document.getElementById('adminEventPopupUrlInput');
+            const actSel = document.getElementById('adminEventPopupActionSelect');
+            const prodSel = document.getElementById('adminEventPopupProductSelect');
+            const statusEl = document.getElementById('adminEventPopupSaveStatus');
+            const popupConfig = {
+                enabled: Boolean(en && en.checked),
+                imageUrl: String((urlInp && urlInp.value) || '').trim(),
+                actionType: String((actSel && actSel.value) || 'scroll_products'),
+                productId: String((prodSel && prodSel.value) || '').trim()
+            };
+            window.__eventPopupConfig = popupConfig;
+            try { localStorage.setItem(EVENT_POPUP_STORAGE_KEY, JSON.stringify(popupConfig)); } catch (_) {}
+            if (statusEl) statusEl.textContent = '⏳ កំពុងរក្សាទុក...';
+            try {
+                if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+                    const { error } = await supabaseClient.rpc('save_event_popup_banner', { p_popup: popupConfig });
+                    if (error) {
+                        console.warn('save_event_popup_banner RPC error:', error);
+                        await supabaseClient.from('products').update({ event_popup_banner: popupConfig }).eq('id', '__settings__');
+                    }
+                }
+                if (statusEl) statusEl.textContent = '✓ បានរក្សាទុក Popup រួចរាល់!';
+                if (typeof showToast === 'function') showToast('✓ បានរក្សាទុក Popup រួចរាល់!');
+            } catch (err) {
+                console.warn('saveAdminEventPopupBanner error:', err);
+                if (statusEl) statusEl.textContent = '⚠️ រក្សាទុកក្នុង Browser រួច (Cloud error)';
+            }
+        }
+
+        function showWelcomeEventPopupModal(cfg, forcePreview = false) {
+            if (!cfg || !cfg.imageUrl || !/^https?:\/\//i.test(String(cfg.imageUrl).trim())) return;
+            const modal = document.getElementById('welcomeEventPopupModal');
+            const img = document.getElementById('welcomeEventPopupImg');
+            const vid = document.getElementById('welcomeEventPopupVideo');
+            if (!modal) return;
+            const url = String(cfg.imageUrl).trim();
+            window.__eventPopupConfig = cfg;
+            if (!forcePreview) {
+                const seenKey = 'kp_event_popup_seen_' + url;
+                if (sessionStorage.getItem(seenKey) === '1') return;
+            }
+            if (isVideoUrl(url)) {
+                if (img) img.style.display = 'none';
+                if (vid) { vid.src = url; vid.style.display = 'block'; }
+            } else {
+                if (vid) { vid.style.display = 'none'; vid.pause(); }
+                if (img) { img.src = url; img.style.display = 'block'; }
+            }
+            modal.style.display = 'flex';
+        }
+
+        function closeWelcomeEventPopup(markSeen = true) {
+            const modal = document.getElementById('welcomeEventPopupModal');
+            const vid = document.getElementById('welcomeEventPopupVideo');
+            if (modal) modal.style.display = 'none';
+            if (vid) vid.pause();
+            if (markSeen && window.__eventPopupConfig && window.__eventPopupConfig.imageUrl) {
+                try {
+                    sessionStorage.setItem('kp_event_popup_seen_' + String(window.__eventPopupConfig.imageUrl).trim(), '1');
+                } catch (_) {}
+            }
+        }
+
+        function previewWelcomeEventPopupFromAdmin() {
+            const cfg = {
+                enabled: true,
+                imageUrl: String((document.getElementById('adminEventPopupUrlInput') || {}).value || '').trim(),
+                actionType: String((document.getElementById('adminEventPopupActionSelect') || {}).value || 'scroll_products'),
+                productId: String((document.getElementById('adminEventPopupProductSelect') || {}).value || '').trim()
+            };
+            if (!cfg.imageUrl) {
+                if (typeof showToast === 'function') showToast('⚠️ សូម Upload រូបភាព ឬ Paste Link ជាមុនសិន');
+                return;
+            }
+            showWelcomeEventPopupModal(cfg, true);
+        }
+
+        function handleWelcomeEventPopupClick() {
+            const cfg = window.__eventPopupConfig || {};
+            closeWelcomeEventPopup(true);
+            const action = String(cfg.actionType || 'scroll_products');
+            if (action === 'open_product' && cfg.productId && typeof openProductDetail === 'function') {
+                openProductDetail(cfg.productId);
+            } else if (action === 'open_virtual_room' && typeof openVirtualRoomStudio === 'function') {
+                openVirtualRoomStudio();
+            } else if (action === 'open_lucky_spin' && typeof openLuckySpinModal === 'function') {
+                openLuckySpinModal();
+            } else if (action === 'open_referral' && typeof openVipReferralModal === 'function') {
+                openVipReferralModal();
+            } else {
+                if (typeof switchTab === 'function') switchTab('home');
+                const grid = document.getElementById('productsGrid') || document.getElementById('productGrid');
+                if (grid) grid.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        async function loadAndShowWelcomeEventPopup() {
+            let cfg = null;
+            try {
+                const cached = localStorage.getItem(EVENT_POPUP_STORAGE_KEY);
+                if (cached) cfg = JSON.parse(cached);
+            } catch (_) {}
+            try {
+                if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+                    const { data } = await supabaseClient
+                        .from('products')
+                        .select('event_popup_banner')
+                        .eq('id', '__settings__')
+                        .maybeSingle();
+                    if (data && data.event_popup_banner) {
+                        cfg = typeof data.event_popup_banner === 'string'
+                            ? JSON.parse(data.event_popup_banner)
+                            : data.event_popup_banner;
+                        localStorage.setItem(EVENT_POPUP_STORAGE_KEY, JSON.stringify(cfg));
+                    }
+                }
+            } catch (err) {
+                console.warn('loadAndShowWelcomeEventPopup fetch error:', err);
+            }
+            if (cfg) {
+                window.__eventPopupConfig = cfg;
+                syncAdminEventPopupForm(cfg);
+                if (cfg.enabled === true && cfg.imageUrl) {
+                    showWelcomeEventPopupModal(cfg, false);
+                }
+            }
+        }
+
+        setTimeout(() => { loadAndShowWelcomeEventPopup(); }, 900);
     </script>
 </body>
 </html>
