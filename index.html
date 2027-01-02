@@ -28614,7 +28614,6 @@ function stickyProductGoHome() {
             padding-bottom: 115px !important;
         }
         #stickyProductActionBar {
-            display: flex !important;
             flex-direction: column !important;
             align-items: stretch !important;
         }
@@ -28720,7 +28719,9 @@ function stickyProductGoHome() {
             if (!section) {
                 section = document.createElement('div');
                 section.id = 'kpRelatedProductsSection';
-                section.style.cssText = 'margin-top: 18px; padding: 0 12px 10px 12px;';
+                section.style.cssText = 'width: 100%; clear: both; margin-top: 24px; padding: 14px 12px 16px 12px; border-top: 1px solid rgba(212, 175, 55, 0.16);';
+            }
+            if (section.parentNode !== page || page.lastElementChild !== section) {
                 page.appendChild(section);
             }
 
@@ -28849,6 +28850,58 @@ function stickyProductGoHome() {
                 wrapped._relatedWrapped = true;
                 window.openProductDetail = wrapped;
             }
+        })();
+    </script>
+
+    <script>
+        (function enforceStickyBarVisibility() {
+            function isProductPageOpen() {
+                const page = document.getElementById('productPageView');
+                if (!page) return false;
+                if (page.classList.contains('hidden')) return false;
+                const cs = getComputedStyle(page);
+                return cs.display !== 'none' && cs.visibility !== 'hidden';
+            }
+            function syncStickyBar() {
+                const bar = document.getElementById('stickyProductActionBar');
+                if (!bar) return;
+                bar.style.display = isProductPageOpen() ? 'flex' : 'none';
+            }
+            window.syncStickyActionBarVisibility = syncStickyBar;
+
+            document.addEventListener('DOMContentLoaded', () => {
+                syncStickyBar();
+                const page = document.getElementById('productPageView');
+                if (page) {
+                    const obs = new MutationObserver(syncStickyBar);
+                    obs.observe(page, { attributes: true, attributeFilter: ['class', 'style'] });
+                }
+            });
+            window.addEventListener('popstate', () => setTimeout(syncStickyBar, 30));
+
+            if (typeof window.switchTab === 'function' && !window.switchTab._stickyHideWrapped) {
+                const origSwitch = window.switchTab;
+                const wrappedSwitch = function () {
+                    const r = origSwitch.apply(this, arguments);
+                    const bar = document.getElementById('stickyProductActionBar');
+                    if (bar) bar.style.display = 'none';
+                    return r;
+                };
+                wrappedSwitch._stickyHideWrapped = true;
+                window.switchTab = wrappedSwitch;
+            }
+            if (typeof window.closeProductDetail === 'function' && !window.closeProductDetail._stickyHideWrapped) {
+                const origClose = window.closeProductDetail;
+                const wrappedClose = function () {
+                    const r = origClose.apply(this, arguments);
+                    const bar = document.getElementById('stickyProductActionBar');
+                    if (bar) bar.style.display = 'none';
+                    return r;
+                };
+                wrappedClose._stickyHideWrapped = true;
+                window.closeProductDetail = wrappedClose;
+            }
+            setTimeout(syncStickyBar, 100);
         })();
     </script>
 </body>
