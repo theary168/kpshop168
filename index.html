@@ -2932,7 +2932,7 @@
                                 </div>
                             </div>
 
-                            <div class="px-3 py-2 rounded-2xl bg-surface/90 border border-gold-500/25 flex items-center justify-between gap-2">
+                            <div id="detailTotalSummaryStrip" class="px-3 py-2 rounded-2xl bg-surface/90 border border-gold-500/25 flex items-center justify-between gap-2">
                                 <div>
                                     <p class="text-[11px] text-zinc-400">សរុបបន្ទាប់ពីបញ្ចុះតម្លៃរួច៖</p>
                                     <div class="flex items-baseline gap-2">
@@ -28607,6 +28607,249 @@ function stickyProductGoHome() {
         }
 
         setTimeout(() => { loadAndShowWelcomeEventPopup(); }, 900);
+    </script>
+
+    <style id="stickyFooterTwoTierStyles">
+        #productPageView {
+            padding-bottom: 115px !important;
+        }
+        #stickyProductActionBar {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+        }
+        #detailTotalSummaryStrip.docked-in-sticky {
+            width: 100% !important;
+            padding: 6px 14px !important;
+            border-radius: 0 !important;
+            border: none !important;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.2) !important;
+            background: rgba(18, 16, 13, 0.96) !important;
+            display: flex !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+            gap: 8px !important;
+            margin: 0 !important;
+        }
+        #detailTotalSummaryStrip.docked-in-sticky p {
+            margin: 0 !important;
+            font-size: 10.5px !important;
+            line-height: 1.2 !important;
+        }
+    </style>
+    <script>
+        (function dockTotalPriceIntoStickyBar() {
+            function tryDock() {
+                const strip = document.getElementById('detailTotalSummaryStrip');
+                const bar = document.getElementById('stickyProductActionBar');
+                if (!strip || !bar) return false;
+                if (!bar.contains(strip)) {
+                    strip.classList.add('docked-in-sticky');
+                    bar.insertBefore(strip, bar.firstChild);
+                }
+                return true;
+            }
+            if (!tryDock()) {
+                const obs = new MutationObserver(() => {
+                    tryDock();
+                });
+                obs.observe(document.body, { childList: true, subtree: true });
+            }
+            document.addEventListener('DOMContentLoaded', tryDock);
+        })();
+    </script>
+
+    <style id="relatedProductsSliderStyles">
+        .kp-related-slider {
+            display: flex;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 10px;
+            padding-bottom: 6px;
+            -webkit-overflow-scrolling: touch;
+            scroll-snap-type: x mandatory;
+            scrollbar-width: none;
+        }
+        .kp-related-slider::-webkit-scrollbar {
+            display: none;
+        }
+        .kp-related-card {
+            width: 142px;
+            flex-shrink: 0;
+            scroll-snap-align: start;
+            background: #171614;
+            border: 1px solid rgba(212, 175, 55, 0.22);
+            border-radius: 14px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: border-color 0.15s ease, transform 0.15s ease;
+        }
+        .kp-related-card:hover {
+            border-color: rgba(245, 216, 150, 0.6);
+            transform: translateY(-1px);
+        }
+        .kp-related-title {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            font-size: 11px;
+            line-height: 1.3;
+            color: #f5f5f4;
+            font-weight: 600;
+            min-height: 29px;
+        }
+    </style>
+    <script>
+        function getRelatedProductsPhotoUrl(p) {
+            if (typeof resolveProductPhotoUrl === 'function') {
+                const u = resolveProductPhotoUrl(p);
+                if (u) return u;
+            }
+            if (!p) return '';
+            if (p.image_url) return String(p.image_url);
+            if (p.image) return String(p.image);
+            if (Array.isArray(p.images) && p.images[0]) return String(p.images[0]);
+            return '';
+        }
+
+        function renderRelatedProductsSlider(currentProductId) {
+            const page = document.getElementById('productPageView');
+            if (!page) return;
+            let section = document.getElementById('kpRelatedProductsSection');
+            if (!section) {
+                section = document.createElement('div');
+                section.id = 'kpRelatedProductsSection';
+                section.style.cssText = 'margin-top: 18px; padding: 0 12px 10px 12px;';
+                page.appendChild(section);
+            }
+
+            const all = (typeof state !== 'undefined' && Array.isArray(state.products)) ? state.products : [];
+            const visible = all.filter(p => p && !p.is_hidden && String(p.id) !== String(currentProductId || ''));
+            const currentProd = all.find(p => p && String(p.id) === String(currentProductId || ''));
+            const curCat = currentProd ? String(currentProd.category || '').trim().toLowerCase() : '';
+
+            const sameCat = visible.filter(p => curCat && String(p.category || '').trim().toLowerCase() === curCat);
+            const othersFeatured = visible.filter(p => !sameCat.includes(p) && p.is_featured);
+            const othersRest = visible.filter(p => !sameCat.includes(p) && !p.is_featured);
+            const picks = [...sameCat, ...othersFeatured, ...othersRest].slice(0, 8);
+
+            if (picks.length === 0) {
+                section.innerHTML = '';
+                return;
+            }
+
+            const cardsHtml = picks.map((p) => {
+                const pid = String(p.id || '');
+                const imgUrl = getRelatedProductsPhotoUrl(p);
+                const priceNum = Number(p.price || 0);
+                const nameText = String(p.name || 'Unnamed');
+                return `
+                    <div class="kp-related-card" onclick="openRelatedProductItem('${escapeHtml(pid)}')">
+                        <div style="width: 100%; aspect-ratio: 1 / 1; background: #0f0e0d; overflow: hidden;">
+                            ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(nameText)}" loading="lazy" style="width: 100%; height: 100%; object-fit: cover; display: block;">` : ''}
+                        </div>
+                        <div style="padding: 8px; display: flex; flex-direction: column; gap: 4px;">
+                            <div class="kp-related-title">${escapeHtml(nameText)}</div>
+                            <div style="font-size: 12px; font-weight: 800; color: #f5d896;">$${priceNum.toFixed(2)}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            section.innerHTML = `
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+                    <h3 style="font-size: 13px; font-weight: 800; color: #f5d896; margin: 0; display: inline-flex; align-items: center; gap: 6px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg>
+                        <span>ផលិតផលស្រដៀងគ្នា</span>
+                    </h3>
+                    <div style="display: inline-flex; align-items: center; gap: 6px;">
+                        <button type="button" onclick="scrollRelatedProductsSlider(-320)" aria-label="Scroll left"
+                                style="width: 28px; height: 28px; border-radius: 9999px; background: rgba(212, 175, 55, 0.14); border: 1px solid rgba(212, 175, 55, 0.35); color: #f5d896; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+                        <button type="button" onclick="scrollRelatedProductsSlider(320)" aria-label="Scroll right"
+                                style="width: 28px; height: 28px; border-radius: 9999px; background: rgba(212, 175, 55, 0.14); border: 1px solid rgba(212, 175, 55, 0.35); color: #f5d896; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f5d896" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+                    </div>
+                </div>
+                <div id="kpRelatedProductsSlider" class="kp-related-slider" style="cursor: grab;">${cardsHtml}</div>
+            `;
+            attachRelatedSliderDesktopScroll();
+        }
+
+        function scrollRelatedProductsSlider(delta) {
+            const slider = document.getElementById('kpRelatedProductsSlider');
+            if (slider) slider.scrollBy({ left: delta, behavior: 'smooth' });
+        }
+
+        function attachRelatedSliderDesktopScroll() {
+            const slider = document.getElementById('kpRelatedProductsSlider');
+            if (!slider || slider.dataset.desktopScrollBound === '1') return;
+            slider.dataset.desktopScrollBound = '1';
+
+            let isDown = false;
+            let startX = 0;
+            let scrollLeftStart = 0;
+            let draggedDist = 0;
+
+            slider.addEventListener('mousedown', (e) => {
+                if (e.button !== 0) return;
+                isDown = true;
+                draggedDist = 0;
+                startX = e.pageX - slider.offsetLeft;
+                scrollLeftStart = slider.scrollLeft;
+                slider.style.cursor = 'grabbing';
+            });
+            slider.addEventListener('mouseleave', () => {
+                isDown = false;
+                slider.style.cursor = 'grab';
+            });
+            slider.addEventListener('mouseup', () => {
+                isDown = false;
+                slider.style.cursor = 'grab';
+            });
+            slider.addEventListener('mousemove', (e) => {
+                if (!isDown) return;
+                const x = e.pageX - slider.offsetLeft;
+                const walk = x - startX;
+                draggedDist = Math.max(draggedDist, Math.abs(walk));
+                if (draggedDist > 3) e.preventDefault();
+                slider.scrollLeft = scrollLeftStart - walk;
+            });
+            slider.addEventListener('click', (e) => {
+                if (draggedDist > 6) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    draggedDist = 0;
+                }
+            }, true);
+            slider.addEventListener('wheel', (e) => {
+                if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                    e.preventDefault();
+                    slider.scrollLeft += e.deltaY;
+                }
+            }, { passive: false });
+        }
+
+        function openRelatedProductItem(productId) {
+            if (typeof openProductDetail === 'function') {
+                openProductDetail(String(productId));
+            }
+            const page = document.getElementById('productPageView');
+            if (page) page.scrollTop = 0;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        (function wrapOpenProductDetailForRelated() {
+            const orig = window.openProductDetail;
+            if (typeof orig === 'function' && !orig._relatedWrapped) {
+                const wrapped = function (productId) {
+                    const res = orig.apply(this, arguments);
+                    setTimeout(() => renderRelatedProductsSlider(productId), 60);
+                    return res;
+                };
+                wrapped._relatedWrapped = true;
+                window.openProductDetail = wrapped;
+            }
+        })();
     </script>
 </body>
 </html>
