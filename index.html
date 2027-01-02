@@ -28617,13 +28617,21 @@ function stickyProductGoHome() {
             flex-direction: column !important;
             align-items: stretch !important;
         }
+        #stickyFooterInnerWrap {
+            width: 100% !important;
+            max-width: 1140px !important;
+            margin: 0 auto !important;
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 6px !important;
+        }
         #detailTotalSummaryStrip.docked-in-sticky {
             width: 100% !important;
-            padding: 6px 14px !important;
+            padding: 0 0 6px 0 !important;
             border-radius: 0 !important;
             border: none !important;
             border-bottom: 1px solid rgba(212, 175, 55, 0.2) !important;
-            background: rgba(18, 16, 13, 0.96) !important;
+            background: transparent !important;
             display: flex !important;
             justify-content: space-between !important;
             align-items: center !important;
@@ -28642,9 +28650,18 @@ function stickyProductGoHome() {
                 const strip = document.getElementById('detailTotalSummaryStrip');
                 const bar = document.getElementById('stickyProductActionBar');
                 if (!strip || !bar) return false;
-                if (!bar.contains(strip)) {
+                let inner = document.getElementById('stickyFooterInnerWrap');
+                if (!inner) {
+                    inner = document.createElement('div');
+                    inner.id = 'stickyFooterInnerWrap';
+                    while (bar.firstChild) {
+                        inner.appendChild(bar.firstChild);
+                    }
+                    bar.appendChild(inner);
+                }
+                if (!inner.contains(strip)) {
                     strip.classList.add('docked-in-sticky');
-                    bar.insertBefore(strip, bar.firstChild);
+                    inner.insertBefore(strip, inner.firstChild);
                 }
                 return true;
             }
@@ -28902,6 +28919,92 @@ function stickyProductGoHome() {
                 window.closeProductDetail = wrappedClose;
             }
             setTimeout(syncStickyBar, 100);
+        })();
+    </script>
+
+    <style id="productOverlayZeroFlashStyles">
+        #productPageView:not(.hidden) {
+            position: fixed !important;
+            inset: 0 !important;
+            z-index: 9500 !important;
+            overflow-y: auto !important;
+            -webkit-overflow-scrolling: touch !important;
+            background: #0e0d0b !important;
+        }
+    </style>
+    <script>
+        (function enableZeroFlashProductOverlay() {
+            window.previousActiveTab = window.previousActiveTab || 'home';
+
+            function detectActiveTabId() {
+                const candidates = ['home', 'me', 'cart', 'orders', 'saved', 'history', 'admin'];
+                for (const name of candidates) {
+                    const el = document.getElementById('view-' + name);
+                    if (el && !el.classList.contains('hidden') && el.style.display !== 'none') {
+                        return name;
+                    }
+                }
+                return window.previousActiveTab || 'home';
+            }
+
+            function restoreUnderlyingTabAndClose() {
+                const prev = window.previousActiveTab || 'home';
+                const prevEl = document.getElementById('view-' + prev) || document.getElementById('view-home');
+                if (prevEl) {
+                    prevEl.classList.remove('hidden');
+                    prevEl.style.display = '';
+                }
+                document.body.style.overflow = '';
+                const page = document.getElementById('productPageView');
+                if (page) {
+                    page.classList.add('hidden');
+                    page.style.display = 'none';
+                }
+                const bar = document.getElementById('stickyProductActionBar');
+                if (bar) bar.style.display = 'none';
+            }
+
+            if (typeof window.openProductDetail === 'function' && !window.openProductDetail._overlayWrapped) {
+                const origOpen = window.openProductDetail;
+                const wrappedOpen = function () {
+                    window.previousActiveTab = detectActiveTabId();
+                    const prevEl = document.getElementById('view-' + window.previousActiveTab);
+                    const res = origOpen.apply(this, arguments);
+                    // Keep underlying tab mounted behind the fixed overlay to prevent black flash
+                    if (prevEl) {
+                        prevEl.classList.remove('hidden');
+                        prevEl.style.display = '';
+                    }
+                    const page = document.getElementById('productPageView');
+                    if (page) {
+                        page.classList.remove('hidden');
+                        page.style.display = 'block';
+                    }
+                    document.body.style.overflow = 'hidden';
+                    return res;
+                };
+                wrappedOpen._overlayWrapped = true;
+                window.openProductDetail = wrappedOpen;
+            }
+
+            if (typeof window.closeProductDetail === 'function' && !window.closeProductDetail._overlayWrapped) {
+                const origClose = window.closeProductDetail;
+                const wrappedClose = function () {
+                    restoreUnderlyingTabAndClose();
+                    return origClose.apply(this, arguments);
+                };
+                wrappedClose._overlayWrapped = true;
+                window.closeProductDetail = wrappedClose;
+            }
+
+            window.addEventListener('popstate', () => {
+                const page = document.getElementById('productPageView');
+                if (page && !page.classList.contains('hidden')) {
+                    restoreUnderlyingTabAndClose();
+                } else {
+                    document.body.style.overflow = '';
+                }
+            }, true);
         })();
     </script>
 </body>
